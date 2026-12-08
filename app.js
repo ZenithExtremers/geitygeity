@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.0.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.0.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -480,7 +480,7 @@
     if (K.tab === 'draw') body = `<div class="chips">${Skin.EDIT.map(([n], i) => `<button data-a="skPart" data-n="${i}" aria-pressed="${K.part === i}">${n}</button>`).join('')}</div><canvas id="pix" aria-label="マス目に色を塗る"></canvas>
       <div class="chips">${[...new Set([...Skin.COL.skin, ...Skin.COL.any, '#1a1a26'])].map(v => `<button class="sw" style="background:${v}" data-a="skCol" data-v="${v}" aria-label="色 ${v}" aria-pressed="${K.col === v}"></button>`).join('')}<label class="sw any">好きな色<input type="color" id="skany" value="${K.col}"></label></div>
       <div class="chips tools"><button data-a="skTool" data-k="pen" aria-pressed="${K.tool === 'pen'}">ペン</button><button data-a="skTool" data-k="fill" aria-pressed="${K.tool === 'fill'}">全部ぬる</button><button data-a="skTool" data-k="pick" aria-pressed="${K.tool === 'pick'}">色をひろう</button><button data-a="skUndo" ${K.undo.length ? '' : 'disabled'}>もどす</button></div>`;
-    if (K.tab === 'file') body = `<div class="panel"><p class="note">マイクラのスキン画像（PNG、64×64 か 64×32）を読みこめます。画像はこの端末の中だけで使い、どこにも送りません。</p><label class="b main file">画像をえらぶ<input type="file" id="skfile" accept="image/png"></label><p class="note" id="skmsg" role="status"></p><button class="b" data-a="skSave">今のスキンを画像で保存</button></div>`;
+    if (K.tab === 'file') body = `<div class="panel"><p class="note">マイクラのスキン画像（PNG、64×64 か 64×32）を読みこめます。画像はこの端末に保存し、オンライン対戦のときだけ相手に送ります。</p><label class="b main file">画像をえらぶ<input type="file" id="skfile" accept="image/png"></label><p class="note" id="skmsg" role="status"></p><button class="b" data-a="skSave">今のスキンを画像で保存</button></div>`;
     show('skin', head('スキン') + `${seg('skRole', K.role, Object.entries(RN))}<div class="skview ${K.tab}"><canvas width="126" height="238" id="skf"></canvas><canvas width="126" height="238" id="skb"></canvas></div>${seg('skTab', K.tab, [['set', 'えらぶ'], ['parts', '組む'], ['draw', '描く'], ['file', '読みこむ']])}<div class="scroll">${body}</div>`);
     $('.scroll').scrollTop = y; preview(); document.querySelectorAll('.skins canvas').forEach(c => Skin.draw(c, Skin.get({ kind: 'set', n: +c.dataset.n }, K.role))); pix();
   }
