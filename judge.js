@@ -8,14 +8,14 @@
     hell: { name: '地獄', n: 8, pool: Infinity, turns: 15 }
   };
   const MUST = ['gaiety', 'subscribity'];   // どの難しさでも必ず入れるキャラ
-  // 出やすさの重み（ふつうは1）。サブスクライビティは、全キャラのときだけ特に上げる
-  const weight = (id, size) => id === 'rarity' ? 0.2 : id === 'subscribity' ? (size > 12 ? 8 : 2) : 1;
+  // 出やすさの重み（ふつうは1）。サブスクライビティは人数が多いほど上げる。ハムスターはハズレ役なので答えには出ない
+  const weight = (id, size) => id === 'rarity' ? 0.2 : id === 'hamster' ? 0 : id === 'subscribity' ? Math.max(2, size / 12) : 1;
 
-  // サブスクライビティは「未登録（赤）」と「登録ずみ（白）」の2つの状態があり、答えでは別もの
-  const SUB = 'subscribity', SUBON = 'subscribed';
-  const base = id => id === SUBON ? SUB : id, other = id => id === SUB ? SUBON : SUB;
+  // 2つの状態があるキャラ。サブスクライビティ（未登録・登録ずみ）とライク（まだ・ライクずみ）。答えでは別もの
+  const PAIR = { subscribity: 'subscribed', likity: 'liked' }, OFF = { subscribed: 'subscribity', liked: 'likity' };
+  const base = id => OFF[id] || id, other = id => PAIR[id] || OFF[id], isPair = id => !!(PAIR[id] || OFF[id]);
 
-  // hit=位置も正解、semi=キャラと位置は合っているが登録が逆、near=別のマスにいる、miss=いない。同じキャラが重なっても数えすぎない
+  // hit=位置も正解、semi=キャラと位置は合っているが状態（登録・ライク）が逆、near=別のマスにいる、miss=いない。同じキャラが重なっても数えすぎない
   // near の数には semi も入れる
   function judge(answer, guess) {
     const n = answer.length, marks = Array(n).fill('miss'), left = {};
@@ -34,13 +34,13 @@
   const line = (hit, n) => LINES[lineKey(hit, n)];
 
   // 動画モードの返事。before＝前から正解して残っているマス。置いていないマス(null)があってもいい
-  const TALK = { not: '〇じゃない', there: '〇はそこじゃない', right: '全部正解してるじゃん！' };
+  const TALK = { not: '〇じゃない', there: '〇はそこじゃない', right: '全部正解してるじゃん！', eat: 'それ食えねぇって！' };
   function reply(answer, guess, before) {
     const r = judge(answer, guess), put = guess.map((x, i) => i).filter(i => guess[i] && !(before && before[i]));
     const hit = put.filter(i => r.marks[i] === 'hit').length, kinds = [...new Set(put.map(i => base(guess[i])))];
     if (r.win) return { key: 'all' };
     if (put.some(i => r.marks[i] === 'semi')) return { key: 'semi' };
-    if (!hit) return kinds.length !== 1 ? { key: 'zero' } : { key: put.some(i => r.marks[i] === 'near') ? 'there' : 'not', id: kinds[0] };
+    if (!hit) return kinds.length !== 1 ? { key: 'zero' } : kinds[0] === 'hamster' && !answer.includes('hamster') ? { key: 'eat' } : { key: put.some(i => r.marks[i] === 'near') ? 'there' : 'not', id: kinds[0] };
     if (r.hit === answer.length - 1) return { key: 'almost' };
     return { key: hit === 1 ? 'one' : hit === put.length ? 'right' : 'some' };
   }
@@ -53,10 +53,12 @@
     for (let i = a.length - 1; i >= 0 && add.length; i--) if (!MUST.includes(a[i])) a[i] = add.pop();
     return a;
   }
+  // 選んだジャンルの全員＋必ず入れるキャラ
+  function genrePool(chars, genres) { const a = chars.filter(c => genres.includes(c.cat)).map(c => c.id); return [...a, ...MUST.filter(x => !a.includes(x))]; }
   function makeAnswer(ids, n, rnd) {
     rnd = rnd || Math.random;
     const w = ids.map(x => weight(x, ids.length)), sum = w.reduce((a, b) => a + b, 0);
-    return Array.from({ length: n }, () => { let t = rnd() * sum; for (let i = 0; i < ids.length; i++) { t -= w[i]; if (t < 0) return ids[i]; } return ids[ids.length - 1]; }).map(x => x === SUB && rnd() < .5 ? SUBON : x);
+    return Array.from({ length: n }, () => { let t = rnd() * sum; for (let i = 0; i < ids.length; i++) { t -= w[i]; if (t < 0) return ids[i]; } return ids[ids.length - 1]; }).map(x => PAIR[x] && rnd() < .5 ? PAIR[x] : x);
   }
   // サブスクライビティのヒント。open＝まだ当てていないマス、known＝いるとわかっているキャラ、asked＝聞いたことのあるキャラ
   // まだ知らないキャラがいれば「〇〇がいる」、なければ「iマス目は〇〇」
@@ -66,9 +68,14 @@
     if (ids.length) return { id: pick(fresh.length ? fresh : ids) };
     const i = pick(open); return { id: base(answer[i]), at: i };
   }
+  // オベシティのヒント：残りの食べ物を1種類えらび、いるマスを全部教える。なければ null
+  function foodHint(answer, open, isFood, rnd) {
+    const f = [...new Set(open.map(i => base(answer[i])).filter(isFood))]; if (!f.length) return null;
+    const id = f[Math.floor((rnd || Math.random)() * f.length)]; return { id, at: open.filter(i => base(answer[i]) === id) };
+  }
   // 2人用：手数の少ない方が勝ち。0=引き分け
   const versus = (a, b) => a === b ? 0 : a < b ? 1 : 2;
 
-  root.Judge = { base, other, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint, versus };
+  root.Judge = { PAIR, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint, versus };
   if (typeof module !== 'undefined') module.exports = root.Judge;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
