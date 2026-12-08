@@ -124,6 +124,16 @@ h1{font-size:min(12.2vw,62px);line-height:1.08;font-weight:900;color:var(--y);-w
 .cap{position:absolute;left:0;right:0;bottom:23cqh;height:13cqh;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;z-index:3;font-weight:900;font-size:min(7.4cqw,10cqh,38px);line-height:1.15}
 .cap span{-webkit-text-stroke:7px #000;paint-order:stroke fill;color:#fff;animation:cap .16s}.cap .a{color:#ffe600}
 @keyframes cap{from{transform:scale(.75);opacity:.3}}
+/* ヒント役 */
+.helper{flex:none;width:54px;border:0;background:none;padding:0;position:relative;display:flex;flex-direction:column;align-items:center}
+.helper b{font-size:10px;line-height:1.5;background:#ff2d2d;color:#fff;padding:0 5px;white-space:nowrap}.helper:disabled b{background:#6b707a}
+.helper .ch{width:42px;height:42px}
+.stage .helper{position:absolute;right:3cqw;bottom:54cqh;width:max(50px,17cqh);transition:right .3s;z-index:1}
+.stage .helper.left{right:calc(97cqw - max(50px,17cqh))}
+.stage .helper .ch{width:max(40px,17cqh);height:max(40px,17cqh);filter:drop-shadow(0 3px 1px #0005)}
+.helper.ban .ch{animation:ban .5s}@keyframes ban{30%{transform:scale(1.7) rotate(12deg)}60%{transform:scale(.85)}}
+.cap .h{color:#ffb8b0}
+.pc.tip{background:#ffd9d4;border-color:#ff2d2d}.pc.tip[aria-pressed=true]{background:var(--y)}
 /* 出題者の腕：ちがうのをはたき落とす */
 .arm{position:absolute;width:15cqw;height:60cqh;right:2cqw;bottom:-66cqh;background:linear-gradient(90deg,#f2c9a4 60%,#d9a67c 60%);border-bottom:22cqh solid #2f6f9f;transform-origin:50% 100%;transform:rotate(-32deg);z-index:2}
 .swing .arm{animation:arm .75s .45s both}

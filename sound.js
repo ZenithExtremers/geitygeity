@@ -20,10 +20,10 @@
     win: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, i === 6 ? .5 : .13, 'square', .07)); [262, 330, 392].forEach(f => tone(f, .66, .6, 'triangle', .1)); },
     lose: () => [392, 370, 349, 262].forEach((f, i) => tone(f, i * .18, i === 3 ? .6 : .18, 'triangle', .15))
   };
-  // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)と回答者(a)は別々に重ねられる
-  let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0 }; const bufs = {}, cur = {};
+  // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
+  let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=4').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=5').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -36,8 +36,8 @@
   }
   const hush = w => { seq[w]++; if (cur[w]) { try { cur[w].stop(); } catch (_) { } cur[w] = null; } };
   const Voice = {
-    log: [], load, set(v) { von = v; if (v) load(); else { hush('q'); hush('a'); } },
-    stop() { hush('q'); hush('a'); },
+    log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
+    stop() { hush('q'); hush('a'); hush('h'); },
     async say(k) {
       if (!von) return;
       const w = k[0]; hush(w); const id = seq[w], at = Date.now();

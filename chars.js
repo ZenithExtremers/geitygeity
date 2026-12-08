@@ -97,8 +97,8 @@
       p('M22,52Q2,32 3,52Q-1,60 8,64Q8,74 24,69zM78,52Q98,32 97,52Q101,60 92,64Q92,74 76,69z', '#dff1ff', K, 2.4) + e(50, 58, 31, 31, '#fdfdff', K, 2.8) + eye.smile(11, 54) + m.u(67, 10, 9) + cheek('#ffa3b8', 65, 4) + halo(17)],
     ['stupidity', 'スチュピディティ', 'tok', 'おバカ', '何も考えていない。でも一番楽しそう。', () =>
       ball('#a8693a') + eye.cross() + m.u(65, 15, 8) + p('M46,69h14v12q-7,8 -14,0z', '#ff7d95', K, 2.4) + p('M53,70v9', 'none', '#c23a55', 1.8)],
-    ['subscribity', 'サブスクライビティ', 'tok', '登録（造語）', 'タップすると「登録」されて白くなる。', s => {
-      const on = s && s.sub;
+    ['subscribity', 'サブスクライビティ', 'tok', '登録（造語）', '「登録」すると白くなって、1回だけヒントをくれる。', s => {
+      const on = s && s.on;
       return ball(on ? '#f4f4f6' : '#ff2d2d') + eye.dot(10, 50) + m.u(63, 11, 10) + c(80, 73, 16, on ? '#9aa0aa' : W, K, 2.8) + (on ? p('M72,73l6,7l10,-13', 'none', W, 4.6) : f('M75,64l14,9l-14,9z', '#ff2d2d'));
     }],
 
@@ -273,11 +273,11 @@
   const VARIANTS = 8;
 
   // 全員を1回だけ定義しておき、画面では <use> で呼び出す
-  function sprite(sub) {
+  function sprite() {
     return '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">' +
       CHARS.map(x => x.id === 'randomity'
         ? Array.from({ length: VARIANTS }, (_, v) => `<symbol id="c-randomity-${v}" viewBox="0 0 100 100">${x.draw({ v })}</symbol>`).join('')
-        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({ sub })}</symbol>`).join('') + '</svg>';
+        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + `<symbol id="c-subscribity-on" viewBox="0 0 100 100">${BY.subscribity.draw({ on: 1 })}</symbol>` + '</svg>';
   }
   const svg = (id, v) => `<svg class="ch" viewBox="0 0 100 100" aria-hidden="true"><use href="#c-${id}${id === 'randomity' ? '-' + (v || 0) % VARIANTS : ''}"/></svg>`;
 

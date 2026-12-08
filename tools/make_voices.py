@@ -1,5 +1,5 @@
 # セリフ音声 voices.bin を作り直す。キャラ名を足したときに使う
-# 使い方: python3 tools/make_voices.py <出題者の声.htsvoice> <回答者の声.htsvoice>
+# 使い方: python3 tools/make_voices.py <出題者> <回答者> <サブスクライビティ>（どれも .htsvoice）
 # 必要なもの: pip install pyopenjtalk pyworld numpy、ffmpeg、node
 # 中身: 先頭4バイト=目次の長さ、目次(JSON: {名前:[開始,長さ]})、そのあとにmp3をつなげたもの
 import sys, os, json, struct, subprocess
@@ -7,7 +7,7 @@ import numpy as np, pyopenjtalk, pyworld
 from pyopenjtalk.htsengine import HTSEngine
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 chars = json.loads(subprocess.check_output(['node', '-e', 'const C=require(process.argv[1]);console.log(JSON.stringify(C.CHARS.map(c=>[c.id,c.name])))', os.path.join(ROOT, 'chars.js')]))
-eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode())}
+eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()), 'h': HTSEngine(sys.argv[3].encode())}
 
 def say(who, text, speed=1.15, tone=0.0, ask=False):
     e = eng[who]; e.set_speed(speed); e.add_half_tone(tone)
@@ -32,7 +32,11 @@ clips = {}
 for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', '完全勝利！きみの勝ちだ！', 1.1, 2),
                     ('right', '全部正解してるじゃん！', 1.1, 1), ('but', 'でも、勝ちじゃないんだよ。', 1.1, 0), ('more', 'もっとあるからな。', 1.1, 0)]:
     clips['q.' + k] = say('q', t, sp, tn + UP)
+clips['a.help'] = say('a', 'ヒントくれよ。')
+for k, t in [('ban', 'バーン！'), ('at', 'ここだよ。'), ('cut', 'これはちがうよ。')]:
+    clips['h.' + k] = say('h', t, 1.15, 3)
 for cid, name in chars:
+    clips[f'h.in.{cid}'] = say('h', name + 'がいるよ。', 1.2, 3)
     clips[f'a.{cid}.0'] = say('a', name + '。', ask=True)
     clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')

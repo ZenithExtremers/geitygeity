@@ -7,8 +7,9 @@
     hard: { name: 'むずい', n: 6, pool: 12, turns: 12 },
     hell: { name: '地獄', n: 8, pool: Infinity, turns: 15 }
   };
-  const STAR = 'gaiety';          // 必ず入れる看板キャラ
-  const RARE = { rarity: 0.2 };   // 出にくいキャラの重み（ふつうは1）
+  const MUST = ['gaiety', 'subscribity'];   // どの難しさでも必ず入れるキャラ
+  // 出やすさの重み（ふつうは1）。サブスクライビティは、全キャラのときだけ特に上げる
+  const weight = (id, size) => id === 'rarity' ? 0.2 : id === 'subscribity' ? (size > 12 ? 8 : 2) : 1;
 
   // hit=位置も正解、near=別のマスにいる、miss=いない。同じキャラが重なっても数えすぎない
   function judge(answer, guess) {
@@ -37,20 +38,29 @@
   }
   const talk = (t, name) => (TALK[t.key] || LINES[t.key]).replace('〇', name || '');
 
-  // 先頭から size 体。ゲイティが入らないときは最後の1体と入れ替える
+  // 先頭から size 体。必ず入れるキャラがいなければ後ろから入れ替える
   function pool(ids, size) {
     const a = ids.slice(0, Math.min(size, ids.length));
-    if (!a.includes(STAR) && ids.includes(STAR)) a[a.length - 1] = STAR;
+    const add = MUST.filter(x => ids.includes(x) && !a.includes(x));
+    for (let i = a.length - 1; i >= 0 && add.length; i--) if (!MUST.includes(a[i])) a[i] = add.pop();
     return a;
   }
   function makeAnswer(ids, n, rnd) {
     rnd = rnd || Math.random;
-    const w = ids.map(x => RARE[x] || 1), sum = w.reduce((a, b) => a + b, 0);
+    const w = ids.map(x => weight(x, ids.length)), sum = w.reduce((a, b) => a + b, 0);
     return Array.from({ length: n }, () => { let t = rnd() * sum; for (let i = 0; i < ids.length; i++) { t -= w[i]; if (t < 0) return ids[i]; } return ids[ids.length - 1]; });
+  }
+  // サブスクライビティのヒント。open＝まだ当てていないマス、known＝いるとわかっているキャラ、asked＝聞いたことのあるキャラ
+  // まだ知らないキャラがいれば「〇〇がいる」、なければ「iマス目は〇〇」
+  function hint(answer, open, known, asked, rnd) {
+    rnd = rnd || Math.random; const pick = a => a[Math.floor(rnd() * a.length)];
+    const ids = [...new Set(open.map(i => answer[i]))].filter(x => !known.includes(x)), fresh = ids.filter(x => !asked.includes(x));
+    if (ids.length) return { id: pick(fresh.length ? fresh : ids) };
+    const i = pick(open); return { id: answer[i], at: i };
   }
   // 2人用：手数の少ない方が勝ち。0=引き分け
   const versus = (a, b) => a === b ? 0 : a < b ? 1 : 2;
 
-  root.Judge = { LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, versus };
+  root.Judge = { LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint, versus };
   if (typeof module !== 'undefined') module.exports = root.Judge;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
