@@ -27,10 +27,10 @@ def say(who, text, speed=1.15, tone=0.0, ask=False):
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
+UP = 6   # 出題者の声を全体に上げる量（半音）
 clips = {}
-for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1)]:
-    clips['q.' + k] = say('q', t, sp, tn)
-clips['a.win'] = say('a', '完全勝利だ！', 1.05, 1)
+for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', '完全勝利！きみの勝ちだ！', 1.1, 2)]:
+    clips['q.' + k] = say('q', t, sp, tn + UP)
 for cid, name in chars:
     clips[f'a.{cid}.0'] = say('a', name + '。', ask=True)
     clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
