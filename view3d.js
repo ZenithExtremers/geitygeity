@@ -1,10 +1,13 @@
-// 回答者の目で見る3D画面。ゲームの中身は持たず、app.js から渡された状態を描くだけ
+// 回答者の目で見る3D画面（オンラインでは出題者の目にもなる：st.role が 'q'）。ゲームの中身は持たず、app.js から渡された状態を描くだけ
 // 置くマスと助っ人は、3Dの位置に重ねた透明なボタン（.slot / .helper）でタップを受ける
 (function () {
   'use strict';
   const T = window.THREE, EYE = 1.62, FOV = 72, RAD = Math.PI / 180;
   let R = null, dead = false, scene, cam, world, canvas, stage = null, raf = 0, last = 0, awake = 0;
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
+  // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
+  let rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
+  const isQ = () => !!st && st.role === 'q', live = () => !!st && !!st.live;
   const me = { x: 0, z: 1.4, yaw: 0, pitch: -.36, bob: 0, y: 0, vy: 0, step: 0 }, stick = { x: 0, y: 0, id: null }, keys = {};
   const tex = {}, v = T ? new T.Vector3() : null;
   const bang = (k, x) => { if (V.onSound) V.onSound(k, x); };
@@ -72,7 +75,7 @@
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const DZ = 1, DW = 3, DH = 2;   // 壊れる壁の手前・幅・高さ
   function build(n) {
-    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1;
+    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = '';
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
     cfg = { n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     const room = (cx, w, s, floor) => {
@@ -84,8 +87,10 @@
     const wall = (x, a, b, y0, y1) => box(.3, y1 - y0, b - a, B, x, (y0 + y1) / 2, (a + b) / 2);
     wall(-half - .15, za, back, -3, 3); wall(cfg.bx1 + .15, zb, back, -3, 3);
     const wx = half + .15; wall(wx, zb, DZ, -3, 3); wall(wx, DZ + DW, back, -3, 3); wall(wx, DZ, DZ + DW, -3, 0); wall(wx, DZ, DZ + DW, DH, 3);
-    for (let y = DH - 1; y >= 0; y--) for (let k = 0; k < DW; k++) { const o = box(.3, 1, 1, B, wx, y + .5, DZ + k + .5), e = new T.LineSegments(new T.EdgesGeometry(o.geometry), new T.LineBasicMaterial({ color: 0x9aa0a6 })); o.add(e); door.push(o); }
-    box(half + bw + 12, .7, 1.8, C, (half + bw) / 2, .95, -10);   // 出題者の足場
+    for (let y = DH - 1; y >= 0; y--) for (let k = 0; k < DW; k++) { const o = box(.3, 1, 1, B, wx, y + .5, DZ + k + .5); o.n = door.length; const e = new T.LineSegments(new T.EdgesGeometry(o.geometry), new T.LineBasicMaterial({ color: 0x9aa0a6 })); o.add(e); door.push(o); }
+    if (live()) {   // オンラインの出題者は、溝の向こうの床を歩く
+      const x0 = -half - .3, w = cfg.bx1 + .3 - x0; box(w, .7, zb + 11.4, A, x0 + w / 2, -.35, (zb - 11.4) / 2); box(half * 2 + .6, .7, za - zb, A, 0, -.35, (za + zb) / 2); cfg.zb = zb; cfg.home = isQ() ? [0, 0, 2.6] : [0, 0, -6];
+    } else box(half + bw + 12, .7, 1.8, C, (half + bw) / 2, .95, -10);   // 出題者の足場
     const cloud = new T.MeshBasicMaterial({ color: 0xffffff }); [[-9, 8, -22], [7, 10, -26], [16, 8, -14], [-17, 9, -8], [3, 11, -34], [-6, 9, 18], [13, 10, 16]].forEach(([x, y, z]) => { box(5, .6, 2.4, cloud, x, y, z); box(3, .6, 2, cloud, x + 2.2, y, z + 1.6); });
     box(2.6, 2.6, .1, new T.MeshBasicMaterial({ color: 0xfffbe6 }), 15, 19, -42);
     const cell = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
@@ -94,6 +99,7 @@
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     Object.assign(me, { x: 0, y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
+    if (isQ()) Object.assign(me, { z: Math.max(-10.5, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: -.2 });
   }
   const list = () => cfg.inBoss ? [bossItem] : items;
 
@@ -101,17 +107,20 @@
   function sync(s) {
     if (!ok()) return; st = s;
     if (!cfg || cfg.n !== s.row.length || s.fresh || (cfg.inBoss && !s.boss)) build(s.row.length);
-    if (s.boss && !cfg.inBoss) { open1(); cfg.inBoss = true; if (me.x < cfg.bx0) Object.assign(me, { x: cfg.bx, z: 3, yaw: 0, pitch: -.16 }); else { const p = bossItem.g.position; turn = { yaw: -Math.atan2(p.x - me.x, me.z - p.z), pitch: -.16, t: clock + 1.4 }; }   // 歩いて入ったら、マスの方を向く
-      cfg.home = [cfg.bx, 1.3, -9.9]; if (help) { drop(help.o); help = null; } }
+    if (s.boss && !cfg.inBoss) { open1(); cfg.inBoss = true; if (isQ()) { dash = [{ x: cfg.bx, z: -8, yaw: Math.PI, pitch: -.12 }]; } else if (me.x < cfg.bx0) Object.assign(me, { x: cfg.bx, z: 3, yaw: 0, pitch: -.16 }); else { const p = bossItem.g.position; turn = { yaw: -Math.atan2(p.x - me.x, me.z - p.z), pitch: -.16, t: clock + 1.4 }; }   // 歩いて入ったら、マスの方を向く
+      cfg.home = live() ? (isQ() ? [cfg.bx, 0, 3] : [cfg.bx, 0, -7]) : [cfg.bx, 1.3, -9.9]; if (help) { drop(help.o); help = null; } }
     const set = (it, x, quiet) => {
       const k = x.id ? x.id + '.' + (x.id === 'randomity' ? x.v : 0) : '';
-      if (k !== it.k) { if (it.o) drop(it.o); it.o = null; it.k = k; if (x.id) { it.o = figure(x.id, x.v, it.s * .92); it.g.add(it.o); it.pop = clock; if (!quiet) swing = clock; kill(it); } }
-      it.f.visible = !x.id || x.semi; it.f.material.color.set(x.semi ? 0xff8a1f : 0x23262c);
+      if (k !== it.k) { if (it.o) drop(it.o); it.o = null; it.k = k; if (x.id) { it.o = figure(x.id, x.v, it.s * .92); it.g.add(it.o); it.pop = clock; if (!quiet) { if (isQ()) hitT = clock; else swing = clock; } kill(it); } }
+      it.bad = !!x.bad; it.f.visible = !x.id || x.semi || x.bad || x.good; it.f.material.color.set(x.bad ? 0xff2020 : x.good ? 0x12b347 : x.semi ? 0xff8a1f : 0x23262c);
     };
     s.row.forEach((x, i) => set(items[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);
-    if (!hand || hand.skin !== s.skins.a) makeHand(s.skins.a);
-    if (!setter || setter.skin !== s.skins.q) { const p = setter ? setter.position.toArray() : cfg.home; if (setter) drop(setter); setter = person(s.skins.q); setter.position.set(...p); world.add(setter); }
-    if (hand.k !== s.hold) { hand.k = s.hold; hand.held.material.map = texture(s.hold, 0); hand.held.material.needsUpdate = true; }
+    const mine = isQ() ? s.skins.q : s.skins.a, yours = isQ() ? s.skins.a : s.skins.q;   // setter：向こうに見える相手（1人用では出題者）
+    if (!hand || hand.skin !== mine) makeHand(mine);
+    if (!setter || setter.skin !== yours) { const p = setter ? setter.position.toArray() : cfg.home; if (setter) drop(setter); setter = person(yours); setter.position.set(...p); world.add(setter); }
+    if (isQ()) { if (s.hold && setter.k !== s.hold) { if (!setter.held) { setter.held = new T.Sprite(new T.SpriteMaterial({ alphaTest: .04 })); setter.held.scale.setScalar(.5); setter.held.position.set(-.38, 1, .62); setter.add(setter.held); } setter.k = s.hold; setter.held.material.map = texture(s.hold, 0); setter.held.material.needsUpdate = true; } }
+    hand.held.visible = !isQ();
+    if (!isQ() && hand.k !== s.hold) { hand.k = s.hold; hand.held.material.map = texture(s.hold, 0); hand.held.material.needsUpdate = true; }
     if (!help || help.k !== s.helper) { if (help) drop(help.o); help = { k: s.helper, o: figure(s.helper, 0, s.helper === 'obesity' ? 1.25 : .85) }; help.o.position.set(cfg.inBoss ? cfg.bx + 2.1 : Math.min(cfg.half - .7, cfg.n / 2 + .55), 0, -.35); world.add(help.o); }
     wake(700);
   }
@@ -129,12 +138,26 @@
     });
     wake((t - clock + a.length * gap + 1.6) * 1000);
   }
+  const lookDoor = () => { if (cfg && !isQ()) { turn = { yaw: -Math.atan2(cfg.half - me.x, -(DZ + DW / 2 - me.z)), pitch: -.06, t: clock + 1.4 }; wake(1800); } };
   // 隣の部屋との壁を、出題者がこわす
   function wall(done) {
     if (!ok() || !cfg || cfg.open) return done();
-    turn = { yaw: -Math.atan2(cfg.half - me.x, -(DZ + DW / 2 - me.z)), pitch: -.06, t: clock + 1.4 }; const t = clock + .9;
+    lookDoor(); const t = clock + .9;
     door.slice().forEach((o, k) => { const p = o.position.clone(); work([cfg.half - .95, Math.max(0, p.y - 1), p.z], t + k * .3, () => { door = door.filter(x => x !== o); drop(o); burst(p.x, p.y - .5, p.z, 1); bang('brk'); }); });
-    const end = t + door.length * .3 + .1; work([cfg.half - .95, .2, DZ + .5], end, () => { cfg.open = true; cfg.home = [cfg.bx, 1.3, -9.9]; done(); }); wake((end - clock + 2.5) * 1000);
+    const end = t + door.length * .3 + .1; work([cfg.half - .95, .2, DZ + .5], end, () => { cfg.open = true; if (!live()) cfg.home = [cfg.bx, 1.3, -9.9]; done(); }); wake((end - clock + 2.5) * 1000);
+  }
+  /* オンライン：1つずつこわす */
+  function crack(i) { const it = cfg && list()[i]; if (!it) return; const p = it.g.position; burst(p.x, p.y, p.z, it.s); bang('brk'); if (!isQ()) hitT = clock; wake(1200); }
+  function chip(n) { const o = door.find(x => x.n === n); if (!o) return; const p = o.position.clone(); door = door.filter(x => x !== o); drop(o); burst(p.x, p.y - .5, p.z, 1); bang('brk'); if (!isQ()) hitT = clock; if (!door.length) cfg.open = true; wake(1200); }
+  // 出題者が近づいて殴る。着いたら run を呼ぶ
+  const toward = (x, y, z, f) => ({ yaw: -Math.atan2(x - f.x, f.z - z), pitch: Math.max(-.9, Math.atan2(y - EYE - base, Math.hypot(x - f.x, z - f.z))) });
+  function strike(i, run) {
+    const it = cfg && list()[i]; if (!it || dash.some(d => d.it === it)) return; const p = it.g.position, reach = it.s * .5 + 1.4, side = me.z > p.z ? 1 : -1, near1 = Math.hypot(me.x - p.x, me.z - p.z) < reach + 1.1, to = near1 && !dash.length ? { x: me.x, z: me.z } : { x: p.x, z: p.z + side * reach };
+    dash.push({ it, ...to, ...toward(p.x, p.y + it.s * .4, p.z, to), hit: true, run }); wake(2500);
+  }
+  function strikeDoor(run) {
+    const o = door.find(x => !dash.some(d => d.it === x)); if (!o) return; const p = o.position, to = { x: cfg.half - 1.9, z: Math.max(1.4, Math.min(3.6, p.z)) };
+    dash.push({ it: o, ...to, ...toward(p.x, p.y, p.z, to), hit: true, run: () => run(o.n) }); wake(2500);
   }
   function burst(x, y, z, s) {
     if (still()) return;
@@ -156,7 +179,7 @@
     stage.querySelectorAll('.slot').forEach((el, i) => {
       const it = L[i]; if (!it) return; const p = it.g.position, q = project(p.x, p.y + it.s * .48, p.z), on = q.d > .2; el.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
       const w = Math.max(30, q.px * it.s), hh = Math.max(96, w * 1.7); place(el, q.x, q.y, w, Math.round(60 - q.d * 4), Math.min(hh, w + 110)); it.sx = q.x; it.sy = q.y; it.sw = w;
-      const d = Math.abs(q.x - W / 2); if (d < best && q.x > -w / 2 && q.x < W + w / 2) { best = d; pick = i; }
+      const d = Math.abs(q.x - W / 2); if ((!isQ() || it.bad) && d < best && q.x > -w / 2 && q.x < W + w / 2) { best = d; pick = i; }
     });
     target(pick);
     const h = stage.querySelector('.helper');
@@ -166,19 +189,23 @@
       if (!out) place(h, q.x, q.y, Math.max(48, q.px * hi), 61);
       else { const a = Math.atan2(p.x - me.x, -(p.z - me.z)) + me.yaw, r = Math.sin(a) >= 0; place(h, r ? W - 32 : 32, H * .36, 54, 61); h.dataset.side = r ? 'r' : 'l'; }
     }
-    const g = stage.querySelector('.goto'); if (g) { const on = cfg.open && !cfg.inBoss; g.hidden = !on; if (on) { const q = project(cfg.half + .3, 1.2, DZ + DW / 2), out = q.d < .3 || q.x < 50 || q.x > W - 50, a = Math.atan2(cfg.half - me.x, -(DZ + DW / 2 - me.z)) + me.yaw, r = Math.sin(a) >= 0; g.textContent = out ? (r ? 'となりの部屋 ▶' : '◀ となりの部屋') : 'となりの部屋'; g.style.transform = `translate(${out ? (r ? W - 62 : 62) : q.x.toFixed(0)}px,${out ? H * .5 : q.y.toFixed(0)}px) translate(-50%,-50%)`; } }
+    const g = stage.querySelector('.goto'); if (g) { const on = isQ() ? !!st.wall && !!door.length : cfg.open && !cfg.inBoss, nm = isQ() ? 'この壁を壊す' : 'となりの部屋'; g.hidden = !on; if (on) { const q = project(cfg.half + .3, 1.2, DZ + DW / 2), out = q.d < .3 || q.x < 50 || q.x > W - 50, a = Math.atan2(cfg.half - me.x, -(DZ + DW / 2 - me.z)) + me.yaw, r = Math.sin(a) >= 0; g.textContent = out ? (r ? nm + ' ▶' : '◀ ' + nm) : nm; g.style.transform = `translate(${out ? (r ? W - 62 : 62) : q.x.toFixed(0)}px,${out ? H * .5 : q.y.toFixed(0)}px) translate(-50%,-50%)`; } }
     const t = stage.querySelector('.tag'); if (t) { const p = setter.position, q = project(p.x, p.y + 2.2, p.z), on = q.d > 0 && q.x > -40 && q.x < W + 40; t.style.visibility = on ? 'visible' : 'hidden'; t.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`; }
   }
   // お知らせ枠：見ているマスを光らせ、持っているキャラを半透明で見せる
   function target(i) {
     const it = list()[i], ok1 = it && st.canPut && !it.k && !bits.some(b => b.it === it); aim = it ? i : -1;
     if (!glow) { const e = new T.BoxGeometry(1, 1, 1); glow = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0xffe600 })); e.dispose(); world.add(glow); }
-    glow.visible = !!(it && st.canPut); if (it) { const p = it.g.position; glow.position.set(p.x, p.y + it.s * .48, p.z); glow.scale.setScalar(it.s * .98); }
+    glow.visible = !!(it && (st.canPut || isQ() && it.bad)); if (isQ()) glow.material.color.set(0xff2020); else glow.material.color.set(0xffe600); if (it) { const p = it.g.position; glow.position.set(p.x, p.y + it.s * .48, p.z); glow.scale.setScalar(it.s * .98); }
     const key = ok1 ? st.hold + '.' + it.s : ''; if (ghost && ghost.k !== key) { drop(ghost.o); ghost = null; }
     if (ok1) { if (!ghost) { ghost = { k: key, o: figure(st.hold, 0, it.s * .92) }; ghost.o.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity *= .42; m.material.alphaTest = .02; m.material.depthWrite = false; } }); world.add(ghost.o); wake(60); } ghost.o.position.copy(it.g.position); }
   }
   // 歩ける場所
   function free(x, z) {
+    if (isQ()) {   // 出題者は溝もこえられる
+      if (z < -11 || z > cfg.back - .4) return false; if (z < cfg.zb - .4) return x > -cfg.half && x < cfg.bx1;
+      return x > -cfg.half + .35 && x < cfg.half - .35 || x > cfg.bx0 + .35 && x < cfg.bx1 - .35 || cfg.open && x > 0 && x < cfg.bx1 - .35 && z > DZ + .25 && z < DZ + DW - .25;
+    }
     if (z < -.6 || z > cfg.back - .4) return false; const r = .35;
     if (x > -cfg.half + r && x < cfg.half - r) return !cfg.inBoss || x > cfg.half - 1.5; if (x > cfg.bx0 + r && x < cfg.bx1 - r) return cfg.open;
     return cfg.open && x > 0 && x < cfg.bx1 - r && z > DZ + .25 && z < DZ + DW - .25;
@@ -189,16 +216,22 @@
     const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; fit();
     let mx = stick.x + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), my = stick.y + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
     const l = Math.hypot(mx, my), move = l > .08;
+    if (move && dash.length) dash = dash.filter(d => d.hit && Math.hypot(d.x - me.x, d.z - me.z) < .1);   // 自分で動いたら、殴りに行くのをやめる
+    if (dash.length) {
+      const d = dash[0], dx = d.x - me.x, dz = d.z - me.z, l2 = Math.hypot(dx, dz), k = Math.min(1, 9 * dt / Math.max(l2, .001)); me.x += dx * k; me.z += dz * k; let a = d.yaw - me.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const q = 1 - Math.exp(-dt * 14); me.yaw += a * q; me.pitch += (d.pitch - me.pitch) * q; turn = null;
+      if (k >= 1 && Math.abs(a) < .25 && clock > swing + .24) { dash.shift(); if (d.hit) swing = clock; if (d.run) d.run(); if (!stage) return; } awake = now + 400;
+    }
+    if (isQ()) { const h = me.z > cfg.z - (me.x > cfg.bx0 ? 2 : 1.1) && me.z < -.7 ? (me.x > cfg.bx0 ? 1.9 : 1.05) : 0; if (Math.abs(h - base) > .003) { base += (h - base) * (1 - Math.exp(-dt * 12)); awake = Math.max(awake, now + 100); } else base = h; }
     if (move) {
       const k = 3.4 * dt / Math.max(1, l), s = Math.sin(me.yaw), c = Math.cos(me.yaw);
       const nx = me.x + (mx * c + my * s) * k, nz = me.z + (my * c - mx * s) * k; if (free(nx, me.z)) me.x = nx; if (free(me.x, nz)) me.z = nz; me.bob += dt * 10 * Math.min(1, l);
       const n = Math.floor(me.bob / Math.PI); if (n !== me.step) { me.step = n; if (!me.y) bang('step'); } awake = now + 400;
     }
     if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); }
-    if (cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
+    if (!isQ() && cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
     if (turn) { const k = 1 - Math.exp(-dt * 6); let d = turn.yaw - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * k; me.pitch += (turn.pitch - me.pitch) * k; if (clock > turn.t) turn = null; }
     const bob = move && !still() && !me.y ? Math.sin(me.bob) * .035 : 0;
-    cam.position.set(me.x, EYE + me.y + bob, me.z); cam.rotation.set(me.pitch, me.yaw, 0);
+    cam.position.set(me.x, EYE + me.y + base + bob, me.z); cam.rotation.set(me.pitch, me.yaw, 0);
     // 勝ったとき：自分の姿を前から見る
     hand.visible = !win; if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
     // 手
@@ -214,13 +247,21 @@
     }
     // 出題者：仕事があれば飛んでいってこわす。なければ自分の足場でこちらを見て、話すと手をふる
     jobs.sort((a, b) => a.at - b.at); while (jobs.length && clock >= jobs[0].at) { const j = jobs.shift(); hitT = clock; restT = clock + .5; j.run(); if (!stage) return; }
-    const go = jobs.length && jobs[0].at - clock < 1.2 ? jobs[0].pos : clock < restT ? null : cfg.home, sp = setter.position;
-    if (go) { const k = 1 - Math.exp(-dt * (jobs.length ? 11 : 4)); sp.x += (go[0] - sp.x) * k; sp.y += (go[1] - sp.y) * k; sp.z += (go[2] - sp.z) * k; if (Math.hypot(go[0] - sp.x, go[2] - sp.z) > .05) awake = Math.max(awake, now + 100); }
-    const busy1 = jobs.length || clock < restT, atWall = busy1 && Math.abs(sp.x - cfg.half + .95) < .5 && sp.z > .2; setter.rotation.y = atWall ? Math.PI / 2 : Math.atan2(me.x - sp.x, me.z - sp.z);
+    const fly = !isQ() && (jobs.length || clock < restT), px = setter.position.x, pz = setter.position.z;
+    const go = fly && jobs.length && jobs[0].at - clock < 1.2 ? jobs[0].pos : fly && clock < restT ? null : live() && rem ? rem : cfg.home, sp = setter.position;
+    if (go) { const k = 1 - Math.exp(-dt * (jobs.length || live() ? 11 : 4)); sp.x += (go[0] - sp.x) * k; sp.y += (go[1] - sp.y) * k; sp.z += (go[2] - sp.z) * k; if (Math.hypot(go[0] - sp.x, go[2] - sp.z) > .05) awake = Math.max(awake, now + 100); }
+    const busy1 = fly, atWall = busy1 && Math.abs(sp.x - cfg.half + .95) < .5 && sp.z > .2; setter.rotation.y = atWall ? Math.PI / 2 : Math.atan2(me.x - sp.x, me.z - sp.z);
     const tk = clock - talkT, ht = clock - hitT; setter.arms[0].rotation.x = ht < .22 ? -1.6 - Math.sin(ht / .22 * Math.PI) * .9 : busy1 ? -1.2 : tk < 1.2 ? -2.3 - Math.sin(tk * 12) * .4 : 0; setter.arms[1].rotation.x = busy1 ? .4 : 0; setter.legs[0].rotation.x = busy1 ? .5 : 0; setter.legs[1].rotation.x = busy1 ? -.2 : 0;
+    if (live()) {   // 相手の向き・足・うで
+      if (!busy1 && rem) { let a = rem[3] + Math.PI - (setter.ry == null ? rem[3] + Math.PI : setter.ry); a = Math.atan2(Math.sin(a), Math.cos(a)); setter.ry = (setter.ry == null ? rem[3] + Math.PI : setter.ry) + a * (1 - Math.exp(-dt * 12)); setter.rotation.y = setter.ry; setter.head.rotation.x = -rem[4] * .8; if (Math.abs(a) > .02) awake = Math.max(awake, now + 100); }
+      const sp1 = Math.hypot(sp.x - px, sp.z - pz) / Math.max(dt, .001), w = sp1 > .4 ? Math.sin(clock * 11) * .7 : 0; if (!busy1) { setter.legs[0].rotation.x = w; setter.legs[1].rotation.x = -w; setter.arms[1].rotation.x = -w * .7; }
+      if (isQ() && ht >= .22 && setter.held) setter.arms[0].rotation.x = -1.15; if (sp1 > .4) awake = Math.max(awake, now + 100);
+      const ch = clock - cheerT; if (ch < 3.2) { setter.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(ch * 12) * .2); }); if (!still()) sp.y = Math.abs(Math.sin(ch * 6)) * .45; } else setter.arms.forEach(m => { m.rotation.z = 0; });
+      const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); }
+    }
     if (help) help.o.position.y = jumpT && clock - jumpT < 1.6 && !still() ? Math.abs(Math.sin((clock - jumpT) * 7)) * .3 : 0;
     cam.updateMatrixWorld(); R.render(scene, cam); overlay();
-    if (!raf && (now < awake || bits.length || jobs.length || move || win)) raf = requestAnimationFrame(loop);
+    if (!raf && (now < awake || bits.length || jobs.length || dash.length || move || win)) raf = requestAnimationFrame(loop);
   }
 
   /* 操作：左下のスティックで歩く、ほかの所をなぞって見回す */
@@ -242,7 +283,7 @@
     if (e.pointerId === stick.id) return tilt(e);
     if (!look || e.pointerId !== look.id) return;
     if (!look.on && Math.hypot(e.clientX - look.sx, e.clientY - look.sy) < 9) return;
-    look.on = true; turn = null; me.yaw -= (e.clientX - look.x) * .0062; me.pitch = Math.max(-1.25, Math.min(.9, me.pitch - (e.clientY - look.y) * .0055)); look.x = e.clientX; look.y = e.clientY; wake(300);
+    look.on = true; turn = null; dash = dash.filter(d => d.hit); me.yaw -= (e.clientX - look.x) * .0062; me.pitch = Math.max(-1.25, Math.min(.9, me.pitch - (e.clientY - look.y) * .0055)); look.x = e.clientX; look.y = e.clientY; wake(300);
   });
   const end = e => {
     if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; if (stick.el && stick.el.firstElementChild) stick.el.firstElementChild.style.transform = ''; wake(200); }
@@ -256,8 +297,9 @@
   // 何もない所をタップしたとき、近くのマスを返す
   function near(x, y) { if (!stage || !cfg) return -1; const r = canvas.getBoundingClientRect(); x -= r.left; y -= r.top; let b = -1, m = 1e9; list().forEach((it, i) => { if (it.sx == null) return; const dx = Math.max(0, Math.abs(x - it.sx) - it.sw / 2), dy = Math.max(0, Math.abs(y - it.sy) - it.sw / 2), d = Math.hypot(dx, dy * .6); if (d < m) { m = d; b = i; } }); return m < 80 ? b : -1; }
   const V = window.View3D = {
-    ok, mount, sync, breaks, wall, near, talk() { talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
+    ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
+    talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
     calm() { win = null; turn = null; if (self) { drop(self); self = null; } }, enter() { if (cfg && cfg.open && !cfg.inBoss) { me.x = cfg.bx; me.z = 3; me.yaw = 0; me.pitch = -.16; turn = null; wake(300); } },
-    get aim() { return aim; }, get busy() { return jobs.length; }, get open() { return !!cfg && cfg.open; }, onDrag: null, onSound: null, onEnter: null, me
+    get aim() { return aim; }, get busy() { return jobs.length; }, get open() { return !!cfg && cfg.open; }, get door() { return door.map(x => x.n); }, onPose: null, onDrag: null, onSound: null, onEnter: null, me
   };
 })();

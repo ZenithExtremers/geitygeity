@@ -42,7 +42,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=9').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=10').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -57,9 +57,10 @@
   const Voice = {
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); },
+    onSay: null,
     async say(k, rate) {
-      if (!von) return;
-      const w = k[0]; hush(w); const id = seq[w], at = Date.now();
+      if (Voice.onSay) Voice.onSay(k, rate);
+      const w = k[0]; if (!von) return; hush(w); const id = seq[w], at = Date.now();
       try {
         if (!ac()) return; await load(); if (!toc || !toc[k]) return;
         const b = await buf(k);
