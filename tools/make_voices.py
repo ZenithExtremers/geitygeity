@@ -29,12 +29,15 @@ def say(who, text, speed=1.15, tone=0.0, ask=False):
 
 UP = 0   # 出題者の声を全体に上げる量（半音）
 clips = {}
-for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', '完全勝利！きみの勝ちだ！', 1.1, 2)]:
+for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', '完全勝利！きみの勝ちだ！', 1.1, 2),
+                    ('right', '全部正解してるじゃん！', 1.1, 1), ('but', 'でも、勝ちじゃないんだよ。', 1.1, 0), ('more', 'もっとあるからな。', 1.1, 0)]:
     clips['q.' + k] = say('q', t, sp, tn + UP)
 for cid, name in chars:
     clips[f'a.{cid}.0'] = say('a', name + '。', ask=True)
     clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
+    clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
+    clips[f'q.there.{cid}'] = say('q', name + 'は、そこじゃない。', 1.2, UP)
 toc, body, pos = {}, b'', 0
 for k, (b, d) in clips.items():
     toc[k] = [pos, len(b)]; body += b; pos += len(b)

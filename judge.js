@@ -25,6 +25,18 @@
   function lineKey(hit, n) { return hit === n ? 'all' : hit === 0 ? 'zero' : hit === 1 ? 'one' : hit === n - 1 ? 'almost' : 'some'; }
   const line = (hit, n) => LINES[lineKey(hit, n)];
 
+  // 動画モードの返事。before＝前から正解して残っているマス。置いていないマス(null)があってもいい
+  const TALK = { not: '〇じゃない', there: '〇はそこじゃない', right: '全部正解してるじゃん！' };
+  function reply(answer, guess, before) {
+    const r = judge(answer, guess), put = guess.map((x, i) => i).filter(i => guess[i] && !(before && before[i]));
+    const hit = put.filter(i => r.marks[i] === 'hit').length, kinds = [...new Set(put.map(i => guess[i]))];
+    if (r.win) return { key: 'all' };
+    if (!hit) return kinds.length !== 1 ? { key: 'zero' } : { key: put.some(i => r.marks[i] === 'near') ? 'there' : 'not', id: kinds[0] };
+    if (r.hit === answer.length - 1) return { key: 'almost' };
+    return { key: hit === 1 ? 'one' : hit === put.length ? 'right' : 'some' };
+  }
+  const talk = (t, name) => (TALK[t.key] || LINES[t.key]).replace('〇', name || '');
+
   // 先頭から size 体。ゲイティが入らないときは最後の1体と入れ替える
   function pool(ids, size) {
     const a = ids.slice(0, Math.min(size, ids.length));
@@ -39,6 +51,6 @@
   // 2人用：手数の少ない方が勝ち。0=引き分け
   const versus = (a, b) => a === b ? 0 : a < b ? 1 : 2;
 
-  root.Judge = { LEVELS, LINES, judge, line, lineKey, pool, makeAnswer, versus };
+  root.Judge = { LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, versus };
   if (typeof module !== 'undefined') module.exports = root.Judge;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

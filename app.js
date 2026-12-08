@@ -1,26 +1,26 @@
 (() => {
   'use strict';
-  const VERSION = '1.3.0', KEY = 'geitygeity.v1';
+  const VERSION = '1.4.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
-  const { LEVELS, LINES, judge, line, lineKey, pool, makeAnswer, versus } = Judge;
+  const { LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
-  const JN = { easy: 'やさしい', normal: 'ふつう', movie: '動画' };
-  const JD = { easy: 'マスごとに色で教える。緑✓＝正解、黄↔＝別のマスにいる、灰×＝いない。', normal: '●＝位置も正解の数、○＝いるけど位置ちがいの数。どのマスかは教えない。', movie: '出題者がセリフで返す。正解のマスは残り、ちがうマスは消える。' };
+  const JN = { movie: '動画', easy: 'やさしい', normal: 'ふつう' };
+  const JD = { easy: 'マスごとに色で教える。緑✓＝正解、黄↔＝別のマスにいる、灰×＝いない。', normal: '●＝位置も正解の数、○＝いるけど位置ちがいの数。どのマスかは教えない。', movie: '好きなマスに置いて聞くと、出題者がセリフで返す。正解は残り、ちがうのは消える。' };
   const MARK = { hit: ['✓', '正解'], near: ['↔', '別のマスにいる'], miss: ['×', 'いない'] };
   const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
   const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
   const SHELF = '<svg class="ch" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 5h42v40H3z" fill="#9a9fa8" stroke="#141428" stroke-width="3"/><path d="M5 7h38v5H5z" fill="#c4c8cf"/><path d="M5 38h38v5H5zM9 15h8v4H9zM31 31h8v4h-8z" fill="#777c86"/><path d="M14 20h5v8h-5zM29 20h5v8h-5zM15 32h18v3H15z" fill="#141428"/></svg>';
 
   /* ---------- 保存 ---------- */
-  const fresh = () => ({ judge: 'normal', sound: true, voice: true, manual: false, sub: false, dex: {}, stat: {}, game: null });
+  const fresh = () => ({ judge: 'movie', sound: true, voice: true, manual: false, sub: false, dex: {}, stat: {}, game: null });
   function load() {
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
-    if (!JN[d.judge]) d.judge = 'normal';
+    if (!JN[d.judge]) d.judge = 'movie';
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
     if (!d.stat || typeof d.stat !== 'object') d.stat = {};
     const g = d.game, ok = a => Array.isArray(a) && a.every(x => BY[x]), ok0 = a => Array.isArray(a) && a.every(x => x === null || BY[x]);
-    if (g && !(LEVELS[g.lv] && JN[g.judge] && ok(g.ans) && ok0(g.slots) && Array.isArray(g.v) && Array.isArray(g.av) && Array.isArray(g.rows) && g.rows.every(r => ok(r.g) && Array.isArray(r.v) && r.r))) d.game = null;
+    if (g && !(LEVELS[g.lv] && JN[g.judge] && ok(g.ans) && ok0(g.slots) && Array.isArray(g.v) && Array.isArray(g.av) && Array.isArray(g.rows) && (!g.fin || BY[g.fin.id] && ok(g.fin.cand) && ok(g.fin.out)) && g.rows.every(r => ok0(r.g) && Array.isArray(r.v) && r.r))) d.game = null;
     return d;
   }
   let S = load();
@@ -80,7 +80,7 @@
     open(`<button class="pic" data-a="poke" data-id="${id}" aria-label="${c.name}をつつく">${svg(id, rand(VARIANTS))}</button><h2>${c.name}</h2><p class="mean">No.${c.no}　意味：${c.mean}</p><p>${c.desc}</p><button class="b" data-a="close">とじる</button>`);
   }
   function help() {
-    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>「動画」の判定では、正解のマスは残り、ちがうマスは消える。空いたマスを埋めて、また「これで！」。</li><li>決まった手数以内に全部当てたら勝ち。</li></ul><button class="b" data-a="close">とじる</button>`);
+    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>「動画」の判定では、1マスだけ置いて聞いてもいい。正解は残り、ちがうのは消える。1人用は、全部当てたあとに最後の1体が待っている。</li><li>決まった手数以内に全部当てたら勝ち。</li></ul><button class="b" data-a="close">とじる</button>`);
   }
   const ask = (t, yes, act) => open(`<p>${t}</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b warn" data-a="${act}">${yes}</button></div>`);
 
@@ -88,18 +88,28 @@
   // 動画モード：正解のマス(G.kept)は動かせない。ちがったマスは null（空き）になる
   const kept = i => !!(G.kept && G.kept[i]), movie = () => G.mode === 2 && T.manual || G.judge === 'movie';
   const label = i => `${i + 1}マス目：${G.slots[i] ? BY[G.slots[i]].name : '空き'}${kept(i) ? '（正解）' : ''}`;
-  const slotHtml = (id, v, i, old) => `<button class="slot ${kept(i) ? 'kept' : id ? '' : 'empty'}" data-a="slot" data-i="${i}" style="--i:${i}" aria-label="${label(i)}">${id ? svg(id, v) : old ? `<span class="gone">${svg(old.g[i], old.v[i])}</span>` : ''}${kept(i) ? '<i>✓</i>' : ''}</button>`;
-  function goBtn() { const b = $('[data-a=go]'); if (!b) return; const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
+  const slotHtml = (id, v, i, old) => `<button class="slot ${kept(i) ? 'kept' : id ? '' : 'empty'}" data-a="slot" data-i="${i}" style="--i:${i}" aria-label="${label(i)}">${id ? svg(id, v) : old && old.g[i] ? `<span class="gone">${svg(old.g[i], old.v[i])}</span>` : ''}${kept(i) ? '<i>✓</i>' : ''}</button>`;
+  function goBtn() { const b = $('[data-a=go]'); if (!b) return; if (G.fin || movie()) return askBtn(b); const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
   // ひらがなでも、ヴとバ行のちがいがあっても見つかるように
   const norm = s => s.normalize('NFKC').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/ヴァ/g, 'バ').replace(/ヴィ/g, 'ビ').replace(/ヴェ/g, 'ベ').replace(/ヴォ/g, 'ボ').replace(/ヴ/g, 'ブ').replace(/\s/g, '').toLowerCase();
   function palItems() {
-    let a = poolOf(G.lv).map(x => BY[x]);
+    let a = curPool().map(x => BY[x]);
+    const out = outs();
     if (a.length > 12) { const w = norm(word); if (w) a = a.filter(c => norm(c.name).includes(w) || norm(c.mean).includes(w)); else if (tab !== 'all') a = a.filter(c => c.cat === tab); }
-    return a.map(c => `<button class="pc" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
+    return a.map(c => `<button class="pc ${out.has(c.id) ? 'out' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
   }
-  function comp(btn, act, sub, subAct, old) {
-    const n = poolOf(G.lv).length, long = n > 12;
-    return `<div class="comp"><div class="mut"><span id="mut"></span><span id="now">えらび中：${BY[sel].name}</span></div><div class="slots">${G.slots.map((x, i) => slotHtml(x, G.v[i], i, old)).join('')}</div>
+  const curPool = () => G.fin ? G.fin.cand : poolOf(G.lv);
+  // 動画モードで「〇〇じゃない」とわかったキャラ
+  function outs() {
+    if (!movie()) return new Set();
+    if (G.fin) return new Set(G.fin.out);
+    const s = new Set();
+    G.rows.forEach(r => new Set(r.g).forEach(id => { const m = r.r.marks.filter((_, i) => r.g[i] === id); if (id && m.includes('miss') && !m.includes('near')) s.add(id); }));
+    return s;
+  }
+  function comp(btn, act, sub, subAct, old, bare) {
+    const n = curPool().length, long = n > 12;
+    return `<div class="comp ${bare ? 'bare' : ''}"><div class="mut"><span id="mut"></span><span id="now">えらび中：${BY[sel].name}</span></div>${bare ? '' : `<div class="slots">${G.slots.map((x, i) => slotHtml(x, G.v[i], i, old)).join('')}</div>`}
       <div class="act"><button class="b" data-a="${subAct}">${sub}</button><button class="b main" data-a="${act}">${btn}</button></div>
       ${long ? `<div class="find"><input id="word" type="search" placeholder="名前検索" aria-label="名前で探す" autocomplete="off" value=""><div class="tabs">${[['all', '全部'], ...CATS].map(([k, t]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div></div>` : ''}
       <div class="pal ${long ? 'long' : n === 8 ? 'few4' : ''}" id="pal">${palItems()}</div></div>`;
@@ -108,21 +118,30 @@
     sel = id;
     document.querySelectorAll('.pc').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
     const n = $('#now'); if (n) n.textContent = 'えらび中：' + BY[id].name;
+    tried(); const h = $('#hand'); if (h) h.innerHTML = svg(id, 0);
   }
   function put(i, id, v) {
     if (busy || !G || !(i in G.slots)) return;
+    if (G.fin) return bossPut(id);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
+    const st = scr === 'game' && movie();
+    if (st) { walk(i); if (v == null && G.slots[i] === id) return unput(i); }   // 同じキャラをもう一度タップ＝取る
     G.slots[i] = id; G.v[i] = v == null ? rand(VARIANTS) : v;
     const el = document.querySelector(`.slot[data-i="${i}"]`);
     el.innerHTML = svg(id, G.v[i]); el.setAttribute('aria-label', label(i));
     el.classList.remove('pop', 'empty'); void el.offsetWidth; el.classList.add('pop');
     const n = BY[id].name, m = $('#mut');
-    if (m && scr === 'game') { const k = rand(3); m.textContent = '「' + n + ['？', 'か？', 'だろ'][k] + '」'; Voice.say(`a.${id}.${k}`); }
+    if (m && scr === 'game') mutter(id);
     snd('put'); goBtn(); keep();
+  }
+  function mutter(id) {
+    const k = rand(3), t = BY[id].name + ['？', 'か？', 'だろ'][k];
+    if ($('#cap')) caption('a', t); else $('#mut').textContent = '「' + t + '」';
+    Voice.say(`a.${id}.${k}`);
   }
   function fill(list) {
     list.forEach((id, i) => {
-      if (kept(i)) return;
+      if (kept(i) || scr === 'game' && movie() && G.slots[i]) return;
       G.slots[i] = id; G.v[i] = rand(VARIANTS);
       const el = document.querySelector(`.slot[data-i="${i}"]`); el.innerHTML = svg(id, G.v[i]); el.classList.remove('empty'); el.setAttribute('aria-label', label(i));
     });
@@ -139,51 +158,130 @@
     const rv = rand(VARIANTS);
     return { mode, lv, judge: S.judge, ans, av: av || zeros(n).map(() => rv), slots: stars(n), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
   }
+  /* ---------- 動画モードの舞台 ---------- */
+  let pos = 0;   // 回答者が立っているマス
+  const MAN = '<svg viewBox="0 0 40 72" aria-hidden="true"><g stroke="#141428" stroke-width="1.6"><path d="M11 46h8v25h-8zM21 46h8v25h-8z" fill="#5a3d8a"/><path d="M4 23h7v22H4zM29 23h7v22h-7z" fill="#e8a27c"/><path d="M4 22h7v11H4zM29 22h7v11h-7zM11 22h18v25H11z" fill="#ff8a1f"/><path d="M11 2h18v18H11z" fill="#e8a27c"/><path d="M9 1h22v7H9z" fill="#1f8f86"/><path d="M10 19h20v5H10z" fill="#ffd60a"/></g><path d="M14 11h3v4h-3zM23 11h3v4h-3zM16 34h8v6h-8z" fill="#141428"/></svg>';
+  const SCENE = '<svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M9 19H91V40H9z" fill="#a9afb2"/><path d="M0 12L9 19V40L0 46z" fill="#868c90"/><path d="M100 12L91 19V40L100 46z" fill="#868c90"/><path d="M9 40H91L100 46H0z" fill="#d6dbdd"/><path d="M0 46H100V64H0z" fill="#b1b7ba"/><path d="M0 46H100V49H0z" fill="#8f9598"/><path d="M0 61H100V64H0z" fill="#d6dbdd"/><path d="M0 64H100V77H0z" fill="#c2c8ca"/><path d="M0 77H100V96H0z" fill="#7b8184"/><path d="M0 77H100V80H0z" fill="#5f6568"/><path d="M0 93H100V96H0z" fill="#a4aaad"/><path d="M0 96H100V100H0z" fill="#c2c8ca"/></svg>';
+  function caption(who, t) { const c = $('#cap'); if (c) c.innerHTML = `<span class="${who}">${t}</span>`; }
+  function walk(i) { pos = i; const m = $('#man'); if (m) { m.style.setProperty('--p', i); m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } }
+  function unput(i) {
+    G.slots[i] = null; const el = document.querySelector(`.slot[data-i="${i}"]`);
+    el.innerHTML = ''; el.classList.add('empty'); el.setAttribute('aria-label', label(i)); snd('tap'); goBtn(); tried(); keep();
+  }
+  // えらんだキャラを前に置いてちがったマスに×を出す
+  function tried() { if (G && !G.fin && $('#stage')) document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('tried', !G.slots[i] && G.rows.some(r => r.g[i] === sel && r.r.marks[i] !== 'hit'))); }
+  function askBtn(b) {
+    if (G.fin) { b.disabled = busy || !G.fin.cur; b.textContent = G.fin.cur ? BY[G.fin.cur].name + '？' : 'だれだと思う？'; return; }
+    const k = [...new Set(G.slots.filter((x, i) => x && !kept(i)))];
+    b.disabled = busy || !k.length; b.textContent = k.length > 1 ? 'これで！' : k.length ? BY[k[0]].name + '？' : 'マスに置いてね';
+  }
+  function stage(isNew) {
+    const L = LEVELS[G.lv], n = G.slots.length, last = G.rows[G.rows.length - 1], old = isNew && last, was = G.rows.length > 1 ? G.rows[G.rows.length - 2].r.marks : [];
+    if (pos >= n) pos = 0;
+    show('game', head(G.mode === 2 ? `${guesser()}の番` : L.name, `<button class="log" data-a="log">りれき</button>のこり${L.turns - G.rows.length}手`) +
+      `<div class="stage ${old ? 'swing' : ''}" id="stage" style="--n:${n}">${SCENE}
+      <div class="man" id="man" style="--p:${pos}"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
+      <div class="up">${G.slots.map((x, i) => slotHtml(x, G.v[i], i, old)).join('')}</div>
+      <div class="low">${G.ans.map((x, i) => kept(i) || G.done ? `<div class="hole open ${old && last.r.marks[i] === 'hit' && was[i] !== 'hit' ? 'new' : ''}">${svg(x, G.av[i])}</div>` : '<div class="hole">？</div>').join('')}</div>
+      <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div>` + comp('', 'go', '空きに<br>全部置く', 'reset', null, true), 'game mv');
+    caption('q', G.say); goBtn(); tried();
+  }
+  function log() { open(`<h2>りれき</h2>${G.rows.length ? `<div class="shelf">${G.rows.map((r, i) => rowHtml(r, i)).join('')}</div>` : '<p>まだ聞いていません。</p>'}<button class="b" data-a="close">とじる</button>`); }
+
+  // 最後の1体：6体の候補から3回以内に当てる。はずすとヒントが増える
+  const TRY = 3;
+  function makeBoss() {
+    const id = pick(IDS.filter(x => !G.ans.includes(x))), c = [id];
+    while (c.length < 6) { const x = pick(IDS); if (!c.includes(x)) c.push(x); }
+    for (let i = 5; i > 0; i--) { const j = rand(i + 1); [c[i], c[j]] = [c[j], c[i]]; }
+    G.fin = { id, cand: c, out: [], cur: null, v: rand(VARIANTS) };
+  }
+  const hint = () => { const f = G.fin, c = BY[f.id]; return f.out.length === 0 ? '最後の1体。だれが隠れてる？' : f.out.length === 1 ? `ヒント：${c.desc}` : `ヒント：意味は「${c.mean}」`; };
+  function boss(gone) {
+    const f = G.fin; if (!f.cand.includes(sel)) sel = f.cand[0];
+    show('game', head('最後の1体', `<button class="log" data-a="log">りれき</button>のこり${TRY - f.out.length}回`) +
+      `<div class="stage boss ${gone ? 'swing' : ''}" id="stage" style="--n:1">${SCENE}<div class="man" id="man" style="--p:0"><b>あなた</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
+      <div class="up"><button class="slot ${f.cur ? '' : 'empty'}" data-a="slot" data-i="0" style="--i:0" aria-label="最後の1体">${f.cur ? svg(f.cur, f.v) : gone ? `<span class="gone">${svg(gone, f.v)}</span>` : ''}</button></div>
+      <div class="low"><div class="hole ${G.done ? 'open new' : ''}">${G.done ? svg(f.id, f.v) : '？'}</div></div>
+      <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div><p class="hint">${hint()}</p>` + comp('', 'go', 'やめる', 'back', null, true), 'game mv');
+    goBtn();
+  }
+  function bossPut(id) {
+    const f = G.fin; if (busy || G.done) return;
+    f.cur = id; const el = document.querySelector('.slot'); el.innerHTML = svg(id, f.v); el.classList.remove('empty', 'pop'); void el.offsetWidth; el.classList.add('pop');
+    walk(0); mutter(id); snd('put'); goBtn(); keep();
+  }
+  function bossAsk() {
+    const f = G.fin, id = f.cur; if (busy || !id) return;
+    Voice.stop();
+    if (id === f.id) { finish(true); boss(); busy = true; lock(); return cheer(0); }
+    f.out.push(id); f.cur = null;
+    const over = f.out.length >= TRY; if (over) finish(false); else keep();
+    boss(id); caption('q', talk({ key: 'not' }, BY[id].name)); snd('zero'); Voice.say('q.not.' + id);
+    if (over) lose();
+  }
+  const lock = () => { document.querySelectorAll('.comp button,.comp input').forEach(b => { b.disabled = true; }); };
+  const moves = () => G.rows.length + (G.fin ? G.fin.out.length + (G.win ? 1 : 0) : 0);
+  function cheer(wait) {
+    later(() => { if (!wait) { snd('win'); confetti(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); subtitle('完全勝利！<br>君の勝ちだ！', 1); const s = $('#say'); if (s) s.textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, wait);
+    later(result, wait + 2900);
+  }
+  const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
+
   function rowHtml(r, i, isNew) {
     const man = !!r.say, j = man ? 'movie' : G.judge;
-    const cells = r.g.map((id, k) => { const m = r.r.marks[k]; return j === 'easy' ? `<div class="cell ${m}" role="img" aria-label="${BY[id].name}、${MARK[m][1]}">${svg(id, r.v[k])}<i>${MARK[m][0]}</i></div>` : j === 'movie' && m === 'hit' ? `<div class="cell hit" role="img" aria-label="${BY[id].name}、正解">${svg(id, r.v[k])}<i>✓</i></div>` : `<div class="cell" role="img" aria-label="${BY[id].name}">${svg(id, r.v[k])}</div>`; }).join('');
-    const res = j === 'easy' ? '' : j === 'normal' ? `<div class="res" aria-label="位置も正解${r.r.hit}、位置ちがい${r.r.near}">●${r.r.hit} ○${r.r.near}</div>` : `<div class="res t">${r.say || line(r.r.hit, r.g.length)}</div>`;
+    const cells = r.g.map((id, k) => { const m = r.r.marks[k]; if (!id) return '<div class="cell no-put"></div>'; return j === 'easy' ? `<div class="cell ${m}" role="img" aria-label="${BY[id].name}、${MARK[m][1]}">${svg(id, r.v[k])}<i>${MARK[m][0]}</i></div>` : j === 'movie' && m === 'hit' ? `<div class="cell hit" role="img" aria-label="${BY[id].name}、正解">${svg(id, r.v[k])}<i>✓</i></div>` : `<div class="cell" role="img" aria-label="${BY[id].name}">${svg(id, r.v[k])}</div>`; }).join('');
+    const res = j === 'easy' ? '' : j === 'normal' ? `<div class="res" aria-label="位置も正解${r.r.hit}、位置ちがい${r.r.near}">●${r.r.hit} ○${r.r.near}</div>` : `<div class="res t">${r.say || r.txt || line(r.r.hit, r.g.length)}</div>`;
     return `<div class="row ${isNew ? 'new' : ''}"><span class="no">${i + 1}</span><div class="cells">${cells}</div>${res}</div>`;
   }
   function game(isNew) {
+    if (G.fin) return boss();
+    if (movie()) return stage(isNew);
     const L = LEVELS[G.lv], left = L.turns - G.rows.length;
     const who = G.mode === 2 ? `${guesser()}の番` : L.name;
     show('game', head(who, `${G.mode === 2 && T.manual ? '出題者判定' : '判定：' + JN[G.judge]}<br>のこり${left}手`) +
       `<div class="say"><div class="who">${SHELF}</div><p id="say">${G.say}</p></div>
-      <div class="shelf" id="shelf">${G.rows.length ? G.rows.map((r, i) => rowHtml(r, i, isNew && i === G.rows.length - 1)).join('') : `<p class="empty">${L.n}マスの並びを当てよう<br>予想はこの棚にたまっていく</p>`}</div>` + comp('これで！', 'go', movie() && G.rows.length ? 'のこり<br>ゲイティ' : '全部<br>ゲイティ', 'reset', isNew && G.rows[G.rows.length - 1]), 'game');
+      <div class="shelf" id="shelf">${G.rows.length ? G.rows.map((r, i) => rowHtml(r, i, isNew && i === G.rows.length - 1)).join('') : `<p class="empty">${L.n}マスの並びを当てよう<br>予想はこの棚にたまっていく</p>`}</div>` + comp('これで！', 'go', '全部<br>ゲイティ', 'reset', isNew && G.rows[G.rows.length - 1]), 'game');
     const s = $('#shelf'); s.scrollTop = s.scrollHeight; goBtn();
   }
-  function subtitle(t, stay) { $('#sub').innerHTML = `<span class="${stay ? 'stay' : ''}">${t}</span>`; }
+  function subtitle(t, stay) { if ($('#cap')) return caption('q', t); $('#sub').innerHTML = `<span class="${stay ? 'stay' : ''}">${t}</span>`; }
   function confetti() {
     const col = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#bf5af2'];
     $('#fx').innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rand(100)}%;background:${pick(col)};--x:${rand(160) - 80}px;--r:${rand(1440) - 720}deg;animation-duration:${1.8 + Math.random() * 2}s;animation-delay:${Math.random() * .7}s"></i>`).join('');
   }
   function submit() {
-    if (busy || G.slots.includes(null)) return;
+    if (G.fin) return bossAsk();
+    if (busy || (movie() ? !G.slots.some((x, i) => x && !kept(i)) : G.slots.includes(null))) return;
     const r = judge(G.ans, G.slots), row = { g: G.slots.slice(), v: G.v.slice(), r };
     if (G.mode === 2 && T.manual && !r.win) { T.row = row; snd('go'); return pass(setter(), '出題者', '予想が決まりました。判定してもらおう。', 'judge'); }
     G.rows.push(row); answer(row);
   }
   function answer(row) {
-    const n = G.ans.length, win = row.r.win, over = !win && G.rows.length >= LEVELS[G.lv].turns, say = row.say || line(row.r.hit, n);
+    const n = G.ans.length, win = row.r.win, over = !win && G.rows.length >= LEVELS[G.lv].turns, mv = movie(), rep = mv && !row.say ? reply(G.ans, row.g, G.kept) : null;
+    if (rep) row.txt = talk(rep, rep.id && BY[rep.id].name);
+    const say = row.say || row.txt || line(row.r.hit, n), more = win && mv && G.mode === 1;   // more：最後の1体へ続く
     G.say = say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');
-    if (!win && !over && movie()) { G.kept = row.r.marks.map(m => m === 'hit'); G.slots = G.slots.map((x, i) => G.kept[i] ? x : null); }
-    if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
-    game(true); subtitle(say, 0);
-    const key = row.say ? Object.keys(LINES).find(k => LINES[k] === row.say) : lineKey(row.r.hit, n);
-    Voice.stop(); snd(win ? 'win' : key); Voice.say('q.' + key);
+    if (mv) { G.kept = row.r.marks.map(m => m === 'hit'); G.slots = G.slots.map((x, i) => G.kept[i] ? x : null); }
+    if (more) { makeBoss(); keep(); } else if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
+    if (mv) stage(true); else game(true);
+    subtitle(say, 0);
+    const key = rep ? rep.key : row.say ? Object.keys(LINES).find(k => LINES[k] === row.say) : lineKey(row.r.hit, n);
+    Voice.stop(); snd(win && !more ? 'win' : { not: 'zero', there: 'zero', right: 'almost', all: 'almost' }[key] || key); Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : ''));
     if (!win && !over) return;
-    busy = true;
-    document.querySelectorAll('.comp button,.comp input').forEach(b => { b.disabled = true; });
-    if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); later(() => { subtitle('完全勝利！<br>君の勝ちだ！', 1); $('#say').textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, 1750); later(result, 4400); }
-    else { later(() => { subtitle('そこまで！', 0); snd('lose'); Voice.say('q.end'); }, 1400); later(result, 2900); }
+    busy = true; lock();
+    if (more) {
+      const next = (k, t, ms) => later(() => { caption('q', t); Voice.say('q.' + k); }, ms);
+      next('but', 'でも、勝ちじゃないんだよ', 1900); next('more', 'もっとあるからな', 4000);
+      later(() => { stop(); boss(); caption('q', 'これはだれだ？'); }, 5700);
+    } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(1750); }
+    else lose();
   }
   function finish(win) {
-    G.win = win; G.done = true; G.fresh = [...new Set(G.ans)].filter(x => !S.dex[x]);
-    G.ans.forEach(x => { S.dex[x] = 1; });
+    G.win = win; G.done = true; const seen = G.fin ? [...G.ans, G.fin.id] : G.ans; G.fresh = [...new Set(seen)].filter(x => !S.dex[x]);
+    seen.forEach(x => { S.dex[x] = 1; });
     if (G.mode === 1) {
       const k = G.lv + '.' + G.judge, s = S.stat[k] || { p: 0, w: 0, b: 0 };
-      s.p++; if (win) { s.w++; G.best = !s.b || G.rows.length < s.b; if (G.best) s.b = G.rows.length; }
+      s.p++; if (win) { s.w++; G.best = !s.b || moves() < s.b; if (G.best) s.b = moves(); }
       S.stat[k] = s; S.game = null;
     } else T.moves[T.round - 1] = win ? G.rows.length : LEVELS[G.lv].turns + 1;
     save();
@@ -194,7 +292,7 @@
     stop();
     if (G.mode === 2) return round();
     const L = LEVELS[G.lv];
-    show('result', `<div class="mid"><p class="big">${G.win ? `${G.rows.length}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p><div><p>答え</p>${ansHtml(G.win)}</div>${freshHtml()}</div>
+    show('result', `<div class="mid"><p class="big">${G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p><div><p>答え</p>${ansHtml(G.win)}</div>${G.fin ? `<div><p>最後の1体</p><div class="last">${svg(G.fin.id, G.fin.v)}</div><p class="note">${BY[G.fin.id].name}</p></div>` : ''}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}">もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
   }
 
@@ -216,7 +314,7 @@
   }
   function manual() {
     const r = T.row, t = line(r.r.hit, r.g.length);
-    show('judge', head(`${setter()}が判定`) + `<div class="mid"><div><p>答え</p>${ansHtml()}</div><div><p>${guesser()}の予想</p><div class="ans">${r.g.map((x, i) => `<div>${svg(x, r.v[i])}</div>`).join('')}</div></div><p class="note">位置も合っているのは${r.r.hit}個。ふつうに返すなら「${t}」</p></div>
+    show('judge', head(`${setter()}が判定`) + `<div class="mid"><div><p>答え</p>${ansHtml()}</div><div><p>${guesser()}の予想</p><div class="ans">${r.g.map((x, i) => `<div>${x ? svg(x, r.v[i]) : ''}</div>`).join('')}</div></div><p class="note">位置も合っているのは${r.r.hit}個。ふつうに返すなら「${t}」</p></div>
       <div class="two">${['zero', 'one', 'some', 'almost'].map(k => `<button class="b ${LINES[k] === t ? 'main' : ''}" data-a="reply" data-k="${k}">${LINES[k]}</button>`).join('')}</div>`);
   }
   const mv = i => T.moves[i] > LEVELS[T.lv].turns ? '当てられず' : T.moves[i] + '手';
@@ -244,12 +342,13 @@
     force(d) { close(); stop(); G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); keep(); game(); Voice.say('q.start'); },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
     auto() { fill(makeAnswer(poolOf(G.lv), G.slots.length)); },
-    reset() { if (!busy) { const gap = G.slots.includes(null); fill(G.slots.map(x => gap && x ? x : STAR)); } },   // 空きがあれば空きだけ埋める
+    reset() { if (!busy) { if (movie()) { if (G.slots.includes(null)) { fill(G.slots.map(x => x || sel)); mutter(sel); } } else fill(stars(G.slots.length)); } },
+    log,
     took() { if (T.next === 'judge') manual(); else { game(); if (T.row && T.row.say) { const r = T.row; T.row = null; G.rows.push(r); answer(r); } else Voice.say('q.start'); } },
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
     go: submit,
     slot(d) { put(+d.i, sel); },
-    pal(d) { if (busy) return; if (d.id === 'subscribity') { S.sub = !S.sub; drawSprite(); save(); } choose(d.id); },
+    pal(d) { if (busy) return; if (d.id === 'subscribity') { S.sub = !S.sub; drawSprite(); save(); } choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },

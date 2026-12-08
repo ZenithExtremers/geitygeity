@@ -26,6 +26,18 @@ t('8マスの重複まじり', j('AABBCCDD', 'ABABCDCD'), ['hnnhhnnh', 4, 4, fal
   for (const a of all) for (const g of all) { const r = J.judge(a, g), hit = a.filter((x, i) => x === g[i]).length, tot = [...L].reduce((s, c) => s + Math.min(a.filter(x => x === c).length, g.filter(x => x === c).length), 0); if (r.hit !== hit || r.hit + r.near !== tot) bad++; }
   t('3種4マスの総当たり6561通り', bad, 0); }
 for (const n of [4, 5, 6, 8]) t(`動画モードのセリフ（${n}マス）`, Array.from({ length: n + 1 }, (_, h) => J.line(h, n)), Array.from({ length: n + 1 }, (_, h) => h === 0 ? 'そこじゃない' : h === 1 ? '一個だけ正解' : h === n ? '全部！正解！' : h === n - 1 ? 'ほぼ正解' : 'まだ'));
+{ const f = (a, g, k) => { const t = J.reply([...a], [...g].map(x => x === '_' ? null : x), k && [...k].map(x => x === '1')); return t.key + (t.id || ''); };
+  t('動画の返事：1種類だけ置いて、どこにもいない', f('ABCD', 'E_E_'), 'notE');
+  t('動画の返事：1種類だけ置いて、別のマスにいる', f('ABCD', '_A__'), 'thereA');
+  t('動画の返事：2種類置いて全部はずれ', f('ABCD', 'EF__'), 'zero');
+  t('動画の返事：置いた中の1個だけ正解', f('ABCD', 'AAA_'), 'one');
+  t('動画の返事：2個以上置いて全部合っているが、まだ残りがある', f('AABCD', 'AA___'), 'right');
+  t('動画の返事：2個正解、はずれもまじる', f('AABCD', 'AAA__'), 'some');
+  t('動画の返事：あと1マス', f('ABCD', 'ABC_', '1100'), 'almost');
+  t('動画の返事：全部', f('ABCD', 'ABCD', '1110'), 'all');
+  t('動画の返事：前に正解したのと同じキャラは、もういない', f('ABCD', 'A_A_', '1000'), 'notA');
+  t('動画の返事：同じキャラがもう1体、別のマスにいる', f('ABAD', 'AA__', '1000'), 'thereA');
+  t('動画の返事：文字', [J.talk({ key: 'not' }, 'サシティ'), J.talk({ key: 'there' }, 'サシティ')], ['サシティじゃない', 'サシティはそこじゃない']); }
 const ids = C.CHARS.map(c => c.id);
 for (const [k, want] of [['easy', 6], ['normal', 8], ['hard', 12], ['hell', ids.length]]) { const p = J.pool(ids, J.LEVELS[k].pool); t(`${J.LEVELS[k].name}：${want}体でゲイティ入り・重なりなし`, [p.length, p.includes('gaiety'), new Set(p).size], [want, true, want]); }
 { const p = J.pool(ids, 6); t('答えは範囲内のキャラだけ', Array.from({ length: 300 }, () => J.makeAnswer(p, 4)).every(a => a.length === 4 && a.every(x => p.includes(x))), true); }
