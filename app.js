@@ -175,7 +175,7 @@
     if (!win && !over) return;
     busy = true;
     document.querySelectorAll('.comp button,.comp input').forEach(b => { b.disabled = true; });
-    if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); later(() => { subtitle('完全勝利！<br>君の勝ちだ！', 1); $('#say').textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, 1500); later(result, 4200); }
+    if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); later(() => { subtitle('完全勝利！<br>君の勝ちだ！', 1); $('#say').textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, 1750); later(result, 4400); }
     else { later(() => { subtitle('そこまで！', 0); snd('lose'); Voice.say('q.end'); }, 1400); later(result, 2900); }
   }
   function finish(win) {
