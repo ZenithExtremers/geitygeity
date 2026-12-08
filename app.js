@@ -1,0 +1,297 @@
+(() => {
+  'use strict';
+  const VERSION = '1.0.0', KEY = 'geitygeity.v1';
+  const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
+  const { LEVELS, LINES, judge, line, lineKey, pool, makeAnswer, versus } = Judge;
+  const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
+  const JN = { easy: 'やさしい', normal: 'ふつう', movie: '動画' };
+  const JD = { easy: 'マスごとに色で教える。緑✓＝正解、黄↔＝別のマスにいる、灰×＝いない。', normal: '●＝位置も正解の数、○＝いるけど位置ちがいの数。どのマスかは教えない。', movie: '位置も正解の数だけを、出題者のセリフで返す。' };
+  const MARK = { hit: ['✓', '正解'], near: ['↔', '別のマスにいる'], miss: ['×', 'いない'] };
+  const $ = s => document.querySelector(s), app = $('#app'), dlg = $('#dlg');
+  const rand = n => Math.floor(Math.random() * n), pick = a => a[rand(a.length)];
+  const SHELF = '<svg class="ch" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 5h42v40H3z" fill="#9a9fa8" stroke="#141428" stroke-width="3"/><path d="M5 7h38v5H5z" fill="#c4c8cf"/><path d="M5 38h38v5H5zM9 15h8v4H9zM31 31h8v4h-8z" fill="#777c86"/><path d="M14 20h5v8h-5zM29 20h5v8h-5zM15 32h18v3H15z" fill="#141428"/></svg>';
+
+  /* ---------- 保存 ---------- */
+  const fresh = () => ({ judge: 'normal', sound: true, manual: false, sub: false, dex: {}, stat: {}, game: null });
+  function load() {
+    const d = fresh();
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
+    if (!JN[d.judge]) d.judge = 'normal';
+    if (!d.dex || typeof d.dex !== 'object') d.dex = {};
+    if (!d.stat || typeof d.stat !== 'object') d.stat = {};
+    const g = d.game, ok = a => Array.isArray(a) && a.every(x => BY[x]);
+    if (g && !(LEVELS[g.lv] && JN[g.judge] && ok(g.ans) && ok(g.slots) && Array.isArray(g.v) && Array.isArray(g.av) && Array.isArray(g.rows) && g.rows.every(r => ok(r.g) && Array.isArray(r.v) && r.r))) d.game = null;
+    return d;
+  }
+  let S = load();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { } };
+  const drawSprite = () => { $('#sprite').innerHTML = sprite(S.sub); };
+
+  /* ---------- 状態 ---------- */
+  let scr = 'title', G = null, T = null, sel = STAR, tab = 'all', word = '', busy = false, pending = false, timers = [];
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
+  const stop = () => { timers.forEach(clearTimeout); timers = []; busy = false; $('#sub').textContent = ''; $('#fx').textContent = ''; };
+  const snd = k => Sound.play(k);
+  const poolOf = lv => pool(IDS, LEVELS[lv].pool);
+  const PLAY = ['game', 'set', 'pass', 'judge', 'round'];
+  function show(name, html, cls) {
+    scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
+    app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;
+    if (pending && !PLAY.includes(name)) location.reload();
+  }
+  const head = (t, r) => `<div class="hd"><button class="back" data-a="back" aria-label="もどる">◀</button><h2>${t}</h2>${r ? `<span class="r">${r}</span>` : ''}</div>`;
+  const seg = (a, cur, list) => `<div class="seg">${list.map(([k, n]) => `<button data-a="${a}" data-k="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
+  const nm = c => c.name.replace(/(ティ)$/, '<wbr>$1');   // 「テ／ィ」で折れないように
+  const dexN = () => IDS.filter(x => S.dex[x]).length;
+
+  /* ---------- タイトル・設定・図鑑 ---------- */
+  function title() {
+    stop(); G = T = null;
+    const g = S.game;
+    show('title', `<div class="top"><h1>ゲイティ<br>ゲイティ</h1><div class="hero">${svg(STAR)}</div><div class="ledge"></div></div>
+      <div class="col">${g ? `<button class="b main" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
+      <button class="b main" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button>
+      <div class="two"><button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="conf">設定</button></div>
+      <button class="b" data-a="help">遊び方</button></div><p class="ver">v${VERSION}</p>`, 'title');
+  }
+  function levels(duo) {
+    show(duo ? 'lv2' : 'lv1', head(duo ? '2人で遊ぶ' : '1人で遊ぶ') + `<div class="scroll"><div class="opt"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
+      ${duo ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
+      <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).map(([k, l]) => {
+      const s = S.stat[k + '.' + S.judge];
+      return `<button class="b lv" data-a="${duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${l.turns}手まで</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
+    }).join('')}</div></div>`);
+  }
+  function conf() {
+    show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
+      <div class="opt panel"><h3>音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
+      <div class="opt panel"><h3>データ</h3><button class="b warn" data-a="wipe">データを消す</button><p class="note">戦績・図鑑・つづき・設定を全部消します。</p></div></div>`);
+  }
+  function dex() {
+    show('dex', head('図鑑', `${dexN()} / ${IDS.length}`) + `<div class="scroll"><p class="note">答えに出てきた「〜ティ」がここに並びます。</p>${CATS.map(([k, n]) => `<h3>${n}</h3><div class="dex">${CHARS.filter(c => c.cat === k).map(c => S.dex[c.id]
+      ? `<button data-a="card" data-id="${c.id}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`
+      : `<button class="lock" data-a="lock" aria-label="No.${c.no} まだ会っていない">${svg(c.id)}<span>？？？</span></button>`).join('')}</div>`).join('')}</div>`);
+  }
+  function open(html) { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); }
+  const close = () => { if (dlg.open) dlg.close(); };
+  function card(id) {
+    const c = BY[id];
+    open(`<button class="pic" data-a="poke" data-id="${id}" aria-label="${c.name}をつつく">${svg(id, rand(VARIANTS))}</button><h2>${c.name}</h2><p class="mean">No.${c.no}　意味：${c.mean}</p><p>${c.desc}</p><button class="b" data-a="close">とじる</button>`);
+  }
+  function help() {
+    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>決まった手数以内に全部当てたら勝ち。</li><li>判定が3種類あり、やさしい→ふつう→動画の順に難しい。</li></ul><button class="b" data-a="close">とじる</button>`);
+  }
+  const ask = (t, yes, act) => open(`<p>${t}</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b warn" data-a="${act}">${yes}</button></div>`);
+
+  /* ---------- キャラを置くところ（出題と予想で共通） ---------- */
+  const slotHtml = (id, v, i) => `<button class="slot" data-a="slot" data-i="${i}" style="--i:${i}" aria-label="${i + 1}マス目：${BY[id].name}">${svg(id, v)}</button>`;
+  // ひらがなでも、ヴとバ行のちがいがあっても見つかるように
+  const norm = s => s.normalize('NFKC').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/ヴァ/g, 'バ').replace(/ヴィ/g, 'ビ').replace(/ヴェ/g, 'ベ').replace(/ヴォ/g, 'ボ').replace(/ヴ/g, 'ブ').replace(/\s/g, '').toLowerCase();
+  function palItems() {
+    let a = poolOf(G.lv).map(x => BY[x]);
+    if (a.length > 12) { const w = norm(word); if (w) a = a.filter(c => norm(c.name).includes(w) || norm(c.mean).includes(w)); else if (tab !== 'all') a = a.filter(c => c.cat === tab); }
+    return a.map(c => `<button class="pc" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
+  }
+  function comp(btn, act, sub, subAct) {
+    const n = poolOf(G.lv).length, long = n > 12;
+    return `<div class="comp"><div class="mut"><span id="mut"></span><span id="now">えらび中：${BY[sel].name}</span></div><div class="slots">${G.slots.map((x, i) => slotHtml(x, G.v[i], i)).join('')}</div>
+      <div class="act"><button class="b" data-a="${subAct}">${sub}</button><button class="b main" data-a="${act}">${btn}</button></div>
+      ${long ? `<div class="find"><input id="word" type="search" placeholder="名前検索" aria-label="名前で探す" autocomplete="off" value=""><div class="tabs">${[['all', '全部'], ...CATS].map(([k, t]) => `<button data-a="tab" data-k="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div></div>` : ''}
+      <div class="pal ${long ? 'long' : n === 8 ? 'few4' : ''}" id="pal">${palItems()}</div></div>`;
+  }
+  function choose(id) {
+    sel = id;
+    document.querySelectorAll('.pc').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+    const n = $('#now'); if (n) n.textContent = 'えらび中：' + BY[id].name;
+  }
+  function put(i, id, v) {
+    if (busy || !G || !(i in G.slots)) return;
+    G.slots[i] = id; G.v[i] = v == null ? rand(VARIANTS) : v;
+    const el = document.querySelector(`.slot[data-i="${i}"]`);
+    el.innerHTML = svg(id, G.v[i]); el.setAttribute('aria-label', `${i + 1}マス目：${BY[id].name}`);
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    const n = BY[id].name, m = $('#mut');
+    if (m && scr === 'game') m.textContent = '「' + pick([`${n}？`, `${n}か？`, `${n}だろ`, `ここは${n}`, `${n}…かな`]) + '」';
+    snd('put'); keep();
+  }
+  function fill(list) { G.slots = list; G.v = list.map(() => rand(VARIANTS)); document.querySelectorAll('.slot').forEach((el, i) => { el.innerHTML = svg(G.slots[i], G.v[i]); el.setAttribute('aria-label', `${i + 1}マス目：${BY[G.slots[i]].name}`); }); snd('put'); keep(); }
+  const keep = () => { if (G && G.mode === 1) { S.game = G; save(); } };
+
+  /* ---------- ゲーム ---------- */
+  const stars = n => Array(n).fill(STAR), zeros = n => Array(n).fill(0);
+  function newGame(mode, lv, ans, av) {
+    const n = LEVELS[lv].n;
+    sel = STAR; tab = 'all'; word = '';
+    // av：答えの中のランダミティの見た目。ここで1つに決めて変えない
+    const rv = rand(VARIANTS);
+    return { mode, lv, judge: S.judge, ans, av: av || zeros(n).map(() => rv), slots: stars(n), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
+  }
+  function rowHtml(r, i, isNew) {
+    const man = !!r.say, j = man ? 'movie' : G.judge;
+    const cells = r.g.map((id, k) => { const m = r.r.marks[k]; return j === 'easy' ? `<div class="cell ${m}" role="img" aria-label="${BY[id].name}、${MARK[m][1]}">${svg(id, r.v[k])}<i>${MARK[m][0]}</i></div>` : `<div class="cell" role="img" aria-label="${BY[id].name}">${svg(id, r.v[k])}</div>`; }).join('');
+    const res = j === 'easy' ? '' : j === 'normal' ? `<div class="res" aria-label="位置も正解${r.r.hit}、位置ちがい${r.r.near}">●${r.r.hit} ○${r.r.near}</div>` : `<div class="res t">${r.say || line(r.r.hit, r.g.length)}</div>`;
+    return `<div class="row ${isNew ? 'new' : ''}"><span class="no">${i + 1}</span><div class="cells">${cells}</div>${res}</div>`;
+  }
+  function game(isNew) {
+    const L = LEVELS[G.lv], left = L.turns - G.rows.length;
+    const who = G.mode === 2 ? `${guesser()}の番` : L.name;
+    show('game', head(who, `${G.mode === 2 && T.manual ? '出題者判定' : '判定：' + JN[G.judge]}<br>のこり${left}手`) +
+      `<div class="say"><div class="who">${SHELF}</div><p id="say">${G.say}</p></div>
+      <div class="shelf" id="shelf">${G.rows.length ? G.rows.map((r, i) => rowHtml(r, i, isNew && i === G.rows.length - 1)).join('') : `<p class="empty">${L.n}マスの並びを当てよう<br>予想はこの棚にたまっていく</p>`}</div>` + comp('これで！', 'go', '全部<br>ゲイティ', 'reset'), 'game');
+    const s = $('#shelf'); s.scrollTop = s.scrollHeight;
+  }
+  function subtitle(t, stay) { $('#sub').innerHTML = `<span class="${stay ? 'stay' : ''}">${t}</span>`; }
+  function confetti() {
+    const col = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#bf5af2'];
+    $('#fx').innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rand(100)}%;background:${pick(col)};--x:${rand(160) - 80}px;--r:${rand(1440) - 720}deg;animation-duration:${1.8 + Math.random() * 2}s;animation-delay:${Math.random() * .7}s"></i>`).join('');
+  }
+  function submit() {
+    if (busy) return;
+    const r = judge(G.ans, G.slots), row = { g: G.slots.slice(), v: G.v.slice(), r };
+    if (G.mode === 2 && T.manual && !r.win) { T.row = row; snd('go'); return pass(setter(), '出題者', '予想が決まりました。判定してもらおう。', 'judge'); }
+    G.rows.push(row); answer(row);
+  }
+  function answer(row) {
+    const n = G.ans.length, win = row.r.win, over = !win && G.rows.length >= LEVELS[G.lv].turns, say = row.say || line(row.r.hit, n);
+    G.say = say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');
+    if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
+    game(true); subtitle(say, 0);
+    snd(win ? 'win' : row.say ? Object.keys(LINES).find(k => LINES[k] === row.say) : lineKey(row.r.hit, n));
+    if (!win && !over) return;
+    busy = true;
+    document.querySelectorAll('.comp button,.comp input').forEach(b => { b.disabled = true; });
+    if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); later(() => subtitle('完全勝利だ', 1), 1300); later(result, 3300); }
+    else { later(() => { subtitle('そこまで！', 0); snd('lose'); }, 1400); later(result, 2900); }
+  }
+  function finish(win) {
+    G.win = win; G.done = true; G.fresh = [...new Set(G.ans)].filter(x => !S.dex[x]);
+    G.ans.forEach(x => { S.dex[x] = 1; });
+    if (G.mode === 1) {
+      const k = G.lv + '.' + G.judge, s = S.stat[k] || { p: 0, w: 0, b: 0 };
+      s.p++; if (win) { s.w++; G.best = !s.b || G.rows.length < s.b; if (G.best) s.b = G.rows.length; }
+      S.stat[k] = s; S.game = null;
+    } else T.moves[T.round - 1] = win ? G.rows.length : LEVELS[G.lv].turns + 1;
+    save();
+  }
+  const ansHtml = (jump) => `<div class="ans ${jump ? 'jump' : ''}" role="img" aria-label="答え：${G.ans.map(x => BY[x].name).join('、')}">${G.ans.map((x, i) => `<div style="--i:${i}">${svg(x, G.av[i])}</div>`).join('')}</div><p class="note">${G.ans.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`;
+  const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
+  function result() {
+    stop();
+    if (G.mode === 2) return round();
+    const L = LEVELS[G.lv];
+    show('result', `<div class="mid"><p class="big">${G.win ? `${G.rows.length}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p><div><p>答え</p>${ansHtml(G.win)}</div>${freshHtml()}</div>
+      <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}">もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
+  }
+
+  /* ---------- 2人 ---------- */
+  const P = i => `プレイヤー${i}`;
+  const setter = () => P(T.round === 1 ? 1 : 2), guesser = () => P(T.round === 1 ? 2 : 1);
+  function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual }; setRound(); }
+  function setRound() {
+    stop(); G = newGame(2, T.lv, null); G.ans = null;
+    show('set', head(`${setter()}が出題`, `${T.round}回戦 / 2`) + `<div class="say"><div class="who">${SHELF}</div><p>${guesser()}に見えないように、答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
+  }
+  function hide() {
+    const a = G.slots.slice(), v = G.v.slice();
+    G = newGame(2, T.lv, a, v); snd('go'); pass(guesser(), '回答者', '答えは棚にかくしました。', 'game');
+  }
+  function pass(who, role, msg, next) {
+    T.next = next;
+    show('pass', `<div class="mid"><div class="pic">${SHELF}</div><p class="big">${role}に渡してね</p><p>${msg}</p></div><button class="b main" data-a="took">${who}が受け取った</button>`, 'pass');
+  }
+  function manual() {
+    const r = T.row, t = line(r.r.hit, r.g.length);
+    show('judge', head(`${setter()}が判定`) + `<div class="mid"><div><p>答え</p>${ansHtml()}</div><div><p>${guesser()}の予想</p><div class="ans">${r.g.map((x, i) => `<div>${svg(x, r.v[i])}</div>`).join('')}</div></div><p class="note">位置も合っているのは${r.r.hit}個。ふつうに返すなら「${t}」</p></div>
+      <div class="two">${['zero', 'one', 'some', 'almost'].map(k => `<button class="b ${LINES[k] === t ? 'main' : ''}" data-a="reply" data-k="${k}">${LINES[k]}</button>`).join('')}</div>`);
+  }
+  const mv = i => T.moves[i] > LEVELS[T.lv].turns ? '当てられず' : T.moves[i] + '手';
+  function round() {
+    if (T.round === 1) return show('round', `<div class="mid"><p class="big">${guesser()}<br>${G.win ? mv(0) + 'で正解！' : '当てられず'}</p><div><p>答え</p>${ansHtml(G.win)}</div>${freshHtml()}<p>次は${guesser()}が出題する番</p></div><button class="b main" data-a="swap">攻守交代</button>`);
+    // moves[0]=プレイヤー2の手数、moves[1]=プレイヤー1の手数
+    const w = versus(T.moves[1], T.moves[0]);
+    show('final', `<div class="mid"><p class="big">${w ? P(w) + 'の勝ち！' : '引き分け！'}</p><div class="vs"><div class="panel ${w === 1 ? 'w' : ''}">${P(1)}<b>${mv(1)}</b></div><div class="panel ${w === 2 ? 'w' : ''}">${P(2)}<b>${mv(0)}</b></div></div><div><p>2回戦の答え</p>${ansHtml(G.win)}</div>${freshHtml()}</div>
+      <div class="col"><button class="b main" data-a="start2" data-lv="${T.lv}">もう一回</button><div class="two"><button class="b" data-a="duo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
+    if (w) confetti();
+  }
+
+  /* ---------- 操作 ---------- */
+  const A = {
+    home: title, solo: () => { stop(); levels(false); }, duo: () => { stop(); levels(true); }, dex, conf, help, close,
+    back() {
+      if (scr === 'game' && G.done) return;
+      if (scr === 'game' && G.mode === 1) return title();   // 途中は保存してある
+      if (PLAY.includes(scr)) return ask('対戦をやめてタイトルにもどりますか？', 'もどる', 'quit');
+      title();
+    },
+    quit() { close(); title(); },
+    resume() { stop(); G = S.game; sel = STAR; tab = 'all'; word = ''; game(); },
+    start1(d) { if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
+    force(d) { close(); stop(); G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); keep(); game(); },
+    start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
+    auto() { fill(makeAnswer(poolOf(G.lv), G.slots.length)); },
+    reset() { if (!busy) fill(stars(G.slots.length)); },
+    took() { if (T.next === 'judge') manual(); else { game(); if (T.row && T.row.say) { const r = T.row; T.row = null; G.rows.push(r); answer(r); } } },
+    reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
+    go: submit,
+    slot(d) { put(+d.i, sel); },
+    pal(d) { if (busy) return; if (d.id === 'subscribity') { S.sub = !S.sub; drawSprite(); save(); } choose(d.id); },
+    tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
+    judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
+    manual(d) { S.manual = d.k === '1'; save(); levels(true); },
+    sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
+    card: d => card(d.id), lock() { open('<h2>？？？</h2><p>まだ会っていません。答えに出てくると登録されます。</p><button class="b" data-a="close">とじる</button>'); },
+    poke(d, el) { if (d.id === 'subscribity') { S.sub = !S.sub; drawSprite(); save(); } else if (d.id === 'randomity') el.innerHTML = svg(d.id, rand(VARIANTS)); if (el.animate) el.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], 320); snd('put'); },
+    wipe() { ask('戦績・図鑑・つづき・設定を全部消しますか？元にはもどせません。', '消す', 'wipe2'); },
+    wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); drawSprite(); title(); }
+  };
+  const QUIET = ['slot', 'go', 'reset', 'auto', 'hide', 'poke'];
+  let skip = 0;   // 引っぱった直後のタップを無視する
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]');
+    if (!b) { if (e.target === dlg) close(); return; }
+    if (Date.now() < skip) return;
+    if (!QUIET.includes(b.dataset.a)) snd('tap');
+    A[b.dataset.a](b.dataset, b);
+  });
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'word') return;
+    word = e.target.value; tab = 'all';
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'all'));
+    $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0;
+  });
+  document.addEventListener('wheel', e => { const p = e.target.closest && e.target.closest('.pal.long'); if (p && !e.deltaX) p.scrollLeft += e.deltaY; }, { passive: true });
+
+  // ドラッグ。パレットが横に長いときは、横＝スクロール、上＝つかむ
+  let D = null;
+  const over = e => { const t = document.elementFromPoint(e.clientX, e.clientY); return t && t.closest('.slot'); };
+  const endDrag = () => { if (D && D.gh) D.gh.remove(); document.querySelectorAll('.slot.over').forEach(x => x.classList.remove('over')); D = null; };
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.pc'); if (!b || busy || e.button || D) return;
+    D = { id: b.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId, free: e.pointerType === 'mouse' || !b.closest('.long'), v: rand(VARIANTS) };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!D || e.pointerId !== D.pid) return;
+    if (!D.gh) {
+      const dx = Math.abs(e.clientX - D.x), dy = Math.abs(e.clientY - D.y);
+      if (Math.hypot(dx, dy) < 8) return;
+      if (!D.free && dx > dy) { D = null; return; }
+      D.gh = document.createElement('div'); D.gh.className = 'ghost'; D.gh.innerHTML = svg(D.id, D.v); document.body.append(D.gh); choose(D.id);
+    }
+    D.gh.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    const s = over(e); document.querySelectorAll('.slot').forEach(x => x.classList.toggle('over', x === s));
+  });
+  document.addEventListener('pointerup', e => {
+    if (!D || e.pointerId !== D.pid) return;
+    if (D.gh) { const s = over(e), d = D; skip = Date.now() + 60; endDrag(); if (s) put(+s.dataset.i, d.id, d.v); } else D = null;
+  });
+  document.addEventListener('pointercancel', endDrag);
+
+  /* ---------- 更新（遊んでいる間は読み込み直さない） ---------- */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } pending = true; if (!PLAY.includes(scr)) location.reload(); });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const f = () => r.update().catch(() => { }); f(); document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); }).catch(() => { });
+  }
+  drawSprite(); Sound.set(S.sound); title();
+  window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; } };
+})();

@@ -1,0 +1,44 @@
+// 判定と出題の計算だけ（画面には触らない）。test.html から単体テストする
+(function (root) {
+  'use strict';
+  const LEVELS = {
+    easy: { name: 'かんたん', n: 4, pool: 6, turns: 10 },
+    normal: { name: 'ふつう', n: 5, pool: 8, turns: 10 },
+    hard: { name: 'むずい', n: 6, pool: 12, turns: 12 },
+    hell: { name: '地獄', n: 8, pool: Infinity, turns: 15 }
+  };
+  const STAR = 'gaiety';          // 必ず入れる看板キャラ
+  const RARE = { rarity: 0.2 };   // 出にくいキャラの重み（ふつうは1）
+
+  // hit=位置も正解、near=別のマスにいる、miss=いない。同じキャラが重なっても数えすぎない
+  function judge(answer, guess) {
+    const n = answer.length, marks = Array(n).fill('miss'), left = {};
+    for (let i = 0; i < n; i++) {
+      if (guess[i] === answer[i]) marks[i] = 'hit';
+      else left[answer[i]] = (left[answer[i]] || 0) + 1;
+    }
+    for (let i = 0; i < n; i++) if (marks[i] !== 'hit' && left[guess[i]] > 0) { marks[i] = 'near'; left[guess[i]]--; }
+    const hit = marks.filter(x => x === 'hit').length, near = marks.filter(x => x === 'near').length;
+    return { marks, hit, near, win: hit === n };
+  }
+  const LINES = { zero: 'そこじゃない', one: '一個だけ正解', some: 'まだ', almost: 'ほぼ正解', all: '全部！正解！' };
+  function lineKey(hit, n) { return hit === n ? 'all' : hit === 0 ? 'zero' : hit === 1 ? 'one' : hit === n - 1 ? 'almost' : 'some'; }
+  const line = (hit, n) => LINES[lineKey(hit, n)];
+
+  // 先頭から size 体。ゲイティが入らないときは最後の1体と入れ替える
+  function pool(ids, size) {
+    const a = ids.slice(0, Math.min(size, ids.length));
+    if (!a.includes(STAR) && ids.includes(STAR)) a[a.length - 1] = STAR;
+    return a;
+  }
+  function makeAnswer(ids, n, rnd) {
+    rnd = rnd || Math.random;
+    const w = ids.map(x => RARE[x] || 1), sum = w.reduce((a, b) => a + b, 0);
+    return Array.from({ length: n }, () => { let t = rnd() * sum; for (let i = 0; i < ids.length; i++) { t -= w[i]; if (t < 0) return ids[i]; } return ids[ids.length - 1]; });
+  }
+  // 2人用：手数の少ない方が勝ち。0=引き分け
+  const versus = (a, b) => a === b ? 0 : a < b ? 1 : 2;
+
+  root.Judge = { LEVELS, LINES, judge, line, lineKey, pool, makeAnswer, versus };
+  if (typeof module !== 'undefined') module.exports = root.Judge;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

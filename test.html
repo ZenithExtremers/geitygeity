@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>判定テスト｜ゲイティゲイティ</title>
+<style>body{font:15px/1.7 sans-serif;margin:16px;max-width:720px}li.ok::marker{content:"○ ";color:#15803d}li.ng{color:#b91c1c;font-weight:700}li.ng::marker{content:"× "}#sum{font-size:20px;font-weight:700}</style></head>
+<body><h1>判定テスト</h1><p id="sum"></p><ol id="out"></ol>
+<script src="chars.js"></script><script src="judge.js"></script>
+<script>
+const J = Judge, C = Chars; let ok = 0, ng = 0;
+function t(name, got, want) { const a = JSON.stringify(got), b = JSON.stringify(want), p = a === b; p ? ok++ : ng++; const li = document.createElement('li'); li.className = p ? 'ok' : 'ng'; li.textContent = name + (p ? '' : `　結果 ${a}／正しくは ${b}`); out.append(li); }
+const j = (a, g) => { const r = J.judge([...a], [...g]); return [r.marks.map(x => x[0]).join(''), r.hit, r.near, r.win]; };
+// h=正解 n=別のマス m=いない
+t('全部正解', j('ABCD', 'ABCD'), ['hhhh', 4, 0, true]);
+t('1つも入っていない', j('ABCD', 'EEFF'), ['mmmm', 0, 0, false]);
+t('全部いるけど位置が全部ちがう', j('ABCD', 'BADC'), ['nnnn', 0, 4, false]);
+t('正解2・位置ちがい2', j('ABCD', 'ABDC'), ['hhnn', 2, 2, false]);
+t('重複：予想が全部同じ、答えに1体', j('ABCD', 'AAAA'), ['hmmm', 1, 0, false]);
+t('重複：予想に2体、答えに1体（後ろが正解なら前は黄にしない）', j('BCAD', 'AEAE'), ['mmhm', 1, 0, false]);
+t('重複：予想に2体、答えに1体（どちらも位置ちがいなら黄は1つ）', j('BCAD', 'AAEE'), ['nmmm', 0, 1, false]);
+t('重複：答えに2体、予想に1体', j('AABC', 'DDAD'), ['mmnm', 0, 1, false]);
+t('重複：答えに2体、予想に2体（1つ正解・1つ位置ちがい）', j('AABB', 'ABAB'), ['hnnh', 2, 2, false]);
+t('重複：答えに2体、予想に3体', j('AABC', 'DAAA'), ['mhnm', 1, 1, false]);
+t('重複：答えが全部同じ', j('AAAA', 'AABA'), ['hhmh', 3, 0, false]);
+t('8マスの重複まじり', j('AABBCCDD', 'ABABCDCD'), ['hnnhhnnh', 4, 4, false]);
+{ const a = ['A', 'B'], g = ['B', 'B']; J.judge(a, g); t('元の並びを書き換えない', [a, g], [['A', 'B'], ['B', 'B']]); }
+{ // 総当たり：別の数え方（種類ごとに少ない方を足す）と一致するか
+  let bad = 0; const L = 'ABC', all = []; for (let i = 0; i < 81; i++) all.push([0, 1, 2, 3].map(k => L[Math.floor(i / 3 ** k) % 3]));
+  for (const a of all) for (const g of all) { const r = J.judge(a, g), hit = a.filter((x, i) => x === g[i]).length, tot = [...L].reduce((s, c) => s + Math.min(a.filter(x => x === c).length, g.filter(x => x === c).length), 0); if (r.hit !== hit || r.hit + r.near !== tot) bad++; }
+  t('3種4マスの総当たり6561通り', bad, 0); }
+for (const n of [4, 5, 6, 8]) t(`動画モードのセリフ（${n}マス）`, Array.from({ length: n + 1 }, (_, h) => J.line(h, n)), Array.from({ length: n + 1 }, (_, h) => h === 0 ? 'そこじゃない' : h === 1 ? '一個だけ正解' : h === n ? '全部！正解！' : h === n - 1 ? 'ほぼ正解' : 'まだ'));
+const ids = C.CHARS.map(c => c.id);
+for (const [k, want] of [['easy', 6], ['normal', 8], ['hard', 12], ['hell', ids.length]]) { const p = J.pool(ids, J.LEVELS[k].pool); t(`${J.LEVELS[k].name}：${want}体でゲイティ入り・重なりなし`, [p.length, p.includes('gaiety'), new Set(p).size], [want, true, want]); }
+{ const p = J.pool(ids, 6); t('答えは範囲内のキャラだけ', Array.from({ length: 300 }, () => J.makeAnswer(p, 4)).every(a => a.length === 4 && a.every(x => p.includes(x))), true); }
+{ let r = 0, o = 0; for (let i = 0; i < 8000; i++) J.makeAnswer(ids, 8).forEach(x => { if (x === 'rarity') r++; if (x === 'verity') o++; }); t('ラリティは出にくい', r > 0 && r < o * .45, true); }
+t('2人対戦の勝敗', [J.versus(3, 5), J.versus(7, 5), J.versus(4, 4)], [1, 2, 0]);
+t('キャラのidと名前に重なりがない', [new Set(ids).size, new Set(C.CHARS.map(c => c.name)).size], [ids.length, ids.length]);
+t('全キャラに絵がある', C.CHARS.every(c => c.draw({}).length > 80 && !/NaN|undefined/.test(c.draw({}))), true);
+sum.textContent = ng ? `失敗 ${ng}件／成功 ${ok}件` : `全部成功（${ok}件）`; document.title = sum.textContent;
+</script></body></html>
