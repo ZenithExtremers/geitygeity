@@ -1,0 +1,44 @@
+# セリフ音声 voices.bin を作り直す。キャラ名を足したときに使う
+# 使い方: python3 tools/make_voices.py <出題者の声.htsvoice> <回答者の声.htsvoice>
+# 必要なもの: pip install pyopenjtalk pyworld numpy、ffmpeg、node
+# 中身: 先頭4バイト=目次の長さ、目次(JSON: {名前:[開始,長さ]})、そのあとにmp3をつなげたもの
+import sys, os, json, struct, subprocess
+import numpy as np, pyopenjtalk, pyworld
+from pyopenjtalk.htsengine import HTSEngine
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+chars = json.loads(subprocess.check_output(['node', '-e', 'const C=require(process.argv[1]);console.log(JSON.stringify(C.CHARS.map(c=>[c.id,c.name])))', os.path.join(ROOT, 'chars.js')]))
+eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode())}
+
+def say(who, text, speed=1.15, tone=0.0, ask=False):
+    e = eng[who]; e.set_speed(speed); e.add_half_tone(tone)
+    x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
+    sr = e.get_sampling_frequency()
+    loud = np.where(np.abs(x) > .012)[0]
+    x = x[max(0, loud[0] - int(sr * .02)):loud[-1] + int(sr * .06)]
+    if ask:   # 「？」は最後を上げる（Open JTalkは語尾が上がらないため）
+        f0, t = pyworld.harvest(x, sr); sp = pyworld.cheaptrick(x, f0, t, sr); ap = pyworld.d4c(x, f0, t, sr)
+        v = np.where(f0 > 0)[0]; end = v[-1]; s = max(0, end - 40); w = np.linspace(0, 1, end + 1 - s) ** 1.3
+        top = np.median(f0[v]) * 1.4; seg = f0[s:end + 1]
+        f0[s:end + 1] = np.where(seg > 0, np.maximum(seg, 1) ** (1 - w) * top ** w, 0)
+        x = pyworld.synthesize(f0, sp, ap, sr)
+    x = x / np.sqrt(np.mean(x ** 2)) * .16
+    x = np.tanh(x * 1.1) / 1.1
+    k = int(sr * .012); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k)
+    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
+                          input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
+
+clips = {}
+for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1)]:
+    clips['q.' + k] = say('q', t, sp, tn)
+clips['a.win'] = say('a', '完全勝利だ！', 1.05, 1)
+for cid, name in chars:
+    clips[f'a.{cid}.0'] = say('a', name + '。', ask=True)
+    clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
+    clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
+toc, body, pos = {}, b'', 0
+for k, (b, d) in clips.items():
+    toc[k] = [pos, len(b)]; body += b; pos += len(b)
+j = json.dumps(toc, separators=(',', ':')).encode()
+open(os.path.join(ROOT, 'voices.bin'), 'wb').write(struct.pack('<I', len(j)) + j + body)
+ds = [d for _, d in clips.values()]
+print(len(clips), 'clips', pos // 1024, 'KB', 'sec min/avg/max', round(min(ds), 2), round(sum(ds) / len(ds), 2), round(max(ds), 2))
