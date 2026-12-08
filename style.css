@@ -139,6 +139,8 @@ h1{font-size:min(12.2vw,62px);line-height:1.08;font-weight:900;color:var(--y);-w
 .tag{position:absolute;left:0;top:0;font-size:11px;line-height:1.5;background:#0008;color:#fff;padding:0 6px;white-space:nowrap;pointer-events:none;z-index:1}
 .stick{position:absolute;left:10px;bottom:10px;width:92px;height:92px;border:3px solid #ffffffb0;background:#14142838;border-radius:50%;z-index:70}
 .stick i{position:absolute;left:25px;top:25px;width:36px;height:36px;border-radius:50%;background:#ffffffd0;border:2px solid var(--ink)}
+.round{position:absolute;right:10px;width:64px;height:64px;border-radius:50%;border:3px solid #ffffffc0;background:#14142870;color:#fff;font-size:12px;padding:0;z-index:70}.round:active{background:#141428c0}.put1{bottom:84px;background:#c79a00c0;font-size:16px}.jump1{bottom:10px}
+.goto{position:absolute;left:0;top:0;z-index:71;background:var(--y);border:3px solid var(--ink);font-size:13px;padding:5px 8px;white-space:nowrap}
 .cross{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#141428;opacity:.6;z-index:2;pointer-events:none}
 .stage.fp .cap{bottom:auto;top:66%;height:auto;z-index:72}
 .hotbar{padding-top:4px}
@@ -146,6 +148,14 @@ h1{font-size:min(12.2vw,62px);line-height:1.08;font-weight:900;color:var(--y);-w
 .comp .pal.hot .pc{height:72px;border:2px solid #555a64;color:#fff;background:#3b3f48}.pal.hot .pc[aria-pressed=true]{background:#6b707a;border:3px solid #fff}.pal.hot .pc.tip{border-color:#ff6b5e;background:#7a3a3a}
 .pal.hot .none{grid-row:auto;color:#fff}
 .pal.hot .pc .ch{width:38px;height:38px}
+/* スキン */
+.skview{display:flex;justify-content:center;gap:26px;margin:8px 0;background:var(--st2);border:3px solid var(--ink);padding:6px}.skview canvas{height:min(22vh,180px);image-rendering:pixelated}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}.skins button{border:3px solid var(--ink);background:#eef0f3;padding:8px 2px 4px;display:flex;flex-direction:column;align-items:center;font-size:12px}.skins button[aria-pressed=true]{background:var(--y)}.skins canvas{width:54px;image-rendering:pixelated}
+#pix{display:block;margin:10px auto;touch-action:none;border:3px solid var(--ink);image-rendering:pixelated;cursor:crosshair}
+.chips .sw{width:44px;padding:0}.chips .sw[aria-pressed=true]{outline:4px solid var(--y);outline-offset:-1px}
+.sw.any{width:auto!important;padding:0 10px!important;border:3px solid var(--ink);background:#eef0f3;display:flex;align-items:center;min-height:44px;font-size:13px;position:relative}.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.tools{margin-top:8px}.chips button:disabled{opacity:.45}
+.file{position:relative;display:flex;align-items:center;justify-content:center;margin:10px 0}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%}
 /* ジャンル */
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:3px solid var(--ink);background:#eef0f3;min-height:44px;padding:4px 12px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--y)}
 /* ヒント役 */
@@ -164,7 +174,7 @@ h1{font-size:min(12.2vw,62px);line-height:1.08;font-weight:900;color:var(--y);-w
 .arm{position:absolute;width:15cqw;height:60cqh;right:2cqw;bottom:-66cqh;background:linear-gradient(90deg,#f2c9a4 60%,#d9a67c 60%);border-bottom:22cqh solid #2f6f9f;transform-origin:50% 100%;transform:rotate(-32deg);z-index:2}
 .swing .arm{animation:arm .75s .45s both}
 @keyframes arm{0%{transform:rotate(-10deg)}40%{transform:translateY(-62cqh) rotate(-38deg)}65%{transform:translate(-45cqw,-58cqh) rotate(-62deg)}100%{transform:rotate(-70deg)}}
-.stage .gone{animation:fly .55s .75s both}@keyframes fly{to{opacity:0;transform:translate(-160%,-220%) rotate(-300deg)}}
+.stage .gone{animation:fly .45s calc(.6s + var(--i)*.24s) both}@keyframes fly{to{opacity:0;transform:translate(-160%,-220%) rotate(-300deg)}}
 .boss{--s:33cqh}.boss .up{bottom:37.5cqh}.boss .low{bottom:5.5cqh}.boss .hole{height:17cqh;width:38cqh;font-size:13cqh}.boss .hole .ch{width:20cqh;height:20cqh}
 .boss .man{left:15cqw;margin-left:0}
 .hint{background:var(--ink);color:#fff;font-size:14px;padding:7px 12px;text-align:center}
@@ -214,3 +224,5 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 @media (max-height:700px){.stick{width:74px;height:74px;left:6px;bottom:6px}.stick i{left:18px;top:18px;width:32px;height:32px}}
 @media (max-height:700px){.stage.fp .cap{top:40%}}
 @media (min-width:500px){.stage.fp .cap{top:52%}}
+@media (max-height:700px){.round{width:54px;height:54px;right:6px;font-size:11px}.put1{bottom:66px;font-size:14px}.jump1{bottom:6px}}
+@media (max-height:700px){.skview.draw{display:none}.skview canvas{height:104px}}

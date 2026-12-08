@@ -9,9 +9,18 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .08, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + .03);
   }
+  let nb = null;
+  // ざらっとした音（ブロックを置く・こわす・歩く）
+  function noise(at, len, freq, vol) {
+    if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * .3, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.playbackRate.value = .8 + Math.random() * .4; f.type = 'bandpass'; f.frequency.value = freq * (.9 + Math.random() * .2); f.Q.value = .8;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(ctx.destination); s.start(t, Math.random() * .1, len + .02);
+  }
   const S = {
     tap: () => tone(520, 0, .05, 'triangle', .09),
-    put: () => tone(300, 0, .09, 'triangle', .2, 620),
+    put: () => { noise(0, .05, 900, .3); tone(190, 0, .09, 'sine', .34, 110); tone(520, .012, .05, 'triangle', .07); },
+    brk: () => { noise(0, .05, 1700, .34); noise(.045, .06, 1000, .3); noise(.1, .09, 620, .22); tone(130, 0, .12, 'triangle', .2, 60); },
+    step: () => noise(0, .045, 420, .1), jump: () => { noise(0, .06, 500, .12); tone(260, 0, .1, 'sine', .07, 420); }, land: () => { noise(0, .07, 340, .2); tone(95, 0, .09, 'sine', .18, 55); },
     go: () => { tone(220, 0, .08, 'square', .06); tone(330, .08, .1, 'square', .06); },
     zero: () => { tone(220, 0, .16, 'sawtooth', .07, 160); tone(165, .17, .28, 'sawtooth', .07, 100); },
     one: () => { tone(440, 0, .1, 'square', .06); tone(554, .11, .16, 'square', .06); },
@@ -23,7 +32,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=7').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=8').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -46,10 +55,44 @@
         const b = await buf(k);
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
-        s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); cur[w] = s; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift();
+        s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); Music.duck(b.duration); cur[w] = s; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift();
       } catch (_) { }
     }
   };
   window.Voice = Voice;
+
+  /* BGM：自作。120拍/分のとぼけた曲を1回だけ合成して、くり返す。声が出ている間は小さくする */
+  const BEAT = .5, hz = n => 440 * 2 ** ((n - 69) / 12);
+  //        1小節＝[低い音, 合いの手の和音]。前半8小節・後半8小節
+  const BAR = [[48, 64, 67], [45, 61, 67], [50, 65, 69], [43, 62, 65], [48, 64, 67], [52, 62, 68], [53, 60, 69], [43, 59, 65], [45, 60, 64], [45, 60, 64], [50, 62, 65], [43, 62, 65], [48, 64, 67], [49, 61, 67], [50, 65, 69], [43, 59, 65]];
+  //        メロディ：[拍, 音, 長さ]
+  const TUNE = [[0, 76, .4], [.75, 74, .25], [1.5, 72, .4], [3, 67, .4], [4, 73, .4], [5, 76, .4], [5.5, 79, .3], [7, 76, .3], [8, 77, .4], [8.75, 76, .25], [9.5, 74, .4], [11, 69, .4], [12.5, 71, .3], [13, 74, .3], [13.5, 77, .5], [16, 76, .4], [16.75, 74, .25], [17.5, 72, .4], [19, 79, .4], [20, 80, .4], [21.5, 76, .4], [23, 74, .3], [24, 72, .4], [25, 77, .4], [26, 81, .4], [27.5, 79, .4], [28.5, 74, .3], [29, 71, .3], [29.5, 67, .5],
+    [32, 69, .3], [32.5, 72, .3], [33, 76, .6], [35, 74, .3], [35.5, 72, .3], [36, 69, .5], [38, 64, .3], [38.5, 67, .3], [40, 74, .3], [40.5, 77, .3], [41, 81, .6], [43, 79, .3], [44, 77, .3], [44.5, 74, .3], [45, 71, .6], [48, 72, .3], [48.5, 76, .3], [49.5, 79, .5], [51, 76, .3], [52, 73, .3], [52.5, 76, .3], [53.5, 79, .5], [56, 81, .4], [57, 77, .4], [58, 74, .4], [59, 69, .4], [60, 71, .3], [60.5, 74, .3], [61, 79, .3], [62, 67, .5]];
+  let mOn = true, want = false, song = null, mGain = null, src = null, low = 0;
+  function compose() {
+    const A = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = ctx.sampleRate, len = BAR.length * 4 * BEAT, o = new A(1, Math.ceil(len * sr), sr);
+    const nz = o.createBuffer(1, sr * .2, sr), nd = nz.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const pl = (n, at, d, v, type, over) => { const t = at * BEAT, g = o.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, Math.min(len, t + d)); g.connect(o.destination); [[1, 1], over || [4, .18]].forEach(([k, a]) => { const x = o.createOscillator(), h = o.createGain(); x.type = k === 1 ? type : 'sine'; x.frequency.value = hz(n) * k; h.gain.value = a; x.connect(h).connect(g); x.start(t); x.stop(Math.min(len, t + d + .02)); }); };
+    const hit = (at, d, f, v, type) => { const t = at * BEAT, s = o.createBufferSource(), q = o.createBiquadFilter(), g = o.createGain(); s.buffer = nz; q.type = type; q.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(q).connect(g).connect(o.destination); s.start(t, 0, d + .01); };
+    BAR.forEach(([b, c, e], i) => {
+      const z = i * 4; pl(b - 12, z, .3, .5, 'triangle', [2, .4]); pl(b - 5, z + 2, .26, .42, 'triangle', [2, .4]); if (i % 4 === 3) pl(b - 8, z + 3, .2, .36, 'triangle', [2, .4]);
+      [1, 3].forEach(k => { pl(c, z + k, .16, .15, 'triangle'); pl(e, z + k, .16, .15, 'triangle'); hit(z + k, .07, 1500, .11, 'bandpass'); });
+      for (let k = 0; k < 8; k++) hit(z + k / 2 + (k % 2 ? .06 : 0), .03, 7000, k % 2 ? .05 : .08, 'highpass');
+      pl(36, z, .12, .5, 'sine', [1.5, .2]); pl(36, z + 2, .12, .4, 'sine', [1.5, .2]);
+    });
+    TUNE.forEach(([t, n, d]) => { pl(n, t, d * .8 + .12, .26, 'sine', [4, .22]); if (t >= 32) pl(n - 12, t, d * .6 + .1, .1, 'triangle'); });
+    return new Promise((ok, ng) => { o.oncomplete = e => ok(e.renderedBuffer); const p = o.startRendering(); if (p && p.then) p.then(ok, ng); });
+  }
+  window.Music = {
+    set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
+    async play() {
+      want = true; if (!mOn || src) return;
+      try { if (!ac()) return; song = song || compose(); const b = await song; if (!want || !mOn || src) return; mGain = ctx.createGain(); mGain.gain.value = .3; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination); src.start(); } catch (_) { song = null; }
+    },
+    halt() { if (src) { try { src.stop(); } catch (_) { } src = null; } }, stop() { want = false; this.halt(); },
+    duck(sec) { if (!mGain || !src) return; const t = ctx.currentTime; low = Math.max(low, t + sec); mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(.13, t, .04); mGain.gain.setTargetAtTime(.3, low, .25); },
+    get on() { return !!src; }
+  };
+  document.addEventListener('visibilitychange', () => { if (ctx && document.hidden) ctx.suspend().catch(() => { }); else if (ctx) ctx.resume().catch(() => { }); });
   window.Sound = { set(v) { on = v; }, play(k) { if (!on || !S[k]) return; try { if (ac()) S[k](); } catch (_) { } } };
 })();

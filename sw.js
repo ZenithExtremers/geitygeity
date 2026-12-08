@@ -1,6 +1,6 @@
 // 毎回サーバーの新しい版を確かめ、つながらないときだけ保存分を使う
-const VERSION = '1.7.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'sound.js', 'voices.bin?v=7', 'lib/three.js?v=187', 'view3d.js', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+const VERSION = '1.8.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
+const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'sound.js', 'voices.bin?v=8', 'lib/three.js?v=187b', 'skin.js', 'view3d.js', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // 同じドメインに他のアプリもあるので、自分の保存分だけ消す
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith(PREFIX) && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())); });

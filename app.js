@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '1.7.0', KEY = 'geitygeity.v1';
+  const VERSION = '1.8.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -12,12 +12,13 @@
   const SHELF = '<svg class="ch" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 5h42v40H3z" fill="#9a9fa8" stroke="#141428" stroke-width="3"/><path d="M5 7h38v5H5z" fill="#c4c8cf"/><path d="M5 38h38v5H5zM9 15h8v4H9zM31 31h8v4h-8z" fill="#777c86"/><path d="M14 20h5v8h-5zM29 20h5v8h-5zM15 32h18v3H15z" fill="#141428"/></svg>';
 
   /* ---------- 保存 ---------- */
-  const fresh = () => ({ judge: 'movie', sound: true, voice: true, manual: false, genre: [], dex: {}, stat: {}, game: null });
+  const fresh = () => ({ judge: 'movie', sound: true, voice: true, bgm: true, skin: { a: { kind: 'set', n: 0 }, q: { kind: 'set', n: 1 } }, manual: false, genre: [], dex: {}, stat: {}, game: null });
   function load() {
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie';
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
+    { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
     if (!d.stat || typeof d.stat !== 'object') d.stat = {};
     const g = d.game, ok = a => Array.isArray(a) && a.every(x => BY[x]), ok0 = a => Array.isArray(a) && a.every(x => x === null || BY[x]);
@@ -41,6 +42,7 @@
   function show(name, html, cls) {
     scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
     app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;
+    if (PLAY.includes(name)) Music.play(); else if (['title', 'lv1', 'lv2', 'conf'].includes(name)) Music.stop();
     if (pending && !PLAY.includes(name)) location.reload();
   }
   const head = (t, r) => `<div class="hd"><button class="back" data-a="back" aria-label="もどる">◀</button><h2>${t}</h2>${r ? `<span class="r">${r}</span>` : ''}</div>`;
@@ -55,8 +57,7 @@
     show('title', `<div class="top"><h1>ゲイティ<br>ゲイティ</h1><div class="hero">${svg(STAR)}</div><div class="ledge"></div></div>
       <div class="col">${g ? `<button class="b main" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
       <button class="b main" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button>
-      <div class="two"><button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="conf">設定</button></div>
-      <button class="b" data-a="help">遊び方</button></div><p class="ver">v${VERSION}</p>`, 'title');
+      <div class="two"><button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></div></div><p class="ver">v${VERSION}</p>`, 'title');
   }
   function levels(duo) {
     const sc = $('.scroll'), y = sc && /^lv/.test(scr) ? sc.scrollTop : 0, ch = (k, n) => `<button data-a="genre" data-k="${k}" aria-pressed="${k ? S.genre.includes(k) : !S.genre.length}">${n}</button>`;
@@ -72,6 +73,7 @@
   function conf() {
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
+      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
       <div class="opt panel"><h3>データ</h3><button class="b warn" data-a="wipe">データを消す</button><p class="note">戦績・図鑑・つづき・設定を全部消します。</p></div></div>`);
   }
@@ -87,7 +89,7 @@
     open(`<button class="pic" data-a="poke" data-id="${id}" aria-label="${c.name}をつつく">${svg(id, rand(VARIANTS))}</button><h2>${c.name}</h2><p class="mean">No.${c.no}　意味：${c.mean}</p><p>${c.desc}</p><button class="b" data-a="close">とじる</button>`);
   }
   function help() {
-    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>「動画」の判定では、1マスだけ置いて聞いてもいい。正解は残り、ちがうのは消える。1人用は、全部当てたあとに最後の1体が待っている。</li><li>「動画」の画面は、左下のスティックで歩いて、なぞって見回す。キャラをえらんでマスをタップ。</li><li>困ったら横にいる助っ人をタップ。1ゲームに1回だけヒントをくれる。サブスクライビティはもう一度タップして「登録」。オベシティは食べ物にくわしい。</li><li>サブスクライビティ（登録）とライクは、切りかえる前と後のどちらも答えになる。置いたあと、もう一度タップすると切りかわる。そこだけ逆なら「惜しい！ほぼ正解だね」（△）。</li><li>決まった手数以内に全部当てたら勝ち。</li></ul><button class="b" data-a="close">とじる</button>`);
+    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>「動画」の判定では、1マスだけ置いて聞いてもいい。正解は残り、ちがうのは消える。1人用は、全部当てたあとに最後の1体が待っている。</li><li>「動画」の画面は、左下のスティックで歩いて、なぞって見回す。キャラをえらんでマスをタップするか、黄色く光ったマスに「置く」ボタンで置く。全部当てると出題者が壁をこわすので、隣の部屋へ歩いていこう。</li><li>困ったら横にいる助っ人をタップ。1ゲームに1回だけヒントをくれる。サブスクライビティはもう一度タップして「登録」。オベシティは食べ物にくわしい。</li><li>サブスクライビティ（登録）とライクは、切りかえる前と後のどちらも答えになる。置いたあと、もう一度タップすると切りかわる。そこだけ逆なら「惜しい！ほぼ正解だね」（△）。</li><li>決まった手数以内に全部当てたら勝ち。</li></ul><button class="b" data-a="close">とじる</button>`);
   }
   const ask = (t, yes, act) => open(`<p>${t}</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b warn" data-a="${act}">${yes}</button></div>`);
 
@@ -128,7 +130,7 @@
     tried(); const h = $('#hand'); if (h) h.innerHTML = svg(id, 0); v3();
   }
   function put(i, id, v) {
-    if (busy || !G || !(i in G.slots)) return;
+    if (busy || !G || !(i in G.slots) || toNext()) return;
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];
@@ -168,7 +170,7 @@
     // av：答えの中のランダミティの見た目。ここで1つに決めて変えない
     const rv = rand(VARIANTS);
     const p = poolOf(lv); fresh3 = true;
-    return { mode, lv, pool: p, genre: S.genre.length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: S.judge, ans, av: av || zeros(n).map(() => rv), slots: stars(n), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
+    return { mode, lv, pool: p, genre: S.genre.length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: S.judge, ans, av: av || zeros(n).map(() => rv), slots: Array(n).fill(null), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
   }
   /* ---------- 動画モードの舞台 ---------- */
   let pos = 0;   // 回答者が立っているマス
@@ -179,11 +181,12 @@
   const on3 = () => View3D.ok();
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
-    const f = el.classList.contains('boss') && G.fin, s = f ? [{ id: f.cur, v: f.v, semi: !!f.semi }] : G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i) }));
-    View3D.sync({ n: s.length, boss: !!f, slots: s, hold: sel, helper: face(), first, fresh: fresh3 }); fresh3 = false;
+    const f = el.classList.contains('boss') && G.fin;
+    View3D.sync({ row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: face(), skins: { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
-  const FP = (n, cls, slots, name) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<div class="stick" aria-hidden="true"><i></i></div><div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
-  function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
+  const toNext = () => !!(G.fin && scr === 'game' && !$('.stage.boss'));   // 全部当てて、隣の部屋へ向かうところ
+  const FP = (n, cls, slots, name) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round put1" data-a="put1">置く</button><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
+  function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
   function caption(who, t) { if (who === 'q' && $('.stage.fp')) View3D.talk(); const c = $('#cap'); if (c) c.innerHTML = `<span class="${who}">${t}</span>`; }
   function walk(i) { pos = i; const hp = $('.stage .helper'); if (hp) hp.classList.toggle('left', !G.fin && i > (G.slots.length - 1) / 2); const m = $('#man'); if (m) { m.style.setProperty('--p', i); m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } }
   // 助っ人。1ゲームに1回ヒントをくれる。食べ物が出るゲームはオベシティ、ほかは3体のだれか
@@ -224,7 +227,7 @@
     G.hint = { id: h.id, text: h.at == null ? nm + 'がいるよ' : `${h.at + 1}マス目は${nm}だよ` }; return h.at == null ? 'h.in.' + h.id : 'h.at';
   }
   function help1() {
-    if (busy || G.hint || G.done) return;
+    if (busy || G.hint || G.done || toNext()) return;
     const w = who1(), h = HELP[w], sub = w === 'subscribity'; Voice.stop();
     if (sub && !G.ask1) {   // 1回目：頼むだけ。2回目のタップで登録
       G.ask1 = true; keep(); busy = true; goBtn(); speak('a', h.call); Voice.say(h.v);
@@ -351,6 +354,7 @@
     $('#fx').innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rand(100)}%;background:${pick(col)};--x:${rand(160) - 80}px;--r:${rand(1440) - 720}deg;animation-duration:${1.8 + Math.random() * 2}s;animation-delay:${Math.random() * .7}s"></i>`).join('');
   }
   function submit() {
+    if (toNext()) return View3D.enter();
     if (G.fin) return bossAsk();
     if (busy || (movie() ? !G.slots.some((x, i) => x && !kept(i) && !semi(i)) : G.slots.includes(null))) return;
     const r = judge(G.ans, G.slots), row = { g: G.slots.slice(), v: G.v.slice(), r };
@@ -378,6 +382,8 @@
     if (more) {
       const next = (k, t, ms) => later(() => { caption('q', t); Voice.say('q.' + k); }, ms);
       next('but', 'でも、勝ちじゃないんだよ', 1900); next('more', 'もっとあるからな', 4000);
+      // 3D：出題者が壁をこわし、自分で歩いて隣の部屋へ
+      if ($('.stage.fp')) return later(() => View3D.wall(() => { if (!G || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }), 5300);
       later(() => { stop(); boss(); caption('q', 'これはだれだ？'); }, 5700);
     } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(1750); }
     else lose();
@@ -407,7 +413,7 @@
   const setter = () => P(T.round === 1 ? 1 : 2), guesser = () => P(T.round === 1 ? 2 : 1);
   function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual }; setRound(); }
   function setRound() {
-    stop(); G = newGame(2, T.lv, null); G.ans = null;
+    stop(); G = newGame(2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
     show('set', head(`${setter()}が出題`, `${T.round}回戦 / 2`) + `<div class="say"><div class="who">${SHELF}</div><p>${guesser()}に見えないように、答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function hide() {
@@ -433,9 +439,63 @@
     if (w) confetti();
   }
 
+  /* ---------- スキン ---------- */
+  const K = { role: 'a', tab: 'set', part: 0, col: '#e8322b', tool: 'pen', c: null, undo: [] };
+  const RN = { a: '回答者', q: '出題者' }, skinC = () => K.tab === 'draw' && K.c ? K.c : Skin.get(S.skin[K.role], K.role);
+  const partsNow = () => { const s = S.skin[K.role]; return s.kind === 'parts' ? s.p : { ...(Skin.PRESETS[s.kind === 'set' ? s.n : 0].p) }; };
+  function skinScreen() {
+    const sc = $('.scroll'), y = scr === 'skin' && sc ? sc.scrollTop : 0, s = S.skin[K.role]; let body = '';
+    if (K.tab === 'draw' && !K.c) { K.c = Skin.flat(Skin.get(s, K.role)); K.undo = []; }
+    if (K.tab === 'set') body = `<div class="skins">${Skin.PRESETS.map((p, i) => `<button data-a="skSet" data-n="${i}" aria-pressed="${s.kind === 'set' && s.n === i}"><canvas width="72" height="136" data-n="${i}"></canvas><span>${p.name}</span></button>`).join('')}</div>`;
+    if (K.tab === 'parts') { const p = partsNow(); body = Skin.PART.map(([k, n, c]) => `<h3>${n}</h3><div class="chips">${c ? Skin.COL[c].map(v => `<button class="sw" style="background:${v}" data-a="skOpt" data-k="${k}" data-v="${v}" aria-label="${n} ${v}" aria-pressed="${p[k] === v}"></button>`).join('') : Skin.OPT[k].map((v, i) => `<button data-a="skOpt" data-k="${k}" data-v="${i}" aria-pressed="${p[k] === i}">${v}</button>`).join('')}</div>`).join(''); }
+    if (K.tab === 'draw') body = `<div class="chips">${Skin.EDIT.map(([n], i) => `<button data-a="skPart" data-n="${i}" aria-pressed="${K.part === i}">${n}</button>`).join('')}</div><canvas id="pix" aria-label="マス目に色を塗る"></canvas>
+      <div class="chips">${[...new Set([...Skin.COL.skin, ...Skin.COL.any, '#1a1a26'])].map(v => `<button class="sw" style="background:${v}" data-a="skCol" data-v="${v}" aria-label="色 ${v}" aria-pressed="${K.col === v}"></button>`).join('')}<label class="sw any">好きな色<input type="color" id="skany" value="${K.col}"></label></div>
+      <div class="chips tools"><button data-a="skTool" data-k="pen" aria-pressed="${K.tool === 'pen'}">ペン</button><button data-a="skTool" data-k="fill" aria-pressed="${K.tool === 'fill'}">全部ぬる</button><button data-a="skTool" data-k="pick" aria-pressed="${K.tool === 'pick'}">色をひろう</button><button data-a="skUndo" ${K.undo.length ? '' : 'disabled'}>もどす</button></div>`;
+    if (K.tab === 'file') body = `<div class="panel"><p class="note">マイクラのスキン画像（PNG、64×64 か 64×32）を読みこめます。画像はこの端末の中だけで使い、どこにも送りません。</p><label class="b main file">画像をえらぶ<input type="file" id="skfile" accept="image/png"></label><p class="note" id="skmsg" role="status"></p><button class="b" data-a="skSave">今のスキンを画像で保存</button></div>`;
+    show('skin', head('スキン') + `${seg('skRole', K.role, Object.entries(RN))}<div class="skview ${K.tab}"><canvas width="126" height="238" id="skf"></canvas><canvas width="126" height="238" id="skb"></canvas></div>${seg('skTab', K.tab, [['set', 'えらぶ'], ['parts', '組む'], ['draw', '描く'], ['file', '読みこむ']])}<div class="scroll">${body}</div>`);
+    $('.scroll').scrollTop = y; preview(); document.querySelectorAll('.skins canvas').forEach(c => Skin.draw(c, Skin.get({ kind: 'set', n: +c.dataset.n }, K.role))); pix();
+  }
+  function preview() { const c = skinC(), d = () => { if ($('#skf')) { Skin.draw($('#skf'), c); Skin.draw($('#skb'), c, true); } }; d(); if (c.ready) c.ready.then(d); }
+  const zone = () => Skin.EDIT[K.part][1];
+  function pix() {
+    const el = $('#pix'); if (!el) return; const [a, f] = zone()[0], [x, y, w, h] = Skin.rect(a, f), q = 32; el.width = w * q; el.height = h * q; el.style.aspectRatio = w + '/' + h; el.style.width = `min(100%,${w * 34}px,calc(44vh*${w}/${h}))`;
+    const c = el.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(K.c, x, y, w, h, 0, 0, w * q, h * q); c.strokeStyle = '#14142840'; c.lineWidth = 1; for (let i = 0; i <= w; i++) { c.beginPath(); c.moveTo(i * q, 0); c.lineTo(i * q, h * q); c.stroke(); } for (let j = 0; j <= h; j++) { c.beginPath(); c.moveTo(0, j * q); c.lineTo(w * q, j * q); c.stroke(); }
+  }
+  function dab(e) {
+    const el = $('#pix'), r = el.getBoundingClientRect(), [, , w, h] = Skin.rect(...zone()[0]), i = Math.floor((e.clientX - r.left) / r.width * w), j = Math.floor((e.clientY - r.top) / r.height * h); if (i < 0 || j < 0 || i >= w || j >= h) return; const c = Skin.ctxOf(K.c);
+    if (K.tool === 'pick') { const z = Skin.rect(...zone()[0]), d = c.getImageData(z[0] + i, z[1] + j, 1, 1).data; K.col = '#' + [0, 1, 2].map(n => d[n].toString(16).padStart(2, '0')).join(''); K.tool = 'pen'; return; }
+    c.fillStyle = K.col; zone().forEach(([a, f, flip]) => { const z = Skin.rect(a, f); if (K.tool === 'fill') c.fillRect(...z); else c.fillRect(z[0] + (flip ? w - 1 - i : i), z[1] + j, 1, 1); }); pix();
+  }
+  let stroke = null;
+  const mark = () => { K.undo.push(Skin.copy(K.c)); if (K.undo.length > 30) K.undo.shift(); }, keepC = () => { S.skin[K.role] = { kind: 'data', d: K.c.toDataURL('image/png') }; save(); };
+  document.addEventListener('pointerdown', e => { if (e.target.id !== 'pix' || stroke != null) return; stroke = e.pointerId; if (K.tool !== 'pick') mark(); dab(e); });
+  document.addEventListener('pointermove', e => { if (e.pointerId === stroke && $('#pix') && K.tool === 'pen') dab(e); });
+  // なぞった勢いがブラウザのスクロール扱いになると、次のタップが1回消えるので止める
+  document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('#pix,.stage.fp') && e.cancelable) e.preventDefault(); }, { passive: false });
+  const strokeEnd = e => { if (e.pointerId !== stroke) return; stroke = null; if (scr !== 'skin' || !K.c) return; if (K.undo.length) keepC();
+    preview(); const u = $('[data-a=skUndo]'); if (u) u.disabled = !K.undo.length;
+    document.querySelectorAll('[data-a=skTool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === K.tool)); document.querySelectorAll('[data-a=skCol]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === K.col)); };
+  document.addEventListener('pointerup', strokeEnd); document.addEventListener('pointercancel', strokeEnd);
+  document.addEventListener('change', e => {
+    if (e.target.id === 'skany') { K.col = e.target.value; skinScreen(); }
+    if (e.target.id === 'skfile' && e.target.files[0]) {
+      const u = URL.createObjectURL(e.target.files[0]), im = new Image(), msg = t => { const m = $('#skmsg'); if (m) m.textContent = t; }, role = K.role;
+      im.onload = () => { try { S.skin[role] = { kind: 'data', d: Skin.fromImage(im).toDataURL('image/png') }; K.c = null; save(); if (scr === 'skin') { skinScreen(); msg('読みこみました。'); } } catch (_) { msg('スキンの画像ではないようです。64×64 か 64×32 のPNGをえらんでください。'); } URL.revokeObjectURL(u); };
+      im.onerror = () => { msg('画像を開けませんでした。'); URL.revokeObjectURL(u); }; im.src = u;
+    }
+  });
+  const SK = {
+    skRole(d) { K.role = d.k; K.c = null; skinScreen(); }, skTab(d) { K.tab = d.k; K.c = null; skinScreen(); $('.scroll').scrollTop = 0; },
+    skSet(d) { S.skin[K.role] = { kind: 'set', n: +d.n }; save(); skinScreen(); },
+    skOpt(d) { const p = { ...partsNow() }; p[d.k] = d.v[0] === '#' ? d.v : +d.v; S.skin[K.role] = { kind: 'parts', p }; save(); skinScreen(); },
+    skPart(d) { K.part = +d.n; skinScreen(); }, skCol(d) { K.col = d.v; if (K.tool === 'pick') K.tool = 'pen'; skinScreen(); }, skTool(d) { K.tool = d.k; skinScreen(); },
+    skUndo() { if (K.undo.length) { K.c = K.undo.pop(); keepC(); skinScreen(); } },
+    skSave() { const c = Skin.get(S.skin[K.role], K.role), go = () => { const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'skin.png'; a.click(); }; c.ready ? c.ready.then(go) : go(); }
+  };
+
   /* ---------- 操作 ---------- */
   const A = {
-    help1, home: title, solo: () => { stop(); levels(false); }, duo: () => { stop(); levels(true); }, dex, conf, help, close,
+    help1, next: () => View3D.enter(), skin: () => skinScreen(), ...SK, home: title, solo: () => { stop(); levels(false); }, duo: () => { stop(); levels(true); }, dex, conf, help, close,
     back() {
       if (scr === 'game' && G.done) return;
       if (scr === 'game' && G.mode === 1) return title();   // 途中は保存してある
@@ -454,24 +514,32 @@
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
     go: submit,
     slot(d) { put(+d.i, sel); },
+    put1() { const i = View3D.aim; if (i < 0 || busy || G.done) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !isPair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },
     pal(d) { if (busy) return; choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
+    bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },
     card: d => card(d.id), lock() { open('<h2>？？？</h2><p>まだ会っていません。答えに出てくると登録されます。</p><button class="b" data-a="close">とじる</button>'); },
     poke(d, el) { if (isPair(d.id)) { el.innerHTML = svg(el.dataset.on ? d.id : other(d.id)); el.dataset.on = el.dataset.on ? '' : 1; } else if (d.id === 'randomity') el.innerHTML = svg(d.id, rand(VARIANTS)); if (el.animate) el.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], 320); snd('put'); },
     wipe() { ask('戦績・図鑑・つづき・設定を全部消しますか？元にはもどせません。', '消す', 'wipe2'); },
-    wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); drawSprite(); title(); }
+    wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); Music.set(S.bgm); drawSprite(); title(); }
   };
-  const QUIET = ['help1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke'];
+  const QUIET = ['help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke'];
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
+  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { stop(); boss(); caption('q', 'これはだれだ？'); } };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
-    if (!b) { if (e.target === dlg) close(); return; }
+    if (!b) {
+      if (e.target === dlg) close();
+      // 3D画面で少しはずれた所をタップしても、近くのマスに置く
+      if (e.target.closest('.stage.fp') && !e.target.closest('.stick,.jump1') && Date.now() >= skip) { const i = View3D.near(e.clientX, e.clientY); if (i >= 0) put(i, sel); }
+      return;
+    }
     if (Date.now() < skip) return;
     if (!QUIET.includes(b.dataset.a)) snd('tap');
     A[b.dataset.a](b.dataset, b);
@@ -515,6 +583,6 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } pending = true; if (!PLAY.includes(scr)) location.reload(); });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const f = () => r.update().catch(() => { }); f(); document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); }).catch(() => { });
   }
-  drawSprite(); Sound.set(S.sound); Voice.set(S.voice); title();
+  drawSprite(); Sound.set(S.sound); Voice.set(S.voice); Music.set(S.bgm); title();
   window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; } };
 })();
