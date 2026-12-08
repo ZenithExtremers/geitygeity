@@ -40,13 +40,22 @@ for (const n of [4, 5, 6, 8]) t(`動画モードのセリフ（${n}マス）`, A
   t('動画の返事：文字', [J.talk({ key: 'not' }, 'サシティ'), J.talk({ key: 'there' }, 'サシティ')], ['サシティじゃない', 'サシティはそこじゃない']); }
 const ids = C.CHARS.map(c => c.id);
 for (const [k, want] of [['easy', 6], ['normal', 8], ['hard', 12], ['hell', ids.length]]) { const p = J.pool(ids, J.LEVELS[k].pool); t(`${J.LEVELS[k].name}：${want}体でゲイティとサブスクライビティ入り・重なりなし`, [p.length, p.includes('gaiety') && p.includes('subscribity'), new Set(p).size], [want, true, want]); }
-{ const p = J.pool(ids, 6); t('答えは範囲内のキャラだけ', Array.from({ length: 300 }, () => J.makeAnswer(p, 4)).every(a => a.length === 4 && a.every(x => p.includes(x))), true); }
+{ const p = J.pool(ids, 6); t('答えは範囲内のキャラだけ', Array.from({ length: 300 }, () => J.makeAnswer(p, 4)).every(a => a.length === 4 && a.every(x => p.includes(J.base(x)))), true); }
 { let r = 0, o = 0; for (let i = 0; i < 8000; i++) J.makeAnswer(ids, 8).forEach(x => { if (x === 'rarity') r++; if (x === 'verity') o++; }); t('ラリティは出にくい', r > 0 && r < o * .45, true); }
-{ let s = 0, n = 3000; for (let i = 0; i < n; i++) if (J.makeAnswer(ids, 8).includes('subscribity')) s++; t('地獄の約半分にサブスクライビティが出る', s / n > .42 && s / n < .62, true); }
+{ let s = 0, n = 3000; for (let i = 0; i < n; i++) if (J.makeAnswer(ids, 8).some(x => J.base(x) === 'subscribity')) s++; t('地獄の約半分にサブスクライビティが出る', s / n > .42 && s / n < .62, true); }
 { const a = ['A', 'B', 'B', 'C'];
   t('ヒント：まだ聞いていないキャラを先に教える', J.hint(a, [0, 1, 2, 3], [], ['A', 'B'], () => 0), { id: 'C' });
   t('ヒント：当てたマスだけにいるキャラは教えない', J.hint(a, [1, 2], [], [], () => 0), { id: 'B' });
   t('ヒント：全部知っていたら場所を教える', J.hint(a, [1, 3], ['B', 'C'], ['B', 'C'], () => .9), { id: 'C', at: 3 }); }
+{ const R = 'subscribity', W = 'subscribed', f = (a, g) => { const r = J.judge(a, g); return [r.marks.join(), r.hit, r.semi, r.near, r.win]; };
+  t('登録：赤と赤は正解', f([R, 'A'], [R, 'A']), ['hit,hit', 2, 0, 0, true]);
+  t('登録：白のマスに赤を置くと「惜しい」で、勝ちにはならない', f([W, 'A'], [R, 'A']), ['semi,hit', 1, 1, 1, false]);
+  t('登録：赤のマスに白を置いても「惜しい」', f([R, 'A'], [W, 'A']), ['semi,hit', 1, 1, 1, false]);
+  t('登録：別のマスにいるときは、登録が逆でも「別のマスにいる」', f([W, 'A'], ['B', R]), ['miss,near', 0, 0, 1, false]);
+  t('登録：惜しいマスの分は、別のマスで数えない', f([W, 'A', 'B'], [R, R, 'C']), ['semi,miss,miss', 0, 1, 1, false]);
+  t('登録：動画の返事は専用のセリフ', J.talk(J.reply([W, 'A'], [R, null])), '惜しい！ほぼ正解だね');
+  t('登録：いないときは名前で返す', J.reply(['A', 'B'], [W, null]), { key: 'not', id: R });
+  let r = 0, w = 0; for (let i = 0; i < 3000; i++) J.makeAnswer(J.pool(ids, 6), 4).forEach(x => { if (x === R) r++; if (x === W) w++; }); t('登録：赤と白が同じくらい答えに出る', Math.abs(r - w) < (r + w) * .1, true); }
 t('2人対戦の勝敗', [J.versus(3, 5), J.versus(7, 5), J.versus(4, 4)], [1, 2, 0]);
 t('キャラのidと名前に重なりがない', [new Set(ids).size, new Set(C.CHARS.map(c => c.name)).size], [ids.length, ids.length]);
 t('全キャラに絵がある', C.CHARS.every(c => c.draw({}).length > 80 && !/NaN|undefined/.test(c.draw({}))), true);

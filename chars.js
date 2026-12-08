@@ -270,6 +270,8 @@
 
   const CHARS = LIST.map((a, i) => ({ no: i + 1, id: a[0], name: a[1], cat: a[2], mean: a[3], desc: a[4], draw: a[5] }));
   const BY = {}; CHARS.forEach(x => { BY[x.id] = x; });
+  // 登録ずみのサブスクライビティ（図鑑では同じ1体）
+  BY.subscribed = { ...BY.subscribity, id: 'subscribed', name: '登録ずみサブスクライビティ' };
   const VARIANTS = 8;
 
   // 全員を1回だけ定義しておき、画面では <use> で呼び出す
@@ -277,7 +279,7 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">' +
       CHARS.map(x => x.id === 'randomity'
         ? Array.from({ length: VARIANTS }, (_, v) => `<symbol id="c-randomity-${v}" viewBox="0 0 100 100">${x.draw({ v })}</symbol>`).join('')
-        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + `<symbol id="c-subscribity-on" viewBox="0 0 100 100">${BY.subscribity.draw({ on: 1 })}</symbol>` + '</svg>';
+        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + `<symbol id="c-subscribed" viewBox="0 0 100 100">${BY.subscribity.draw({ on: 1 })}</symbol>` + '</svg>';
   }
   const svg = (id, v) => `<svg class="ch" viewBox="0 0 100 100" aria-hidden="true"><use href="#c-${id}${id === 'randomity' ? '-' + (v || 0) % VARIANTS : ''}"/></svg>`;
 

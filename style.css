@@ -60,7 +60,7 @@ h1{font-size:min(12.2vw,62px);line-height:1.08;font-weight:900;color:var(--y);-w
 .row .no{width:20px;flex:none;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 2px #000}
 .row .cells{flex:1;display:flex;gap:3px;justify-content:center;min-width:0}
 .cell{position:relative;flex:1 1 0;max-width:50px;aspect-ratio:1;min-width:0;background:#c3c8d0;border:2px solid var(--ink)}
-.cell.hit{background:var(--ok)}.cell.near{background:var(--near)}.cell.miss{background:var(--miss)}
+.cell.hit{background:var(--ok)}.cell.near{background:var(--near)}.cell.miss{background:var(--miss)}.cell.semi{background:#ff9d3c}.cell.semi i{color:#ffc48a}
 .cell i{position:absolute;right:-2px;bottom:-6px;min-width:15px;height:15px;font:900 11px/13px sans-serif;background:var(--ink);color:#fff;text-align:center}
 .cell.hit i{color:#7dff9b}.cell.near i{color:var(--near)}
 .row .res{flex:none;width:66px;text-align:center;color:#fff;font-size:14px;line-height:1.35;background:var(--ink);padding:4px 2px}
@@ -131,6 +131,8 @@ h1{font-size:min(12.2vw,62px);line-height:1.08;font-weight:900;color:var(--y);-w
 .stage .helper{position:absolute;right:3cqw;bottom:54cqh;width:max(50px,17cqh);transition:right .3s;z-index:1}
 .stage .helper.left{right:calc(97cqw - max(50px,17cqh))}
 .stage .helper .ch{width:max(40px,17cqh);height:max(40px,17cqh);filter:drop-shadow(0 3px 1px #0005)}
+.helper.wait .ch,.stage .slot.semi .ch{animation:wait 1s infinite}@keyframes wait{50%{scale:1.13}}
+.stage .slot.semi::before{content:"";position:absolute;inset:4%;border:3px solid #ff9d3c;background:#ffdca855}
 .helper.ban .ch{animation:ban .5s}@keyframes ban{30%{transform:scale(1.7) rotate(12deg)}60%{transform:scale(.85)}}
 .cap .h{color:#ffb8b0}
 .pc.tip{background:#ffd9d4;border-color:#ff2d2d}.pc.tip[aria-pressed=true]{background:var(--y)}
@@ -184,3 +186,4 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 .opt{margin-bottom:18px}.opt h3{margin-top:0}.opt .note{margin-top:6px}.note a{color:#0a4fb8}
 @media (max-height:700px){.pc .ch{width:36px;height:36px}.pal.long .pc{height:68px}.pal.long{min-height:142px}.say .who{width:40px;height:40px}.say{margin-bottom:6px}.act{margin:6px 0}.act .b{min-height:44px}}
 @media (prefers-reduced-motion:reduce){.arm{display:none}.man.hop>svg,.cap span{animation:none}.gone{display:none}.hero,.ans.jump div,.slot.jump,.row.new,.slot.pop .ch{animation:none}#fx{display:none}}
+.wide{grid-column:1/3}
