@@ -16,7 +16,17 @@
     const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.playbackRate.value = .8 + Math.random() * .4; f.type = 'bandpass'; f.frequency.value = freq * (.9 + Math.random() * .2); f.Q.value = .8;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(ctx.destination); s.start(t, Math.random() * .1, len + .02);
   }
+  // はじまりの「しぃ～」：シンバルを逆から鳴らしたように、だんだん大きくなって急に止まる音
+  const SWELL = 1.6;
+  function swell(c, out, t) {
+    const len = SWELL, b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const up = (from, to) => { const g = c.createGain(); g.gain.setValueAtTime(from, t); g.gain.exponentialRampToValueAtTime(to, t + len - .02); g.gain.linearRampToValueAtTime(0, t + len); g.connect(out); return g; };
+    const n = c.createBufferSource(), hp = c.createBiquadFilter(), lp = c.createBiquadFilter(); n.buffer = b; hp.type = 'highpass'; hp.frequency.setValueAtTime(5200, t); hp.frequency.exponentialRampToValueAtTime(2600, t + len); lp.type = 'lowpass'; lp.frequency.setValueAtTime(7000, t); lp.frequency.exponentialRampToValueAtTime(15000, t + len); n.connect(hp).connect(lp).connect(up(.004, .42)); n.start(t);
+    const m = c.createBiquadFilter(), mg = up(.0015, .035); m.type = 'highpass'; m.frequency.value = 3000; m.connect(mg);   // 金属っぽいひびき
+    [2137, 2893, 3371, 4219, 5347, 6173].forEach(f => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(m); o.start(t); o.stop(t + len); });
+  }
   const S = {
+    swell: () => swell(ctx, ctx.destination, ctx.currentTime),
     tap: () => tone(520, 0, .05, 'triangle', .09),
     put: () => { noise(0, .05, 900, .3); tone(190, 0, .09, 'sine', .34, 110); tone(520, .012, .05, 'triangle', .07); },
     brk: () => { noise(0, .05, 1700, .34); noise(.045, .06, 1000, .3); noise(.1, .09, 620, .22); tone(130, 0, .12, 'triangle', .2, 60); },
@@ -32,7 +42,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=8').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=9').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -68,7 +78,7 @@
   //        メロディ：[拍, 音, 長さ]
   const TUNE = [[0, 76, .4], [.75, 74, .25], [1.5, 72, .4], [3, 67, .4], [4, 73, .4], [5, 76, .4], [5.5, 79, .3], [7, 76, .3], [8, 77, .4], [8.75, 76, .25], [9.5, 74, .4], [11, 69, .4], [12.5, 71, .3], [13, 74, .3], [13.5, 77, .5], [16, 76, .4], [16.75, 74, .25], [17.5, 72, .4], [19, 79, .4], [20, 80, .4], [21.5, 76, .4], [23, 74, .3], [24, 72, .4], [25, 77, .4], [26, 81, .4], [27.5, 79, .4], [28.5, 74, .3], [29, 71, .3], [29.5, 67, .5],
     [32, 69, .3], [32.5, 72, .3], [33, 76, .6], [35, 74, .3], [35.5, 72, .3], [36, 69, .5], [38, 64, .3], [38.5, 67, .3], [40, 74, .3], [40.5, 77, .3], [41, 81, .6], [43, 79, .3], [44, 77, .3], [44.5, 74, .3], [45, 71, .6], [48, 72, .3], [48.5, 76, .3], [49.5, 79, .5], [51, 76, .3], [52, 73, .3], [52.5, 76, .3], [53.5, 79, .5], [56, 81, .4], [57, 77, .4], [58, 74, .4], [59, 69, .4], [60, 71, .3], [60.5, 74, .3], [61, 79, .3], [62, 67, .5]];
-  let mOn = true, want = false, song = null, mGain = null, src = null, low = 0;
+  let mOn = true, want = false, from = 0, song = null, mGain = null, src = null, low = 0;
   function compose() {
     const A = window.OfflineAudioContext || window.webkitOfflineAudioContext, sr = ctx.sampleRate, len = BAR.length * 4 * BEAT, o = new A(1, Math.ceil(len * sr), sr);
     const nz = o.createBuffer(1, sr * .2, sr), nd = nz.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -87,12 +97,13 @@
     set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
     async play() {
       want = true; if (!mOn || src) return;
-      try { if (!ac()) return; song = song || compose(); const b = await song; if (!want || !mOn || src) return; mGain = ctx.createGain(); mGain.gain.value = .3; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination); src.start(); } catch (_) { song = null; }
+      try { if (!ac()) return; song = song || compose(); const b = await song; if (!want || !mOn || src) return; mGain = ctx.createGain(); mGain.gain.value = .3; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination); src.start(Math.max(ctx.currentTime, from)); } catch (_) { song = null; }
     },
+    hold(sec) { from = ac() ? ctx.currentTime + sec : 0; },   // この秒数がたつまで始めない
     halt() { if (src) { try { src.stop(); } catch (_) { } src = null; } }, stop() { want = false; this.halt(); },
     duck(sec) { if (!mGain || !src) return; const t = ctx.currentTime; low = Math.max(low, t + sec); mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(.13, t, .04); mGain.gain.setTargetAtTime(.3, low, .25); },
     get on() { return !!src; }
   };
   document.addEventListener('visibilitychange', () => { if (ctx && document.hidden) ctx.suspend().catch(() => { }); else if (ctx) ctx.resume().catch(() => { }); });
-  window.Sound = { set(v) { on = v; }, play(k) { if (!on || !S[k]) return; try { if (ac()) S[k](); } catch (_) { } } };
+  window.Sound = { SWELL, swell, set(v) { on = v; }, play(k) { if (!on || !S[k]) return; try { if (ac()) S[k](); } catch (_) { } } };
 })();

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '1.8.0', KEY = 'geitygeity.v1';
+  const VERSION = '1.9.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -89,7 +89,7 @@
     open(`<button class="pic" data-a="poke" data-id="${id}" aria-label="${c.name}をつつく">${svg(id, rand(VARIANTS))}</button><h2>${c.name}</h2><p class="mean">No.${c.no}　意味：${c.mean}</p><p>${c.desc}</p><button class="b" data-a="close">とじる</button>`);
   }
   function help() {
-    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>「動画」の判定では、1マスだけ置いて聞いてもいい。正解は残り、ちがうのは消える。1人用は、全部当てたあとに最後の1体が待っている。</li><li>「動画」の画面は、左下のスティックで歩いて、なぞって見回す。キャラをえらんでマスをタップするか、黄色く光ったマスに「置く」ボタンで置く。全部当てると出題者が壁をこわすので、隣の部屋へ歩いていこう。</li><li>困ったら横にいる助っ人をタップ。1ゲームに1回だけヒントをくれる。サブスクライビティはもう一度タップして「登録」。オベシティは食べ物にくわしい。</li><li>サブスクライビティ（登録）とライクは、切りかえる前と後のどちらも答えになる。置いたあと、もう一度タップすると切りかわる。そこだけ逆なら「惜しい！ほぼ正解だね」（△）。</li><li>決まった手数以内に全部当てたら勝ち。</li></ul><button class="b" data-a="close">とじる</button>`);
+    open(`<h2>遊び方</h2><ul><li>棚にかくれた「〜ティ」の並び順を当てるゲーム。同じキャラが何体いることもある。</li><li>下のキャラをタップしてからマスをタップ。指で引っぱって置いてもいい。</li><li>全部のマスを決めたら「これで！」。出題者の返事をヒントにしぼりこむ。</li><li>「動画」の判定では、1マスだけ置いて聞いてもいい。正解は残り、ちがうのは消える。全部当てたあとは、隣の部屋で最後の1体が待っている（2人用は出題者がえらぶ）。</li><li>「動画」の画面は、左下のスティックで歩いて、なぞって見回す。キャラをえらんでマスをタップするか、黄色く光ったマスに「置く」ボタンで置く。全部当てると出題者が壁をこわすので、隣の部屋へ歩いていこう。</li><li>困ったら横にいる助っ人をタップ。1ゲームに1回だけヒントをくれる。サブスクライビティはもう一度タップして「登録」。オベシティは食べ物にくわしい。</li><li>サブスクライビティ（登録）とライクは、切りかえる前と後のどちらも答えになる。置いたあと、もう一度タップすると切りかわる。そこだけ逆なら「惜しい！ほぼ正解だね」（△）。</li><li>決まった手数以内に全部当てたら勝ち。</li></ul><button class="b" data-a="close">とじる</button>`);
   }
   const ask = (t, yes, act) => open(`<p>${t}</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b warn" data-a="${act}">${yes}</button></div>`);
 
@@ -172,11 +172,16 @@
     const p = poolOf(lv); fresh3 = true;
     return { mode, lv, pool: p, genre: S.genre.length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: S.judge, ans, av: av || zeros(n).map(() => rv), slots: Array(n).fill(null), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
   }
+  // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
+  function opening() {
+    const g = G, wait = S.sound ? Sound.SWELL : 0; if (wait) { Music.halt(); Music.hold(wait); snd('swell'); }
+    later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) Voice.say('q.start'); }, wait * 1000);
+  }
   /* ---------- 動画モードの舞台 ---------- */
   let pos = 0;   // 回答者が立っているマス
   const MAN = '<svg viewBox="0 0 40 72" aria-hidden="true"><g stroke="#141428" stroke-width="1.6"><path d="M11 46h8v25h-8zM21 46h8v25h-8z" fill="#5a3d8a"/><path d="M4 23h7v22H4zM29 23h7v22h-7z" fill="#e8a27c"/><path d="M4 22h7v11H4zM29 22h7v11h-7zM11 22h18v25H11z" fill="#ff8a1f"/><path d="M11 2h18v18H11z" fill="#e8a27c"/><path d="M9 1h22v7H9z" fill="#1f8f86"/><path d="M10 19h20v5H10z" fill="#ffd60a"/></g><path d="M14 11h3v4h-3zM23 11h3v4h-3zM16 34h8v6h-8z" fill="#141428"/></svg>';
   const SCENE = '<svg class="bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M9 19H91V40H9z" fill="#a9afb2"/><path d="M0 12L9 19V40L0 46z" fill="#868c90"/><path d="M100 12L91 19V40L100 46z" fill="#868c90"/><path d="M9 40H91L100 46H0z" fill="#d6dbdd"/><path d="M0 46H100V64H0z" fill="#b1b7ba"/><path d="M0 46H100V49H0z" fill="#8f9598"/><path d="M0 61H100V64H0z" fill="#d6dbdd"/><path d="M0 64H100V77H0z" fill="#c2c8ca"/><path d="M0 77H100V96H0z" fill="#7b8184"/><path d="M0 77H100V80H0z" fill="#5f6568"/><path d="M0 93H100V96H0z" fill="#a4aaad"/><path d="M0 96H100V100H0z" fill="#c2c8ca"/></svg>';
-  // 3Dの回答者視点（view3d.js）。使えない端末では、下の stage の平らな棚を使う（オンラインの出題者側の画面にもする予定）
+  // 3Dの回答者視点（view3d.js）。使えない端末では、下の stage の平らな棚を使う
   let fresh3 = false;
   const on3 = () => View3D.ok();
   function v3(first) {
@@ -193,7 +198,7 @@
   const isFood = id => BY[id].cat === 'food' && id !== 'hamster';
   const HELP = {
     subscribity: { call: 'サブスクライビティ<br>ヒントくれよ', v: 'a.help' },   // 2回目のタップで「登録」してからくれる
-    verity: { call: 'ヴェリティ<br>ちょっと助けて', v: 'a.help.verity', yes: 'おっけー！', yv: 'h.ok', rate: .9 },
+    verity: { call: 'ヴェリティ<br>ちょっと助けて', v: 'a.help.verity', yes: 'おっけー！', yv: 'h.ok', rate: 1.1 },
     obesity: { call: 'オベシティ<br>教えてくれよ', v: 'a.help.obesity', yes: '腹へったなあ', yv: 'o.ok' }   // 食べ物のヒントが強い
   };
   const who1 = () => HELP[G.helper] ? G.helper : 'subscribity', face = () => who1() === 'subscribity' && G.hint ? 'subscribed' : who1();
@@ -254,7 +259,7 @@
   // 動画モードで「惜しい」のマスをタップ：登録を切りかえると、その場で正解（手数は使わない）
   function fix(i) {
     G.slots[i] = other(G.slots[i]); G.semi[i] = false; G.kept[i] = true;
-    const win = G.kept.every(Boolean), more = win && G.mode === 1; G.say = win ? LINES.all : '正解だよ！';
+    const win = G.kept.every(Boolean), more = win && hasLast(); G.say = win ? LINES.all : '正解だよ！';
     if (more) { makeBoss(); keep(); } else if (win) finish(true); else keep();
     walk(i); repaint(i, G.slots[i]); Voice.stop(); subCall(G.slots[i]); snd('put'); busy = true; goBtn();
     later(() => { busy = false; stage(); snd(win && !more ? 'win' : 'almost'); Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, more); }, 900);
@@ -286,21 +291,22 @@
   function log() { open(`<h2>りれき</h2>${G.rows.length ? `<div class="shelf">${G.rows.map((r, i) => rowHtml(r, i)).join('')}</div>` : '<p>まだ聞いていません。</p>'}<button class="b" data-a="close">とじる</button>`); }
 
   // 最後の1体：6体の候補から3回以内に当てる。はずすとヒントが増える
-  const TRY = 3;
+  const TRY = 3, hasLast = () => G.mode === 1 || !!G.last;   // 2人用は、出題者がえらんだ1体（G.last）
   function makeBoss() {
-    const all = G.genre ? G.pool : IDS, can = all.filter(x => x !== 'hamster'), rest = can.filter(x => !G.ans.map(base).includes(x));
-    const id = Math.random() < .2 ? 'subscribity' : pick(rest.length ? rest : can), c = [id];
+    const all = lastPool(), can = all.filter(x => x !== 'hamster'), rest = can.filter(x => !G.ans.map(base).includes(x));
+    const id = G.last ? base(G.last) : Math.random() < .2 ? 'subscribity' : pick(rest.length ? rest : can), c = [id];
     if (id !== 'subscribity') c.push('subscribity');
     while (c.length < 6) { const x = pick(all); if (!c.includes(x)) c.push(x); }
     for (let i = 5; i > 0; i--) { const j = rand(i + 1); [c[i], c[j]] = [c[j], c[i]]; }
-    G.fin = { id: isPair(id) && Math.random() < .5 ? other(id) : id, cand: c, out: [], cur: null, v: rand(VARIANTS) };
+    G.fin = { id: G.last || (isPair(id) && Math.random() < .5 ? other(id) : id), cand: c, out: [], cur: null, v: rand(VARIANTS) };
   }
+  const lastPool = () => G.genre ? G.pool : IDS;
   const hint = () => { const f = G.fin, c = BY[f.id]; return f.out.length === 0 ? '最後の1体。だれが隠れてる？' : f.out.length === 1 ? `ヒント：${c.desc}` : `ヒント：意味は「${c.mean}」`; };
   function boss(gone) {
     const f = G.fin; if (!f.cand.includes(sel)) sel = f.cand[0];
     const fp = on3(), slot = `<button class="slot ${f.semi ? 'semi' : f.cur ? '' : 'empty'}" data-a="slot" data-i="0" style="--i:0" aria-label="最後の1体">${f.cur ? svg(f.cur, f.v) : gone ? `<span class="gone">${svg(gone, f.v)}</span>` : ''}</button>`;
     show('game', head('最後の1体', `<button class="log" data-a="log">りれき</button>のこり${TRY - f.out.length}回`) +
-      (fp ? FP(1, 'boss', slot, '出題者') : `<div class="stage boss ${gone ? 'swing' : ''}" id="stage" style="--n:1">${SCENE}<div class="man" id="man" style="--p:0"><b>あなた</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
+      (fp ? FP(1, 'boss', slot, G.mode === 2 ? setter() : '出題者') : `<div class="stage boss ${gone ? 'swing' : ''}" id="stage" style="--n:1">${SCENE}<div class="man" id="man" style="--p:0"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
       ${helper()}<div class="up">${slot}</div>
       <div class="low"><div class="hole ${G.done ? 'open new' : ''}">${G.done ? svg(f.id, f.v) : '？'}</div></div>
       <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div>`) + `<p class="hint">${hint()}</p>` + comp('', 'go', 'やめる', 'back', null, true), 'game mv');
@@ -366,7 +372,7 @@
     const n = G.ans.length, win = row.r.win, mv = movie(), over = !win && G.rows.length >= LEVELS[G.lv].turns && !(mv && row.r.hit + row.r.semi === n),   // あとは切りかえるだけなら、まだ終わらない
       rep = mv && !row.say ? reply(G.ans, row.g, G.ans.map((_, i) => kept(i) || semi(i))) : null, newSemi = !mv && row.r.semi;
     if (rep) row.txt = talk(rep, rep.id && BY[rep.id].name);
-    const say = row.say || row.txt || (newSemi ? LINES.semi : line(row.r.hit, n)), more = win && mv && G.mode === 1;   // more：最後の1体へ続く
+    const say = row.say || row.txt || (newSemi ? LINES.semi : line(row.r.hit, n)), more = win && mv && hasLast();   // more：最後の1体へ続く
     G.say = say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');
     if (mv) { G.kept = row.r.marks.map(m => m === 'hit'); G.semi = row.r.marks.map(m => m === 'semi'); G.slots = G.slots.map((x, i) => G.kept[i] || G.semi[i] ? x : null); }
     if (more) { makeBoss(); keep(); } else if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
@@ -395,30 +401,37 @@
       const k = statKey(G.lv, G.judge, G.genre), s = S.stat[k] || { p: 0, w: 0, b: 0 };
       s.p++; if (win) { s.w++; G.best = !s.b || moves() < s.b; if (G.best) s.b = moves(); }
       S.stat[k] = s; S.game = null;
-    } else T.moves[T.round - 1] = win ? G.rows.length : LEVELS[G.lv].turns + 1;
+    } else T.moves[T.round - 1] = win ? moves() : MISS;
     save();
   }
   const ansHtml = (jump) => `<div class="ans ${jump ? 'jump' : ''}" role="img" aria-label="答え：${G.ans.map(x => BY[x].name).join('、')}">${G.ans.map((x, i) => `<div style="--i:${i}">${svg(x, G.av[i])}</div>`).join('')}</div><p class="note">${G.ans.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`;
+  const lastHtml = () => { const x = G.fin ? G.fin.id : G.last; return x ? `<div><p>最後の1体</p><div class="last">${svg(x, G.fin ? G.fin.v : 0)}</div><p class="note">${BY[x].name}</p></div>` : ''; };
   const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
   function result() {
     stop();
     if (G.mode === 2) return round();
     const L = LEVELS[G.lv];
-    show('result', `<div class="mid"><p class="big">${G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p><div><p>答え</p>${ansHtml(G.win)}</div>${G.fin ? `<div><p>最後の1体</p><div class="last">${svg(G.fin.id, G.fin.v)}</div><p class="note">${BY[G.fin.id].name}</p></div>` : ''}${freshHtml()}</div>
+    show('result', `<div class="mid"><p class="big">${G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p><div><p>答え</p>${ansHtml(G.win)}</div>${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}">もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
   }
 
   /* ---------- 2人 ---------- */
-  const P = i => `プレイヤー${i}`;
+  const P = i => `プレイヤー${i}`, MISS = 99;   // MISS：当てられなかったときの手数
   const setter = () => P(T.round === 1 ? 1 : 2), guesser = () => P(T.round === 1 ? 2 : 1);
   function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual }; setRound(); }
   function setRound() {
-    stop(); G = newGame(2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
-    show('set', head(`${setter()}が出題`, `${T.round}回戦 / 2`) + `<div class="say"><div class="who">${SHELF}</div><p>${guesser()}に見えないように、答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
+    stop(); T.set = null; G = newGame(2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
+    show('set', head(`${setter()}が出題`, `${T.round}回戦 / 2`) + `<div class="say"><div class="who">${SHELF}</div><p>${guesser()}に見えないように、答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp(movie() ? 'つぎへ' : '隠す', 'hide', 'おまかせ', 'auto'), 'game');
+  }
+  // 動画モード：隣の部屋にかくす「最後の1体」を、出題者がえらぶ
+  function setLast() {
+    T.set = { a: G.slots.slice(), v: G.v.slice() }; G = newGame(2, T.lv, null); G.ans = null; G.pool = lastPool(); G.slots = [STAR]; G.v = [rand(VARIANTS)];
+    show('set', head(`${setter()}が出題`, `${T.round}回戦 / 2`) + `<div class="say"><div class="who">${SHELF}</div><p>隣の部屋にかくす、最後の1体をえらんでね</p></div><div class="shelf"><p class="empty">並びを全部当てたら、この1体に挑戦<br>${guesser()}は6体の候補から${TRY}回以内に当てる</p></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function hide() {
-    const a = G.slots.slice(), v = G.v.slice();
-    G = newGame(2, T.lv, a, v); snd('go'); pass(guesser(), '回答者', '答えは棚にかくしました。', 'game');
+    if (movie() && !T.set) { snd('go'); return setLast(); }
+    const s = T.set, last = s && G.slots[0], a = s ? s.a : G.slots.slice(), v = s ? s.v : G.v.slice();
+    G = newGame(2, T.lv, a, v); if (last) G.last = last; snd('go'); pass(guesser(), '回答者', '答えは棚にかくしました。', 'game');
   }
   function pass(who, role, msg, next) {
     T.next = next;
@@ -429,12 +442,12 @@
     show('judge', head(`${setter()}が判定`) + `<div class="mid"><div><p>答え</p>${ansHtml()}</div><div><p>${guesser()}の予想</p><div class="ans">${r.g.map((x, i) => `<div>${x ? svg(x, r.v[i]) : ''}</div>`).join('')}</div></div><p class="note">位置も合っているのは${r.r.hit}個。ふつうに返すなら「${t}」</p></div>
       <div class="two">${['zero', 'one', 'some', 'almost', ...(r.r.semi ? ['semi'] : [])].map(k => `<button class="b ${LINES[k] === t ? 'main' : ''} ${k === 'semi' ? 'wide' : ''}" data-a="reply" data-k="${k}">${LINES[k]}</button>`).join('')}</div>`);
   }
-  const mv = i => T.moves[i] > LEVELS[T.lv].turns ? '当てられず' : T.moves[i] + '手';
+  const mv = i => T.moves[i] === MISS ? '当てられず' : T.moves[i] + '手';
   function round() {
-    if (T.round === 1) return show('round', `<div class="mid"><p class="big">${guesser()}<br>${G.win ? mv(0) + 'で正解！' : '当てられず'}</p><div><p>答え</p>${ansHtml(G.win)}</div>${freshHtml()}<p>次は${guesser()}が出題する番</p></div><button class="b main" data-a="swap">攻守交代</button>`);
+    if (T.round === 1) return show('round', `<div class="mid"><p class="big">${guesser()}<br>${G.win ? mv(0) + 'で正解！' : '当てられず'}</p><div><p>答え</p>${ansHtml(G.win)}</div>${lastHtml()}${freshHtml()}<p>次は${guesser()}が出題する番</p></div><button class="b main" data-a="swap">攻守交代</button>`);
     // moves[0]=プレイヤー2の手数、moves[1]=プレイヤー1の手数
     const w = versus(T.moves[1], T.moves[0]);
-    show('final', `<div class="mid"><p class="big">${w ? P(w) + 'の勝ち！' : '引き分け！'}</p><div class="vs"><div class="panel ${w === 1 ? 'w' : ''}">${P(1)}<b>${mv(1)}</b></div><div class="panel ${w === 2 ? 'w' : ''}">${P(2)}<b>${mv(0)}</b></div></div><div><p>2回戦の答え</p>${ansHtml(G.win)}</div>${freshHtml()}</div>
+    show('final', `<div class="mid"><p class="big">${w ? P(w) + 'の勝ち！' : '引き分け！'}</p><div class="vs"><div class="panel ${w === 1 ? 'w' : ''}">${P(1)}<b>${mv(1)}</b></div><div class="panel ${w === 2 ? 'w' : ''}">${P(2)}<b>${mv(0)}</b></div></div><div><p>2回戦の答え</p>${ansHtml(G.win)}</div>${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start2" data-lv="${T.lv}">もう一回</button><div class="two"><button class="b" data-a="duo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
     if (w) confetti();
   }
@@ -505,12 +518,12 @@
     quit() { close(); title(); },
     resume() { stop(); G = S.game; sel = STAR; tab = 'all'; word = ''; game(); },
     start1(d) { if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
-    force(d) { close(); stop(); G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); keep(); game(); Voice.say('q.start'); },
+    force(d) { close(); stop(); G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); keep(); opening(); game(); },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
-    auto() { fill(makeAnswer(poolOf(G.lv), G.slots.length)); },
+    auto() { fill(makeAnswer(G.pool, G.slots.length)); },
     reset() { if (!busy) { if (movie()) { if (G.slots.includes(null)) { fill(G.slots.map(x => x || sel)); mutter(sel); } } else fill(stars(G.slots.length)); } },
     log,
-    took() { if (T.next === 'judge') manual(); else { game(); if (T.row && T.row.say) { const r = T.row; T.row = null; G.rows.push(r); answer(r); } else Voice.say('q.start'); } },
+    took() { if (T.next === 'judge') return manual(); const r = T.row; if (!(r && r.say)) { opening(); return game(); } game(); T.row = null; G.rows.push(r); answer(r); },
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
     go: submit,
     slot(d) { put(+d.i, sel); },

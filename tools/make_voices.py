@@ -27,6 +27,7 @@ def say(who, text, speed=1.15, tone=0.0, ask=False):
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
+HE, OB = -3, -5   # 助っ人とオベシティを低くする量（半音）
 UP = 0   # 出題者の声を全体に上げる量（半音）
 clips = {}
 for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', '完全勝利！きみの勝ちだ！', 1.1, 2),
@@ -38,14 +39,14 @@ clips['a.help.obesity'] = say('a', 'オベシティ。教えてくれよ。')
 clips['a.like'] = say('a', 'ライク。', ask=True)
 clips['a.unlike'] = say('a', 'ライク取り消し。', ask=True)
 for k, t in [('ok', '腹へったなあ。'), ('smell', '食べ物のにおいがする！'), ('none', '食べ物はないなあ。'), ('cut', 'こいつらはちがうなあ。'), ('genre', 'なんとなく、においでわかる。')]:
-    clips['o.' + k] = say('o', t, .95, 1)
+    clips['o.' + k] = say('o', t, .92, OB)
 clips['a.sub'] = say('a', '登録。', ask=True)
 clips['a.unsub'] = say('a', '登録解除。', ask=True)
 for k, t in [('if', '登録してくれたらな。'), ('ok', 'おっけー！'), ('flip', 'タップして切りかえてみて。'), ('ban', 'バーン！'), ('at', 'ここだよ。'), ('cut', 'これはちがうよ。')]:
-    clips['h.' + k] = say('h', t, 1.15, 3)
+    clips['h.' + k] = say('h', t, 1.15, HE)
 for cid, name, cat in chars:
-    if cat == 'food' and cid != 'hamster': clips[f'o.x.{cid}'] = say('o', name + 'だ！', .95, 1)
-    clips[f'h.in.{cid}'] = say('h', name + 'がいるよ。', 1.2, 3)
+    if cat == 'food' and cid != 'hamster': clips[f'o.x.{cid}'] = say('o', name + 'だ！', .92, OB)
+    clips[f'h.in.{cid}'] = say('h', name + 'がいるよ。', 1.2, HE)
     clips[f'a.{cid}.0'] = say('a', name + '。', ask=True)
     clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
