@@ -35,7 +35,7 @@ window.Online = function (X) {
   }
   const fresh = host => ({ host, me: host ? 0 : -1, n: 2, cfg: null, round: 1, wins: {}, next: new Set(), skins: {}, started: false });
   function make(lv) {
-    M = fresh(true); M.cfg = { lv, genre: S().genre.slice(), limit: S().limit, mode: S().onmode, simple: S().onmode !== 'trio' && !!S().simple, cpu: S().onmode === 'trio' && S().oncpu }; M.n = need(M.cfg); M.skins[0] = S().skin;
+    M = fresh(true); M.cfg = { lv, genre: S().genre.slice(), limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu }; M.n = need(M.cfg); M.skins[0] = S().skin;
     room(null); Net.make(M.n - 1);
   }
   const kind = c => c.mode === 'trio' ? `回答者2人・出題者は${c.cpu ? 'CPU' : '人'}・手数無制限` : '1対1';
@@ -129,7 +129,7 @@ window.Online = function (X) {
   function start() {
     stop(); close(); const r = roles(M.round); M.setter = r.s; M.ans = r.a; M.owner = r.a[0];
     M.role = M.me === r.s ? 'q' : M.me === M.owner ? 'a' : r.a.includes(M.me) ? 'b' : 'x'; M.next = new Set(); M.over = null; Q = sentAns = endMsg = null; until = 0; X.genre(M.cfg.genre); X.setG(null);
-    X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false, nolast: M.cfg.mode === 'trio', simple: !!M.cfg.simple });
+    X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false, nolast: M.cfg.mode === 'trio' });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();

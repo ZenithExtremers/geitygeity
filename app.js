@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.8.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.9.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -13,11 +13,11 @@
   const SHELF = '<svg class="ch" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 5h42v40H3z" fill="#9a9fa8" stroke="#141428" stroke-width="3"/><path d="M5 7h38v5H5z" fill="#c4c8cf"/><path d="M5 38h38v5H5zM9 15h8v4H9zM31 31h8v4h-8z" fill="#777c86"/><path d="M14 20h5v8h-5zM29 20h5v8h-5zM15 32h18v3H15z" fill="#141428"/></svg>';
 
   /* ---------- 保存 ---------- */
-  const fresh = () => ({ judge: 'movie', sound: true, voice: true, bgm: true, skin: { a: { kind: 'set', n: 0 }, q: { kind: 'set', n: 1 } }, manual: false, simple: false, limit: 60, onmode: 'duel', oncpu: false, genre: [], dex: {}, stat: {}, game: null });
+  const fresh = () => ({ judge: 'movie', sound: true, voice: true, bgm: true, skin: { a: { kind: 'set', n: 0 }, q: { kind: 'set', n: 1 } }, manual: false, mine: [], limit: 60, onmode: 'duel', oncpu: false, genre: [], dex: {}, stat: {}, game: null });
   function load() {
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
-    if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.simple = !!d.simple;
+    if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
@@ -69,7 +69,6 @@
     show(net ? 'lv3' : duo ? 'lv2' : 'lv1', head(net ? '部屋を作る' : duo ? '2人で遊ぶ' : '1人で遊ぶ') + `<div class="scroll">${net ? `<div class="opt"><h3>対戦の形</h3>${seg('onmode', S.onmode, [['duel', '1対1'], ['trio', '回答者2人']])}<p class="note">${S.onmode === 'trio' ? '回答者2人が同じ棚に交代で置く。手数は無制限で、最後のマスを当てた人の勝ち。隣の部屋はなし。' : '出題者と回答者が交代で戦う。'}</p></div>
       ${S.onmode === 'trio' ? `<div class="opt"><h3>出題者</h3>${seg('oncpu', S.oncpu ? '1' : '0', [['0', '人（3人で遊ぶ）'], ['1', 'CPU（2人で遊ぶ）']])}</div>` : ''}
       ${S.onmode === 'trio' && S.oncpu ? '' : `<div class="opt"><h3>出題者の返事の時間</h3>${seg('limit', String(S.limit), On.LIM.map(([k, n]) => [String(k), n]))}<p class="note">${S.limit ? '時間が過ぎたら、アプリが代わりに壊して返事する。' : 'いつまでも待つ。'}</p></div>`}` : `<div class="opt"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>`}
-      ${duo && (net ? S.onmode !== 'trio' : S.judge === 'movie') ? `<div class="opt"><h3>2段目と隣の部屋</h3>${seg('simple', S.simple ? '1' : '0', [['0', 'あり'], ['1', 'なし']])}<p class="note">${S.simple ? '1段だけ並べて、当てたら終わり。' : '1段目を当てたら2段目、そのあと隣の部屋の最後の1体。'}</p></div>` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
       <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).map(([k, l]) => {
@@ -382,7 +381,7 @@
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win')).then(d => new Promise(ok => later(ok, Math.max(.5, d || 0) * 1000 - 40))).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
+      Promise.resolve(Voice.say('q.win')).then(d => new Promise(ok => later(ok, Math.max(.5, d || 0) * 1000 - 220))).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
@@ -518,14 +517,14 @@
   const P = i => `プレイヤー${i}`, MISS = 99;   // MISS：当てられなかったときの手数
   const setter = () => T.on ? On.setterName() : P(T.round === 1 ? 1 : 2), guesser = () => T.on ? '相手' : P(T.round === 1 ? 2 : 1);
   const setHead = () => T.on ? head('あなたが出題', `${T.round}回戦`) : head(`${setter()}が出題`, `${T.round}回戦 / 2`);
-  function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual, simple: S.simple }; setRound(); }
+  function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual }; setRound(); }
   function setRound() {
-    stop(); T.set = T.row1 = null; G = newGame(T.on ? 3 : 2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
+    stop(); T.set = T.row1 = null; T.simple = false; G = newGame(T.on ? 3 : 2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
     show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>${T.on ? '' : guesser() + 'に見えないように、'}答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp(movie() ? 'つぎへ' : '隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function setRow2() {
     T.row1 = { a: G.slots.slice(), v: G.v.slice() }; G.slots = stars(G.slots.length); G.v = zeros(G.slots.length);
-    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>2段目の答えを並べてね</p></div><div class="shelf"><p class="empty">1段目を全部当てたら、2段目に挑戦</p></div>` + comp('つぎへ', 'hide', 'おまかせ', 'auto'), 'game');
+    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>2段目の答えを並べてね</p></div><div class="shelf"><p class="empty">1段目を全部当てたら、2段目に挑戦</p><button class="b" data-a="simple">2段目と隣の部屋は作らない</button></div>` + comp('つぎへ', 'hide', 'おまかせ', 'auto'), 'game');
   }
   // 動画モード：隣の部屋にかくす「最後の1体」を、出題者がえらぶ
   function setLast() {
@@ -561,19 +560,21 @@
 
   /* ---------- スキン ---------- */
   const K = { role: 'a', tab: 'set', part: 0, col: '#e8322b', tool: 'pen', c: null, undo: [] };
+  const toast = t => { const o = document.createElement('div'); o.className = 'toast'; o.setAttribute('role', 'status'); o.textContent = t; document.body.append(o); setTimeout(() => o.remove(), 1900); };
   const RN = { a: '回答者', q: '出題者' }, skinC = () => K.tab === 'draw' && K.c ? K.c : Skin.get(S.skin[K.role], K.role);
   const partsNow = () => { const s = S.skin[K.role]; return s.kind === 'parts' ? s.p : { ...(Skin.PRESETS[s.kind === 'set' ? s.n : 0].p) }; };
   function skinScreen() {
     const sc = $('.scroll'), y = scr === 'skin' && sc ? sc.scrollTop : 0, s = S.skin[K.role]; let body = '';
     if (K.tab === 'draw' && !K.c) { K.c = Skin.flat(Skin.get(s, K.role)); K.undo = []; }
-    if (K.tab === 'set') body = `<div class="skins">${Skin.PRESETS.map((p, i) => `<button data-a="skSet" data-n="${i}" aria-pressed="${s.kind === 'set' && s.n === i}"><canvas width="72" height="136" data-n="${i}"></canvas><span>${p.name}</span></button>`).join('')}</div>`;
+    if (K.tab === 'set') body = (S.mine.length ? `<h3>保存したスキン</h3><div class="skins">${S.mine.map((m, i) => `<div class="mine"><button data-a="skMine" data-n="${i}" aria-pressed="${JSON.stringify(m) === JSON.stringify(s)}"><canvas width="72" height="136" data-m="${i}"></canvas><span>保存${i + 1}</span></button><button class="del" data-a="skDel" data-n="${i}" aria-label="保存${i + 1}を消す">✕</button></div>`).join('')}</div><h3>はじめからあるスキン</h3>` : '') + `<div class="skins">${Skin.PRESETS.map((p, i) => `<button data-a="skSet" data-n="${i}" aria-pressed="${s.kind === 'set' && s.n === i}"><canvas width="72" height="136" data-n="${i}"></canvas><span>${p.name}</span></button>`).join('')}</div>`;
     if (K.tab === 'parts') { const p = partsNow(); body = Skin.PART.map(([k, n, c]) => `<h3>${n}</h3><div class="chips">${c ? Skin.COL[c].map(v => `<button class="sw" style="background:${v}" data-a="skOpt" data-k="${k}" data-v="${v}" aria-label="${n} ${v}" aria-pressed="${p[k] === v}"></button>`).join('') : Skin.OPT[k].map((v, i) => `<button data-a="skOpt" data-k="${k}" data-v="${i}" aria-pressed="${p[k] === i}">${v}</button>`).join('')}</div>`).join(''); }
     if (K.tab === 'draw') body = `<div class="chips">${Skin.EDIT.map(([n], i) => `<button data-a="skPart" data-n="${i}" aria-pressed="${K.part === i}">${n}</button>`).join('')}</div><canvas id="pix" aria-label="マス目に色を塗る"></canvas>
       <div class="chips">${[...new Set([...Skin.COL.skin, ...Skin.COL.any, '#1a1a26'])].map(v => `<button class="sw" style="background:${v}" data-a="skCol" data-v="${v}" aria-label="色 ${v}" aria-pressed="${K.col === v}"></button>`).join('')}<label class="sw any">好きな色<input type="color" id="skany" value="${K.col}"></label></div>
       <div class="chips tools"><button data-a="skTool" data-k="pen" aria-pressed="${K.tool === 'pen'}">ペン</button><button data-a="skTool" data-k="fill" aria-pressed="${K.tool === 'fill'}">全部ぬる</button><button data-a="skTool" data-k="pick" aria-pressed="${K.tool === 'pick'}">色をひろう</button><button data-a="skUndo" ${K.undo.length ? '' : 'disabled'}>もどす</button></div>`;
     if (K.tab === 'file') body = `<div class="panel"><p class="note">マイクラのスキン画像（PNG、64×64 か 64×32）を読みこめます。画像はこの端末に保存し、オンライン対戦のときだけ相手に送ります。</p><label class="b main file">画像をえらぶ<input type="file" id="skfile" accept="image/png"></label><p class="note" id="skmsg" role="status"></p><button class="b" data-a="skSave">今のスキンを画像で保存</button></div>`;
-    show('skin', head('スキン') + `${seg('skRole', K.role, Object.entries(RN))}<div class="skview ${K.tab}"><canvas width="126" height="238" id="skf"></canvas><canvas width="126" height="238" id="skb"></canvas></div>${seg('skTab', K.tab, [['set', 'えらぶ'], ['parts', '組む'], ['draw', '描く'], ['file', '読みこむ']])}<div class="scroll">${body}</div>`);
-    $('.scroll').scrollTop = y; preview(); document.querySelectorAll('.skins canvas').forEach(c => Skin.draw(c, Skin.get({ kind: 'set', n: +c.dataset.n }, K.role))); pix();
+    show('skin', head('スキン') + `${seg('skRole', K.role, Object.entries(RN))}<div class="skview ${K.tab}"><canvas width="126" height="238" id="skf"></canvas><canvas width="126" height="238" id="skb"></canvas></div><button class="b keep" data-a="skKeep">このスキンを保存${S.mine.length ? `（${S.mine.length}/12）` : ''}</button>${seg('skTab', K.tab, [['set', 'えらぶ'], ['parts', '組む'], ['draw', '描く'], ['file', '読みこむ']])}<div class="scroll">${body}</div>`);
+    $('.scroll').scrollTop = y; preview(); document.querySelectorAll('.skins canvas[data-n]').forEach(c => Skin.draw(c, Skin.get({ kind: 'set', n: +c.dataset.n }, K.role)));
+    document.querySelectorAll('.skins canvas[data-m]').forEach(c => { const k = Skin.get(S.mine[+c.dataset.m], K.role), d = () => Skin.draw(c, k); d(); if (k.ready) k.ready.then(d); }); pix();
   }
   function preview() { const c = skinC(), d = () => { if ($('#skf')) { Skin.draw($('#skf'), c); Skin.draw($('#skb'), c, true); } }; d(); if (c.ready) c.ready.then(d); }
   const zone = () => Skin.EDIT[K.part][1];
@@ -607,6 +608,9 @@
   const SK = {
     skRole(d) { K.role = d.k; K.c = null; skinScreen(); }, skTab(d) { K.tab = d.k; K.c = null; skinScreen(); $('.scroll').scrollTop = 0; },
     skSet(d) { S.skin[K.role] = { kind: 'set', n: +d.n }; save(); skinScreen(); },
+    skKeep() { const k = JSON.stringify(S.skin[K.role]); if (S.mine.some(m => JSON.stringify(m) === k)) { toast('もう保存してあります'); return; } if (S.mine.length >= 12) { toast('保存できるのは12こまで。いらないのを✕で消してね'); return; } S.mine.push(JSON.parse(k)); save(); toast('保存しました。「えらぶ」の上に出ます'); skinScreen(); },
+    skMine(d) { const m = S.mine[+d.n]; if (!m) return; S.skin[K.role] = JSON.parse(JSON.stringify(m)); K.c = null; save(); skinScreen(); },
+    skDel(d) { S.mine.splice(+d.n, 1); save(); skinScreen(); },
     skOpt(d) { const p = { ...partsNow() }; p[d.k] = d.v[0] === '#' ? d.v : +d.v; S.skin[K.role] = { kind: 'parts', p }; save(); skinScreen(); },
     skPart(d) { K.part = +d.n; skinScreen(); }, skCol(d) { K.col = d.v; if (K.tool === 'pick') K.tool = 'pen'; skinScreen(); }, skTool(d) { K.tool = d.k; skinScreen(); },
     skUndo() { if (K.undo.length) { K.c = K.undo.pop(); keepC(); skinScreen(); } },
@@ -649,7 +653,7 @@
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
-    simple(d) { S.simple = d.k === '1'; save(); levels($('[data-a=onMake]') ? 'on' : true); },
+    simple() { if (!T.row1) return; G.slots = T.row1.a; G.v = T.row1.v; T.row1 = null; T.simple = true; hide(); },   // 2段目と隣の部屋を作らない
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },
@@ -661,7 +665,7 @@
   const QUIET = ['help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
-  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { stop(); boss(null, true); On.entered(); caption('q', 'これはだれだ？'); } };
+  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) caption('q', 'これはだれだ？'); }, Voice.left()); } };   // 声は切らない（言い終わってから「これはだれだ？」）
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
     if (!b) {

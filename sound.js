@@ -67,9 +67,11 @@
     return bufs[k] = new Promise((ok, ng) => ctx.decodeAudioData(pack.slice(s, s + n), ok, ng)).catch(() => { delete bufs[k]; });
   }
   const hush = w => { seq[w]++; if (cur[w]) { try { cur[w].stop(); } catch (_) { } cur[w] = null; } };
+  let endAt = 0;
   const Voice = {
+    left: () => Math.max(0, endAt - Date.now()),   // 今の声が言い終わるまでのミリ秒
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
-    stop() { hush('q'); hush('a'); hush('h'); hush('o'); },
+    stop() { hush('q'); hush('a'); hush('h'); hush('o'); endAt = 0; },
     onSay: null,
     async say(k, rate) {
       if (Voice.onSay) Voice.onSay(k, rate);
@@ -79,7 +81,7 @@
         const b = await buf(k);
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
-        s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); Music.duck(b.duration); cur[w] = s; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
+        s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); Music.duck(b.duration); cur[w] = s; endAt = Math.max(endAt, Date.now() + b.duration / (rate || 1) * 1000); Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
       } catch (_) { }
     }
   };

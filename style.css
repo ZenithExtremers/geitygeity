@@ -239,3 +239,6 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 @media (max-height:700px){.say1{height:104px}.qr svg{width:min(50vw,26vh)}.mid .vs .panel{padding:4px}}
 .rv{position:relative;height:min(38vh,300px);border:3px solid var(--ink);overflow:hidden;background:linear-gradient(#73bfed,#b9dcf9);margin-top:4px}
 .stage .hint.in{position:absolute;left:0;right:0;top:0;z-index:4;margin:0;opacity:.92;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font-size:14px;z-index:99;border-radius:4px;pointer-events:none;max-width:86vw;text-align:center}
+.b.keep{display:block;margin:0 auto 8px;padding:8px 16px;font-size:14px}
+.mine{position:relative;display:flex}.mine>button:first-child{flex:1}.mine .del{position:absolute;top:2px;right:2px;width:26px;height:26px;padding:0;border:2px solid var(--ink);background:#fff;font-size:13px;line-height:1}
