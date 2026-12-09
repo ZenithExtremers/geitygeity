@@ -124,7 +124,7 @@
     if (isQ()) { if (s.hold && setter.k !== s.hold) { if (!setter.held) { setter.held = new T.Sprite(new T.SpriteMaterial({ alphaTest: .04 })); setter.held.scale.setScalar(.5); setter.held.position.set(-.38, 1, .62); setter.add(setter.held); } setter.k = s.hold; setter.held.material.map = texture(s.hold, 0); setter.held.material.needsUpdate = true; } }
     hand.held.visible = !isQ();
     if (!isQ() && hand.k !== s.hold) { hand.k = s.hold; hand.held.material.map = texture(s.hold, 0); hand.held.material.needsUpdate = true; }
-    if (!help || help.k !== s.helper) { if (help) drop(help.o); help = { k: s.helper, o: figure(s.helper, 0, s.helper === 'obesity' ? 1.25 : .85) }; help.o.position.set(cfg.inBoss ? cfg.bx + 2.1 : Math.min(cfg.half - .7, cfg.n / 2 + .55), 0, -.35); world.add(help.o); }
+    if (!s.helper) { if (help) { drop(help.o); help = null; } } else if (!help || help.k !== s.helper) { if (help) drop(help.o); help = { k: s.helper, o: figure(s.helper, 0, s.helper === 'obesity' ? 1.25 : .85) }; help.o.position.set(cfg.inBoss ? cfg.bx + 2.1 : Math.min(cfg.half - .7, cfg.n / 2 + .55), 0, -.35); world.add(help.o); }
     wake(700);
   }
   // こわされる前に同じマスへ置いたら、残っている古いキャラはすぐ消す
