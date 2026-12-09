@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.3.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.4.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -160,12 +160,16 @@
   }
   // 動画のように「ゲイティ、ゲイティ…」と言いながら、空いているマスに1つずつ置く
   function chant(id) {
-    const g = G, name = BY[base(id)].name, said = []; g.chant = true; goBtn();
+    const g = G, name = BY[base(id)].name, said = [], left = () => g.slots.filter((x, k) => !x && !kept(k)).length;
+    if (g.rows.length || g.top) snd('fween');   // 途中でまとめて置くとき
+    if (left() <= 2) { fill(g.slots.map(x => x || id)); caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); return; }   // 少しだけなら「全部〇〇？」
+    g.chant = true; goBtn(); let up = false;
     const step = async () => {
       if (G !== g || !g.chant) return;
       const i = g.slots.findIndex((x, k) => !x && !kept(k));
-      if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (said.length > 1 && i < 0) { caption('a', name + '全部'); Voice.say('a.zenbu'); } } return; }
+      if (i < 0 || busy) { g.chant = false; if (G === g) goBtn(); return; }
       fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', said.slice(-2).join(''));
+      if (!up && left() * .42 <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
       const d = S.sound ? await Voice.say(`a.${base(id)}.c`) : 0; later(step, Math.max(330, (d || 0) * 900));
     };
     step();
@@ -192,7 +196,7 @@
   }
   // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
   function opening() {
-    const g = G, wait = S.sound ? Sound.SWELL : 0; if (wait) { Music.halt(); Music.hold(wait); snd('swell'); }
+    const g = G, wait = 0;
     later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say('q.start'); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000);   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
   }
   /* ---------- 動画モードの舞台 ---------- */
@@ -255,8 +259,8 @@
     if (busy || G.hint || G.done || toNext() || G.trio || G.mirror) return;
     const w = who1(), h = HELP[w], sub = w === 'subscribity'; Voice.stop();
     if (sub && !G.ask1) {   // 1回目：頼むだけ。2回目のタップで登録
-      G.ask1 = true; keep(); busy = true; goBtn(); speak('a', h.call); Voice.say(h.v);
-      later(() => { busy = false; goBtn(); $('.helper b').textContent = '登録する'; $('.helper').classList.add('wait'); speak('h', '登録してくれたらな'); Voice.say('h.if'); }, 1900);
+      G.ask1 = true; keep(); busy = true; goBtn(); speak('a', h.call);
+      Promise.resolve(Voice.say(h.v)).then(d => later(() => { busy = false; goBtn(); $('.helper b').textContent = '登録する'; $('.helper').classList.add('wait'); speak('h', '登録してくれたらな'); Voice.say('h.if'); }, Math.max(1.2, d || 0) * 1000 + 900));   // 間をあけてから
       return;
     }
     const key = takeHint(), t = G.hint.text; G.say = t; keep();   // 先に保存（途中で閉じてもヒントは残る）
@@ -334,7 +338,7 @@
   }
   function bossPut(id, tap) {
     const f = G.fin; if (busy || G.done) return;
-    if (f.semi) { f.semi = false; f.cur = f.id; finish(true); boss(); busy = true; lock(); subCall(f.id); snd('put'); return later(() => cheer(0), 900); }
+    if (f.semi) { f.semi = false; f.cur = f.id; finish(true); boss(); busy = true; lock(); subCall(f.id); snd('put'); return later(victory, 500); }
     if (tap && isPair(id) && f.cur && base(f.cur) === base(id)) { f.cur = other(f.cur); repaint(0, f.cur); subCall(f.cur); snd('put'); goBtn(); return keep(); }
     f.cur = id; const el = document.querySelector('.slot'); el.innerHTML = svg(id, f.v); el.classList.remove('empty', 'pop'); void el.offsetWidth; el.classList.add('pop');
     walk(0); mutter(id); snd('put'); goBtn(); keep();
@@ -342,7 +346,7 @@
   function bossAsk() {
     const f = G.fin, id = f.cur; if (busy || !id) return;
     Voice.stop();
-    if (id === f.id) { finish(true); boss(); busy = true; lock(); return cheer(0); }
+    if (id === f.id) { finish(true); boss(); busy = true; lock(); return victory(); }
     if (G.mode === 3 && base(id) !== base(f.id)) return On.ask(null);
     if (base(id) === base(f.id)) { f.semi = true; keep(); boss(); caption('q', LINES.semi); snd('almost'); return Voice.say('q.semi'); }   // 回数は減らない
     bossMiss(id);
@@ -358,8 +362,13 @@
   }
   const lock = () => { document.querySelectorAll('.comp button,.comp input').forEach(b => { b.disabled = true; }); };
   const moves = () => G.rows.length + (G.top ? G.top.rows.length : 0) + (G.fin ? G.fin.out.length + (G.win ? 1 : 0) : 0);
-  function cheer(wait) {
-    later(() => { if (!wait) { snd('win'); confetti(); On.snd('win'); } if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); subtitle(G.trio && !On.iWon() ? `完全勝利！<br>${On.winName()}の勝ちだ！` : '完全勝利！<br>君の勝ちだ！', 1); const s = $('#say'); if (s) s.textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, wait);
+  // 最後の1体が正解：「しぃ～」→ピンポンピンポン→食い気味に「完全勝利！」
+  function victory() {
+    const w = S.sound ? Sound.SWELL * 1000 : 0; Voice.stop(); Music.duck(3); if (w) { snd('swell'); On.snd('swell'); }
+    later(() => { snd('pinpon'); On.snd('pinpon'); confetti(); }, w); cheer(w + 250, true);
+  }
+  function cheer(wait, quick) {
+    later(() => { if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); } if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); subtitle(G.trio && !On.iWon() ? `完全勝利！<br>${On.winName()}の勝ちだ！` : '完全勝利！<br>君の勝ちだ！', 1); const s = $('#say'); if (s) s.textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, wait);
     if (G.fin && $('.stage.fp')) { later(() => { caption('q', 'おめでとう！'); Voice.say('q.congrats'); }, wait + 2300); return later(result, wait + 4200); }
     later(result, wait + 2900);
   }
@@ -412,12 +421,12 @@
     if (row.done) { react(row.say, win, 700); if (two) { busy = true; lock(); return later(row2, 1800); } if (win || over) wrap(win, more); return; }   // オンライン：出題者がもう話して、こわし終わっている
     subtitle(say, 0);
     const key = rep ? rep.key : row.say ? Object.keys(LINES).find(k => LINES[k] === row.say) : newSemi ? 'semi' : lineKey(row.r.hit, n);
-    // 動画のように「いや」とためてから言うことがある
-    const pre = key === 'not' || key === 'zero' && Math.random() < .5, main = () => { subtitle(say, 0); Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
+    // 動画のように「いや」とためてから言うことがある。セリフどうしは重ならないように、前の声が終わってから言う
+    const pre = key === 'not' || key === 'zero' && Math.random() < .5, g = G, main = () => { if (G !== g) return 0; subtitle(say, 0); return Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
     Voice.stop(); snd(win && !more && !two ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost' }[key] || key);
-    if (pre) { subtitle('いや', 0); Voice.say('q.iya'); later(() => { if (G && G.rows.includes(row)) main(); }, 750); } else main();
-    react(key, win, pre ? 2000 : 1300);
-    if (two) { busy = true; lock(); [['but', 'でも、勝ちじゃないんだよ', 2300], ['more', 'もっとあるからな', 4300]].forEach(([k, t, ms]) => later(() => { if (G && !G.top) { caption('q', t); Voice.say('q.' + k); } }, ms)); return later(row2, 6000); }
+    let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
+    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => react(key, win));
+    if (two) { busy = true; lock(); p.then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'もっとあるからな', 'q.more']], g)).then(() => { if (G === g) row2(); }); return; }
     if (win || over) wrap(win, more);
   }
   // 回答者のひとこと（返事のすぐあと）
@@ -425,8 +434,13 @@
   const RT = { e: 'え？', chigau: 'ちがう！', maji: 'マジか', yoshi: 'よし！', kita: 'きた！', ato: 'あとちょっと！', oshii: '惜しい！', yossha: 'よっしゃ！', doko: 'どこだ？' };
   function react(key, win, ms) {
     if (typeof key !== 'string') return; if (!REACT[key]) key = Object.keys(LINES).find(k => LINES[k] === key) || (win ? 'all' : ''); const a = REACT[win ? 'all' : key]; if (!a) return;
-    const k = pick(a), g = G; later(() => { if (G === g && !G.done) { caption('a', RT[k]); Voice.say('a.r.' + k); } }, ms);
+    const k = pick(a), g = G, go = () => G === g && !G.done ? talks([['a', RT[k], 'a.r.' + k]], g) : 0;
+    return ms ? new Promise(ok => later(() => ok(go()), ms)) : go();
   }
+  // 声が出ていればその長さ、出ていなければ min 秒だけ待つ
+  const wait1 = (d, min) => new Promise(ok => later(ok, Math.max(min, d || 0) * 1000 + 150));
+  // セリフを順に言う（前の声が終わってから次へ）
+  function talks(list, g) { return list.reduce((p, [w, t, k]) => p.then(() => { if (G !== g) return; caption(w, t); return Promise.resolve(Voice.say(k)).then(d => wait1(d, t.length * .11)); }), Promise.resolve()); }
   // 2段目：当てた1段目は奥の棚にのこり、手前に新しい段が出る。手数の上限は段ごと
   function row2() {
     if (!G || !G.ans2 || G.top) return;
@@ -438,12 +452,11 @@
     busy = true; lock();
     if (more && G.mode === 3) return On.wall();
     if (more) {
-      const next = (k, t, ms) => later(() => { caption('q', t); Voice.say('q.' + k); }, ms);
-      next('but', 'でも、勝ちじゃないんだよ', 1900); next('more', 'もっとあるからな', 4000);
+      const g = G, said = new Promise(ok => later(ok, 1500)).then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'もっとあるからな', 'q.more']], g));
       // 3D：出題者が壁をこわし、自分で歩いて隣の部屋へ
-      if ($('.stage.fp')) return later(() => View3D.wall(() => { if (!G || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }), 5300);
-      later(() => { stop(); boss(); caption('q', 'これはだれだ？'); }, 5700);
-    } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(1750); }
+      if ($('.stage.fp')) return said.then(() => { if (G === g) View3D.wall(() => { if (!G || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); });
+      said.then(() => later(() => { if (G !== g) return; stop(); boss(); caption('q', 'これはだれだ？'); }, 400));
+    } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(650); }
     else lose();
   }
   function finish(win) {

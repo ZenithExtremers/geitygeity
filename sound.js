@@ -27,6 +27,10 @@
   }
   const S = {
     swell: () => swell(ctx, ctx.destination, ctx.currentTime),
+    // ピンポンピンポン：正解のチャイム（高い音と低い音を2回）
+    pinpon: () => [0, .3].forEach(t => { [[1319, 0], [1047, .15]].forEach(([f, d]) => { tone(f, t + d, .5, 'sine', .2); tone(f * 2, t + d, .25, 'sine', .04); }); }),
+    // フェ〜ん：途中でまとめて置くときの、気のぬけた音（上がって下がる、ゆれる笛）
+    fween: () => { const t = ctx.currentTime, o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(980, t + .22); o.frequency.exponentialRampToValueAtTime(430, t + .85); l.frequency.value = 7; lg.gain.value = 26; l.connect(lg).connect(o.frequency); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .05); g.gain.setValueAtTime(.16, t + .55); g.gain.exponentialRampToValueAtTime(.0001, t + .9); o.connect(g).connect(ctx.destination); o.start(t); l.start(t); o.stop(t + .95); l.stop(t + .95); },
     tap: () => tone(520, 0, .05, 'triangle', .09),
     put: () => { noise(0, .05, 900, .3); tone(190, 0, .09, 'sine', .34, 110); tone(520, .012, .05, 'triangle', .07); },
     brk: () => { noise(0, .05, 1700, .34); noise(.045, .06, 1000, .3); noise(.1, .09, 620, .22); tone(130, 0, .12, 'triangle', .2, 60); },
@@ -42,7 +46,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=12').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=13').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });

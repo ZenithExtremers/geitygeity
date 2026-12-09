@@ -99,7 +99,7 @@ window.Online = function (X) {
       if (d.t === 'crk') { if (M.role === 'b' && Number.isInteger(d.i)) View3D.crack(d.i); return; }
       if (d.t === 'cap') { if ((Q || M.role === 'b') && $('#cap') && typeof d.x === 'string') { const c = $('#cap'), s = document.createElement('span'); s.className = ['a', 'q', 'h'].includes(d.w) ? d.w : 'a'; d.x.slice(0, 80).split('<br>').forEach((x, i) => { if (i) s.append(document.createElement('br')); s.append(x); }); c.replaceChildren(s); } return; }
       if (d.t === 'vo') { if ((Q || M.role === 'b') && /^[aqho]\.[\w.]+$/.test(d.k)) Voice.say(d.k, Number.isFinite(d.v) ? Math.max(.5, Math.min(2, d.v)) : 0); return; }
-      if (d.t === 'snd') { if ((Q || M.role === 'b') && ['win', 'lose', 'go', 'almost', 'zero'].includes(d.k)) { snd(d.k); if (d.k === 'win' && (M.role === 'q' || d.by === M.me)) { View3D.jump(); X.confetti(); } } return; }
+      if (d.t === 'snd') { if ((Q || M.role === 'b') && ['win', 'lose', 'go', 'almost', 'zero', 'swell', 'pinpon'].includes(d.k)) { snd(d.k); if (d.k === 'win' && (M.role === 'q' || d.by === M.me)) { View3D.jump(); X.confetti(); } } return; }
       if (d.t === 'gone') { if (Q && Array.isArray(d.a)) View3D.breaks(d.a.filter(x => x && Number.isInteger(x.i) && ok(x.id))); return; }
       if (d.t === 'wall') { if (Q) { Q.walling = true; q3(false); View3D.wall(() => { }); } return; }
       if (d.t === 'end') return finishQ(d);
@@ -140,9 +140,8 @@ window.Online = function (X) {
   function ready(ans, av, last, ans2, av2) {
     sentAns = { t: 'ans', r: M.round, ans, av, last, ans2, av2 }; tx(sentAns, M.owner);
     Q = { ans, av, last, ans2, av2, top: null, who: M.owner, n: ans.length, ph: 'play', slots: ans.map(() => null), v: ans.map(() => 0), kept: [], semi: [], bad: [], fin: null, hold: 'gaiety', helper: 'subscribity', said: false, left: 0, rows: 0, asked: [] };
-    X.setG(null); swell(); qScreen(true);
+    X.setG(null); qScreen(true);
   }
-  const swell = () => { if (S().sound) { Music.halt(); Music.hold(Sound.SWELL); snd('swell'); } };
   // 回答者：答えが届いた（画面には出さない）
   function begin(d) {
     const n = LEVELS[M.cfg.lv].n; if (G() && G().ans || M.over) return;
@@ -229,7 +228,7 @@ window.Online = function (X) {
     const n = LEVELS[M.cfg.lv].n, id0 = x => x === null || ok(x), arr = a => Array.isArray(a) && a.length === n;
     if (!arr(d.slots) || !d.slots.every(id0) || !arr(d.v) || !Array.isArray(d.rowsA) || !d.trio || !Array.isArray(d.trio.ids) || M.over) return;
     let g = G(); const first = !(g && g.mirror === M.round);
-    if (first) { g = X.newGame(3, M.cfg.lv, Array(n).fill('gaiety')); Object.assign(g, { mirror: M.round, judge: 'movie', free: true }); X.setG(g); swell(); }
+    if (first) { g = X.newGame(3, M.cfg.lv, Array(n).fill('gaiety')); Object.assign(g, { mirror: M.round, judge: 'movie', free: true }); X.setG(g); }
     const rows = d.rowsA.filter(r => r && arr(r.g) && r.g.every(id0) && arr(r.m)).map(r => ({ g: r.g, v: arr(r.v) ? r.v : Array(n).fill(0), r: { marks: r.m, hit: r.m.filter(m => m === 'hit').length }, say: typeof r.s === 'string' ? r.s.slice(0, 80) : '', done: !!r.d }));
     const two = !!d.top && !g.top, grew = rows.length !== g.rows.length || two, was = myTurn();
     g.trio = { ids: d.trio.ids.filter(x => [0, 1, 2].includes(x)).slice(0, 2), turn: d.trio.turn ? 1 : 0 }; g.phase = ['play', 'ask', 'set'].includes(d.ph) ? d.ph : 'play'; g.lastBy = d.by;

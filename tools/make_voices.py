@@ -61,6 +61,7 @@ for cid, name, cat in chars:
     clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
     clips[f'a.{cid}.c'] = say('a', name, 1.7)   # 1つずつ置きながら言う
+    clips[f'a.{cid}.z'] = say('a', '全部' + name + '。', 1.25, ask=True)   # 少しだけまとめて置くとき
     clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
     clips[f'q.there.{cid}'] = say('q', name + 'は、あるけど、そこじゃない。', 1.2, UP)
 toc, body, pos = {}, b'', 0
