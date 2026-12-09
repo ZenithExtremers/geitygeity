@@ -6,7 +6,7 @@
   let R = null, dead = false, scene, cam, world, canvas, stage = null, raf = 0, last = 0, awake = 0;
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
-  let rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
+  let close = null, rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
   const isQ = () => !!st && st.role === 'q', live = () => !!st && !!st.live;
   const me = { x: 0, z: 1.4, yaw: 0, pitch: -.36, bob: 0, y: 0, vy: 0, step: 0 }, stick = { x: 0, y: 0, id: null }, keys = {};
   const tex = {}, v = T ? new T.Vector3() : null;
@@ -91,6 +91,9 @@
     if (live()) {   // オンラインの出題者は、溝の向こうの床を歩く
       const x0 = -half - .3, w = cfg.bx1 + .3 - x0; box(w, .7, zb + 11.4, A, x0 + w / 2, -.35, (zb - 11.4) / 2); box(half * 2 + .6, .7, za - zb, A, 0, -.35, (za + zb) / 2); cfg.zb = zb; cfg.home = isQ() ? [0, 0, 2.6] : [0, 0, -6];
     } else box(half + bw + 12, .7, 1.8, C, (half + bw) / 2, .95, -10);   // 出題者の足場
+    if (st && st.top) {   // 2段目のとき：当てた1段目は奥の棚にのこる
+      const tz = cfg.z - 1.75; box(half * 2, 1.2, .8, B, 0, -.15, tz); st.top.forEach((x, i) => { const o = figure(x.id, x.v, .85); o.position.set(i - (n - 1) / 2, .45, tz); world.add(o); });
+    }
     const cloud = new T.MeshBasicMaterial({ color: 0xffffff }); [[-9, 8, -22], [7, 10, -26], [16, 8, -14], [-17, 9, -8], [3, 11, -34], [-6, 9, 18], [13, 10, 16]].forEach(([x, y, z]) => { box(5, .6, 2.4, cloud, x, y, z); box(3, .6, 2, cloud, x + 2.2, y, z + 1.6); });
     box(2.6, 2.6, .1, new T.MeshBasicMaterial({ color: 0xfffbe6 }), 15, 19, -42);
     const cell = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
@@ -190,7 +193,7 @@
       else { const a = Math.atan2(p.x - me.x, -(p.z - me.z)) + me.yaw, r = Math.sin(a) >= 0; place(h, r ? W - 32 : 32, H * .36, 54, 61); h.dataset.side = r ? 'r' : 'l'; }
     }
     const g = stage.querySelector('.goto'); if (g) { const on = isQ() ? !!st.wall && !!door.length : cfg.open && !cfg.inBoss, nm = isQ() ? 'この壁を壊す' : 'となりの部屋'; g.hidden = !on; if (on) { const q = project(cfg.half + .3, 1.2, DZ + DW / 2), out = q.d < .3 || q.x < 50 || q.x > W - 50, a = Math.atan2(cfg.half - me.x, -(DZ + DW / 2 - me.z)) + me.yaw, r = Math.sin(a) >= 0; g.textContent = out ? (r ? nm + ' ▶' : '◀ ' + nm) : nm; g.style.transform = `translate(${out ? (r ? W - 62 : 62) : q.x.toFixed(0)}px,${out ? H * .5 : q.y.toFixed(0)}px) translate(-50%,-50%)`; } }
-    const t = stage.querySelector('.tag'); if (t) { const p = setter.position, q = project(p.x, p.y + 2.2, p.z), on = q.d > 0 && q.x > -40 && q.x < W + 40; t.style.visibility = on ? 'visible' : 'hidden'; t.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`; }
+    const t = stage.querySelector('.tag'); if (t) { const p = setter.position, q = project(p.x, p.y + 2.2, p.z), on = !close && q.d > 0 && q.x > -40 && q.x < W + 40; t.style.visibility = on ? 'visible' : 'hidden'; t.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-100%)`; }
   }
   // お知らせ枠：見ているマスを光らせ、持っているキャラを半透明で見せる
   function target(i) {
@@ -233,7 +236,11 @@
     const bob = move && !still() && !me.y ? Math.sin(me.bob) * .035 : 0;
     cam.position.set(me.x, EYE + me.y + base + bob, me.z); cam.rotation.set(me.pitch, me.yaw, 0);
     // 勝ったとき：自分の姿を前から見る
-    hand.visible = !win; if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
+    hand.visible = !win && !close;
+    if (close) {   // 最後の1体の顔に寄る
+      const p = bossItem.g.position, s = bossItem.s, k = Math.min(1, (clock - close.t) / 1.1), e = still() ? 1 : k * k * (3 - 2 * k); cam.position.set(close.f[0] + (p.x - close.f[0]) * e, close.f[1] + (p.y + s * .5 - close.f[1]) * e, close.f[2] + (p.z + 1.75 - close.f[2]) * e); cam.lookAt(p.x, p.y + s * .5, p.z);
+    }
+    if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
     // 手
     const hx = Math.min(.42, cam.aspect * .46), sw = Math.max(0, 1 - (clock - swing) / .25); hand.position.set(hx, -.5 + bob * .4 - Math.sin(sw * Math.PI) * .06, -.95 - Math.sin(sw * Math.PI) * .22); hand.held.position.set(-.17, .02, -.08);
     // マスのキャラ
@@ -261,7 +268,7 @@
     }
     if (help) help.o.position.y = jumpT && clock - jumpT < 1.6 && !still() ? Math.abs(Math.sin((clock - jumpT) * 7)) * .3 : 0;
     cam.updateMatrixWorld(); R.render(scene, cam); overlay();
-    if (!raf && (now < awake || bits.length || jobs.length || dash.length || move || win)) raf = requestAnimationFrame(loop);
+    if (!raf && (now < awake || bits.length || jobs.length || dash.length || move || win || close && clock - close.t < 1.4)) raf = requestAnimationFrame(loop);
   }
 
   /* 操作：左下のスティックで歩く、ほかの所をなぞって見回す */
@@ -299,7 +306,8 @@
   const V = window.View3D = {
     ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
-    calm() { win = null; turn = null; if (self) { drop(self); self = null; } }, enter() { if (cfg && cfg.open && !cfg.inBoss) { me.x = cfg.bx; me.z = 3; me.yaw = 0; me.pitch = -.16; turn = null; wake(300); } },
+    closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
+    calm() { close = null; win = null; turn = null; if (self) { drop(self); self = null; } }, enter() { if (cfg && cfg.open && !cfg.inBoss) { me.x = cfg.bx; me.z = 3; me.yaw = 0; me.pitch = -.16; turn = null; wake(300); } },
     get aim() { return aim; }, get busy() { return jobs.length; }, get open() { return !!cfg && cfg.open; }, get door() { return door.map(x => x.n); }, onPose: null, onDrag: null, onSound: null, onEnter: null, me
   };
 })();

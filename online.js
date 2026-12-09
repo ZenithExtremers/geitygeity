@@ -97,9 +97,9 @@ window.Online = function (X) {
   }
   const tally = () => `${M.round}回戦<br>${M.wins[M.host ? 0 : 1]}勝${M.wins[M.host ? 1 : 0]}敗`;
   // 出題者：答えを決めた
-  function ready(ans, av, last) {
-    sentAns = { t: 'ans', r: M.round, ans, av, last }; Net.send(sentAns);
-    Q = { ans, av, last, n: ans.length, ph: 'play', slots: ans.map(() => null), v: ans.map(() => 0), kept: [], semi: [], bad: [], fin: null, hold: 'gaiety', helper: 'subscribity', said: false, left: 0, rows: 0, asked: [] };
+  function ready(ans, av, last, ans2, av2) {
+    sentAns = { t: 'ans', r: M.round, ans, av, last, ans2, av2 }; Net.send(sentAns);
+    Q = { ans, av, last, ans2, av2, top: null, n: ans.length, ph: 'play', slots: ans.map(() => null), v: ans.map(() => 0), kept: [], semi: [], bad: [], fin: null, hold: 'gaiety', helper: 'subscribity', said: false, left: 0, rows: 0, asked: [] };
     X.setG(null); swell(); qScreen(true);
   }
   const swell = () => { if (S().sound) { Music.halt(); Music.hold(Sound.SWELL); snd('swell'); } };
@@ -108,14 +108,14 @@ window.Online = function (X) {
     const n = LEVELS[M.cfg.lv].n; if (G() && G().ans || M.over) return;
     if (!Array.isArray(d.ans) || d.ans.length !== n || !d.ans.every(ok) || !ok(d.last)) return;
     const av = d.ans.map((_, i) => Number.isInteger(d.av && d.av[i]) ? Math.abs(d.av[i]) % VARIANTS : 0), g = X.newGame(3, M.cfg.lv, d.ans.slice(), av);
-    g.judge = 'movie'; g.last = d.last; g.phase = 'play'; X.setG(g); X.opening(); X.game(); push();
+    g.judge = 'movie'; g.last = d.last; if (Array.isArray(d.ans2) && d.ans2.length === n && d.ans2.every(ok)) { g.ans2 = d.ans2.slice(); g.av2 = d.ans2.map((_, i) => Number.isInteger(d.av2 && d.av2[i]) ? Math.abs(d.av2[i]) % VARIANTS : 0); } g.phase = 'play'; X.setG(g); X.opening(); X.game(); push();
   }
 
   /* ---------- 回答者の側 ---------- */
   function push(all) {
     const g = G(); if (!isA()) return;
     const f = g.fin && document.querySelector('.stage.boss') ? g.fin : null;
-    Net.send({ t: 'st', r: M.round, ph: g.phase, slots: g.slots, v: g.v, kept: g.kept || [], semi: g.semi || [], bad: g.phase === 'ask' ? g.bad : [], asked: g.phase === 'ask' ? g.asked : [], hold: X.sel, helper: X.face(), said: !!g.said, rows: g.rows.length, left: until ? Math.max(0, until - Date.now()) : 0, fin: f ? { cur: f.cur, v: f.v, semi: !!f.semi, out: f.out.length, cand: f.cand } : null, door: View3D.door, all: !!all });
+    Net.send({ t: 'st', r: M.round, ph: g.phase, slots: g.slots, v: g.v, kept: g.kept || [], semi: g.semi || [], bad: g.phase === 'ask' ? g.bad : [], asked: g.phase === 'ask' ? g.asked : [], hold: X.sel, helper: X.face(), said: !!g.said, rows: g.rows.length, left: until ? Math.max(0, until - Date.now()) : 0, fin: f ? { cur: f.cur, v: f.v, semi: !!f.semi, out: f.out.length, cand: f.cand } : null, door: View3D.door, two: !!g.top, all: !!all });
   }
   const timer = () => { until = M.cfg.limit ? Date.now() + M.cfg.limit * 1000 : 0; if (until && !Net.up) { M.pause = M.cfg.limit * 1000; until = 0; } };
   const sec = () => until ? Math.max(0, Math.ceil((until - Date.now()) / 1000)) : 0;
@@ -168,7 +168,7 @@ window.Online = function (X) {
 
   /* ---------- 出題者の側 ---------- */
   const N = { z1: '本当にそれでいいの？', z2: '全然ちがうよ', z3: 'まだわからないの？', z4: '残念でした！', z5: '簡単すぎたかな？', z6: 'もうあきらめる？', z7: 'それはないでしょ', z8: 'ヒントはあげないよ', r1: 'おっ！', r2: 'いいね！', r3: 'えっ！？', r4: 'するどい！', r5: 'やばい！', r6: 'あはは！', r7: 'がんばれ！', r8: 'ちょっと待って' };
-  const EXTRA = { ok: '正解だよ！', but: 'でも、勝ちじゃないんだよ', more: 'もっとあるからな', come: 'こっちに来てみな！' };
+  const EXTRA = { iya: 'いや', dan2: '2段目だよ', ok: '正解だよ！', but: 'でも、勝ちじゃないんだよ', more: 'もっとあるからな', come: 'こっちに来てみな！' };
   // セリフの名前 → [字幕, 声の名前]。決まったものだけを使うので、相手から変な文字は届かない
   function text(k, id) {
     if (typeof k !== 'string') return null; const has = o => Object.prototype.hasOwnProperty.call(o, k);
@@ -185,7 +185,7 @@ window.Online = function (X) {
   }
   function lines() {
     const h = honest(), a = []; const add = (k, id) => { if (!a.some(x => x.k === k && x.id === id)) a.push({ k, id }); };
-    if (tabL === 'r') { if (h) add(h.k, h.id); Q.asked.slice(0, 3).forEach(id => { add('not', id); add('there', id); }); ['zero', 'one', 'some', 'almost', 'right', 'semi', 'all', 'ok', 'eat', 'but', 'more', 'come'].forEach(k => add(k)); } else Object.keys(N).filter(k => k[0] === (tabL === 'z' ? 'z' : 'r')).forEach(k => add(k));
+    if (tabL === 'r') { if (h) add(h.k, h.id); Q.asked.slice(0, 3).forEach(id => { add('not', id); add('there', id); }); ['zero', 'one', 'some', 'almost', 'right', 'semi', 'all', 'ok', 'eat', 'but', 'more', 'come', 'iya', 'dan2'].forEach(k => add(k)); } else Object.keys(N).filter(k => k[0] === (tabL === 'z' ? 'z' : 'r')).forEach(k => add(k));
     return a.map(x => `<button class="b ${h && h.k === x.k && h.id === x.id ? 'main' : ''}" data-a="onSay" data-k="${x.k}" ${x.id ? `data-id="${x.id}"` : ''}>${text(x.k, x.id)[0]}</button>`).join('');
   }
   const slotQ = i => `<button class="slot" data-a="onHit" data-i="${i}" aria-label="${i + 1}マス目"></button>`;
@@ -197,7 +197,7 @@ window.Online = function (X) {
   }
   function q3(first, fresh) {
     const f = Q.fin, mark = i => ({ bad: Q.bad.includes(i), good: Q.ph === 'ask' && !!Q.slots[i] && !Q.bad.includes(i) });
-    View3D.sync({ role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.helper, skins: { a: Skin.get(M.skin.a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
+    View3D.sync({ top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.helper, skins: { a: Skin.get(M.skin.a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
   }
   function panel(all) {
     if (!Q || !$('#qs')) return; const n = Q.bad.length, s = until ? `（${sec()}）` : '', b = $('#qb'), a = $('[data-a=onAuto]');
@@ -214,6 +214,7 @@ window.Online = function (X) {
     const f = d.fin && typeof d.fin === 'object' && id0(d.fin.cur) ? { cur: d.fin.cur, v: Number.isInteger(d.fin.v) ? Math.abs(d.fin.v) % VARIANTS : 0, semi: !!d.fin.semi, out: +d.fin.out || 0 } : null;
     const was = Q.ph, boss = !!f !== !!Q.fin, key = Q.ph + Q.asked + Q.bad.length;
     Object.assign(Q, { ph: ['play', 'ask', 'set', 'wall', 'go'].includes(d.ph) ? d.ph : 'play', slots: d.slots, v: d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0), kept: d.kept, semi: d.semi, bad: d.bad.filter(i => Number.isInteger(i) && i >= 0 && i < n), asked: d.asked, hold: base(d.hold), helper: d.helper, said: !!d.said, rows: +d.rows || 0, fin: f });
+    if (d.two && !Q.top && Q.ans2) { Q.top = { ans: Q.ans, av: Q.av }; Q.ans = Q.ans2; Q.av = Q.av2; View3D.calm(); return qScreen(true); }
     if (Q.ph === 'ask' && was !== 'ask') Q.ask = d.slots.slice(); if (Q.ph !== 'wall') Q.walling = false;
     until = d.left > 0 && (Q.ph === 'ask' || Q.ph === 'wall') ? Date.now() + Math.min(d.left, 6e4) : 0;
     if (d.all && Array.isArray(d.door)) View3D.door.filter(k => !d.door.includes(k)).forEach(k => View3D.chip(k));
@@ -265,7 +266,7 @@ window.Online = function (X) {
       onQuit() { open('<p>オンライン対戦をやめますか？</p><div class="two"><button class="b" data-a="close">もどる</button><button class="b warn" data-a="quit">やめる</button></div>'); },
       onAuto() { if (Q && !M.over && Net.send({ t: 'auto', r: M.round }) && Q.ph === 'wall') Q.walling = true; },
       onTab(d) { tabL = d.k; document.querySelectorAll('[data-a=onTab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tabL)); $('#sy').innerHTML = lines(); $('#sy').scrollTop = 0; },
-      onAns() { const a = (x, v) => `<div>${svg(x, v)}</div>`; open(`<h2>答え</h2><div class="ans">${Q.ans.map((x, i) => a(x, Q.av[i])).join('')}</div><p class="note">${Q.ans.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p><p>最後の1体</p><div class="last">${svg(Q.last)}</div><p class="note">${BY[Q.last].name}</p><p class="note">出題者からは、左右が逆に見えます。</p><button class="b" data-a="close">とじる</button>`); },
+      onAns() { const a = (x, v) => `<div>${svg(x, v)}</div>`; const rows = Q.top ? [[Q.top.ans, Q.top.av], [Q.ans, Q.av]] : Q.ans2 ? [[Q.ans, Q.av], [Q.ans2, Q.av2]] : [[Q.ans, Q.av]]; open(`<h2>答え</h2>${rows.map(([r, v], k) => `${rows.length > 1 ? `<p class="note">${k + 1}段目${Q.top ? (k ? '（いまここ）' : '') : k ? '' : '（いまここ）'}</p>` : ''}<div class="ans">${r.map((x, i) => a(x, v[i])).join('')}</div><p class="note">${r.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('')}<p>最後の1体</p><div class="last">${svg(Q.last)}</div><p class="note">${BY[Q.last].name}</p><p class="note">出題者からは、左右が逆に見えます。</p><button class="b" data-a="close">とじる</button>`); },
       limit(d) { S().limit = +d.k; X.save(); X.levels('on'); }
     }
   };

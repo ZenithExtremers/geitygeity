@@ -46,6 +46,11 @@ for k, t in [('ok', '腹へったなあ。'), ('smell', '食べ物のにおい�
     clips['o.' + k] = say('o', t, .92, OB)
 clips['a.sub'] = say('a', '登録。', ask=True)
 clips['a.zenbu'] = say('a', '全部。', 1.2)
+for k, t in [('iya', 'いや。'), ('dan2', '2段目だよ。'), ('congrats', 'おめでとう！')]:
+    clips['q.' + k] = say('q', t, 1.1, (1.5 if k == 'congrats' else 0) + UP)
+# 回答者のひとこと
+for k, t, q in [('e', 'え。', 1), ('chigau', 'ちがう！', 0), ('maji', 'マジか。', 0), ('yoshi', 'よし！', 0), ('kita', 'きた！', 0), ('ato', 'あとちょっと！', 0), ('oshii', '惜しい！', 0), ('yossha', 'よっしゃ！', 0), ('doko', 'どこだ。', 1)]:
+    clips['a.r.' + k] = say('a', t, 1.2, 0, ask=bool(q))
 clips['a.unsub'] = say('a', '登録解除。', ask=True)
 for k, t in [('if', '登録してくれたらな。'), ('ok', 'おっけー！'), ('flip', 'タップして切りかえてみて。'), ('ban', 'バーン！'), ('at', 'ここだよ。'), ('cut', 'これはちがうよ。')]:
     clips['h.' + k] = say('h', t, 1.15, HE)
@@ -57,7 +62,7 @@ for cid, name, cat in chars:
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
     clips[f'a.{cid}.c'] = say('a', name, 1.7)   # 1つずつ置きながら言う
     clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
-    clips[f'q.there.{cid}'] = say('q', name + 'は、そこじゃない。', 1.2, UP)
+    clips[f'q.there.{cid}'] = say('q', name + 'は、あるけど、そこじゃない。', 1.2, UP)
 toc, body, pos = {}, b'', 0
 for k, (b, d) in clips.items():
     toc[k] = [pos, len(b)]; body += b; pos += len(b)
