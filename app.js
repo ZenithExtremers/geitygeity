@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.9.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.9.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -381,7 +381,7 @@
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win')).then(d => new Promise(ok => later(ok, Math.max(.5, d || 0) * 1000 - 220))).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
+      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => { if (G === g) result(); });   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
@@ -466,7 +466,7 @@
     const after = new Promise(ok => later(ok, sw ? Sound.SWELL * 1000 + 300 : 700));
     if (!two) return wrap(true, true, after);
     const ver = G.helper === 'verity' && !G.trio && !G.mirror && G.mode !== 3;
-    after.then(() => G === g && talks(ver ? [['q', 'すごいけど、<br>まだ終わってないんだよ', 'q.sugoi2']] : [['q', '全部正解だけど、<br>2段目があるんだよ', 'q.dan']], g)).then(() => ver && G === g && new Promise(ok => later(ok, 900)).then(() => talks([['h', '2段目があるぞ', 'h.dan']], g))).then(() => { if (G === g) later(row2, 400); });   // ヴェリティ：出題者「すごいけど、まだ終わってないんだよ」→ヴェリティ「2段目があるぞ」
+    after.then(() => G === g && talks(ver ? [['q', 'すごいけど、<br>まだ終わってないんだよ', 'q.sugoi2']] : [['q', '全部正解でも、<br>まだ勝ってないよ', 'q.dan']], g)).then(() => ver && G === g && new Promise(ok => later(ok, 900)).then(() => talks([['h', '2段目があるぞ', 'h.dan']], g))).then(() => { if (G === g) later(row2, 400); });   // ヴェリティ：出題者「すごいけど、まだ終わってないんだよ」→ヴェリティ「2段目があるぞ」
   }
   // 決着したあとの演出
   function wrap(win, more, after) {
