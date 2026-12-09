@@ -317,6 +317,7 @@
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
     calm() { close = null; win = null; rv = null; turn = null; if (self) { drop(self); self = null; } },
+    preload(ids) { if (ok()) ids.forEach(id => texture(id, 0)); },   // 隣の部屋の候補の絵を先に読みこむ（入ったときに空白にならないように）
     result(w) { if (!cfg || !st) return; close = null; win = null; rv = { t: clock, w: !!w }; if (!self) { self = person(st.skins.a); world.add(self); } if (setter) setter.visible = false; if (help) { drop(help.o); help = null; } wake(w ? 3600 : 900); }, enter() {   // 「となりの部屋へ」：一瞬で移らず、穴を通って歩いて入り、最後の1体の方を向く
       if (!cfg || !cfg.open || cfg.inBoss || dash.length) return; const zc = DZ + DW / 2; let p = { x: me.x, z: me.z };
       dash = [[cfg.half - .7, zc], [cfg.bx0 + 1.2, zc], [cfg.bx, 2.8]].map(([x, z], k) => { const d = { x, z, yaw: k === 2 ? 0 : -Math.atan2(x - p.x, -(z - p.z)), pitch: k === 2 ? -.16 : -.08, sp: 4.2 }; p = d; return d; });

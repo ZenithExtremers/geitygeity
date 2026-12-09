@@ -238,3 +238,4 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 .say1{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;height:150px;overflow-y:auto;align-content:start;-webkit-overflow-scrolling:touch}.say1 .b{min-height:46px;font-size:14px;padding:4px 6px;line-height:1.25}.say1 .b.main{font-size:14px;min-height:46px}
 @media (max-height:700px){.say1{height:104px}.qr svg{width:min(50vw,26vh)}.mid .vs .panel{padding:4px}}
 .rv{position:relative;height:min(38vh,300px);border:3px solid var(--ink);overflow:hidden;background:linear-gradient(#73bfed,#b9dcf9);margin-top:4px}
+.stage .hint.in{position:absolute;left:0;right:0;top:0;z-index:4;margin:0;opacity:.92;pointer-events:none}

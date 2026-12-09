@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.8.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.8.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -333,15 +333,17 @@
     const fp = on3(), slot = `<button class="slot ${f.semi ? 'semi' : f.cur ? '' : 'empty'}" data-a="slot" data-i="0" style="--i:0" aria-label="最後の1体">${f.cur ? svg(f.cur, f.v) : gone ? `<span class="gone">${svg(gone, f.v)}</span>` : ''}</button>`;
     const hd = head('最後の1体', `<button class="log" data-a="log">りれき</button>のこり${TRY - f.out.length}回`), el = $('.stage.fp');
     if (soft && fp && el && !el.classList.contains('boss')) {   // 歩いて入ったとき：画面を作り直さず、そのまま続ける（カクつかない）
+      const h = el.getBoundingClientRect().height; el.style.flex = `0 0 ${h}px`;   // 大きさを変えない（変えると3Dの画面が作り直したように見える）
       el.classList.add('boss'); el.style.setProperty('--n', 1); el.querySelectorAll('.slot').forEach((x, k) => { if (k) x.remove(); else x.outerHTML = slot; });
+      el.insertAdjacentHTML('beforeend', `<p class="hint in">${hint()}</p>`);
       $('.hd').outerHTML = hd; while (el.nextSibling) el.nextSibling.remove();
-      el.insertAdjacentHTML('afterend', `<p class="hint">${hint()}</p>` + comp('', 'go', 'やめる', 'back', null, true)); v3(); goBtn(); return;
+      el.insertAdjacentHTML('afterend', comp('', 'go', 'やめる', 'back', null, true)); v3(); goBtn(); return;
     }
     show('game', hd +
-      (fp ? FP(1, 'boss', slot, G.mode > 1 ? setter() : '出題者') : `<div class="stage boss ${gone ? 'swing' : ''}" id="stage" style="--n:1">${SCENE}<div class="man" id="man" style="--p:0"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
+      (fp ? FP(1, 'boss', slot + `<p class="hint in">${hint()}</p>`, G.mode > 1 ? setter() : '出題者') : `<div class="stage boss ${gone ? 'swing' : ''}" id="stage" style="--n:1">${SCENE}<div class="man" id="man" style="--p:0"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
       ${helper()}<div class="up">${slot}</div>
       <div class="low"><div class="hole ${G.done ? 'open new' : ''}">${G.done ? svg(f.id, f.v) : '？'}</div></div>
-      <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div>`) + `<p class="hint">${hint()}</p>` + comp('', 'go', 'やめる', 'back', null, true), 'game mv');
+      <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div>`) + (fp ? '' : `<p class="hint">${hint()}</p>`) + comp('', 'go', 'やめる', 'back', null, true), 'game mv');
     enter(gone ? [{ i: 0, id: gone, v: f.v }] : null); goBtn();
   }
   function bossPut(id, tap) {
@@ -465,11 +467,12 @@
     const after = new Promise(ok => later(ok, sw ? Sound.SWELL * 1000 + 300 : 700));
     if (!two) return wrap(true, true, after);
     const ver = G.helper === 'verity' && !G.trio && !G.mirror && G.mode !== 3;
-    after.then(() => new Promise(ok => later(ok, ver ? 2800 : 0))).then(() => G === g && talks([ver ? ['h', 'まだ2段目があるぞ', 'h.dan'] : ['q', '全部正解だけど、<br>2段目があるんだよ', 'q.dan']], g)).then(() => { if (G === g) later(row2, 400); });
+    after.then(() => G === g && talks(ver ? [['q', 'すごいけど、<br>まだ終わってないんだよ', 'q.sugoi2']] : [['q', '全部正解だけど、<br>2段目があるんだよ', 'q.dan']], g)).then(() => ver && G === g && new Promise(ok => later(ok, 900)).then(() => talks([['h', '2段目があるぞ', 'h.dan']], g))).then(() => { if (G === g) later(row2, 400); });   // ヴェリティ：出題者「すごいけど、まだ終わってないんだよ」→ヴェリティ「2段目があるぞ」
   }
   // 決着したあとの演出
   function wrap(win, more, after) {
     busy = true; lock();
+    if (more && G.fin && $('.stage.fp')) View3D.preload(G.fin.cand.concat(G.fin.cand.filter(pair).map(other)));
     if (more && G.mode === 3) return On.wall();
     if (more) {
       const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([...(G.top ? [['q', 'すごい！', 'q.sugoi'], ['q', 'でも、まだ終わりじゃないんだよ', 'q.owari']] : [['q', 'でも、勝ちじゃないんだよ', 'q.but']]), ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g));   // 2段目を当てたら「すごい！」
