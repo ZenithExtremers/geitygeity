@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.9.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.9.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -476,7 +476,8 @@
     if (more) {
       const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([...(G.top ? [['q', 'すごい！', 'q.sugoi'], ['q', 'でも、まだ終わりじゃないんだよ', 'q.owari']] : [['q', 'でも、勝ちじゃないんだよ', 'q.but']]), ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g));   // 2段目を当てたら「すごい！」
       // 3D：出題者が壁をこわし、自分で歩いて隣の部屋へ
-      if ($('.stage.fp')) return said.then(() => { if (G === g) View3D.wall(() => { if (!G || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); });
+      if ($('.stage.fp')) { const walled = (after || Promise.resolve()).then(() => G === g && new Promise(ok => View3D.wall(ok)));   // しゃべっている間に出題者が壁へ向かう（待ち時間をなくす）
+        return Promise.all([said, walled]).then(() => { if (G !== g || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); }
       said.then(() => later(() => { if (G !== g) return; stop(); boss(); caption('q', 'これはだれだ？'); }, 400));
     } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(650); }
     else lose();
@@ -519,21 +520,21 @@
   const setHead = () => T.on ? head('あなたが出題', `${T.round}回戦`) : head(`${setter()}が出題`, `${T.round}回戦 / 2`);
   function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual }; setRound(); }
   function setRound() {
-    stop(); T.set = T.row1 = null; T.simple = false; G = newGame(T.on ? 3 : 2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
+    stop(); T.set = T.row1 = null; T.no2 = T.no3 = false; G = newGame(T.on ? 3 : 2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
     show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>${T.on ? '' : guesser() + 'に見えないように、'}答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp(movie() ? 'つぎへ' : '隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function setRow2() {
     T.row1 = { a: G.slots.slice(), v: G.v.slice() }; G.slots = stars(G.slots.length); G.v = zeros(G.slots.length);
-    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>2段目の答えを並べてね</p></div><div class="shelf"><p class="empty">1段目を全部当てたら、2段目に挑戦</p><button class="b" data-a="simple">2段目と隣の部屋は作らない</button></div>` + comp('つぎへ', 'hide', 'おまかせ', 'auto'), 'game');
+    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>2段目の答えを並べてね</p></div><div class="shelf"><p class="empty">1段目を全部当てたら、2段目に挑戦</p><button class="b" data-a="no2">2段目は作らない</button></div>` + comp('つぎへ', 'hide', 'おまかせ', 'auto'), 'game');
   }
   // 動画モード：隣の部屋にかくす「最後の1体」を、出題者がえらぶ
   function setLast() {
     T.set = { a: G.slots.slice(), v: G.v.slice() }; G = newGame(T.on ? 3 : 2, T.lv, null); G.ans = null; G.pool = lastPool(); G.slots = [STAR]; G.v = [rand(VARIANTS)];
-    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>隣の部屋にかくす、最後の1体をえらんでね</p></div><div class="shelf"><p class="empty">並びを全部当てたら、この1体に挑戦<br>${guesser()}は6体の候補から${TRY}回以内に当てる</p></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
+    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>隣の部屋にかくす、最後の1体をえらんでね</p></div><div class="shelf"><p class="empty">並びを全部当てたら、この1体に挑戦<br>${guesser()}は6体の候補から${TRY}回以内に当てる</p><button class="b" data-a="no3">隣の部屋は作らない</button></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function hide() {
-    if (movie() && !T.row1 && !T.simple) { snd('go'); return setRow2(); }
-    if (movie() && !T.set && !T.nolast && !T.simple) { snd('go'); return setLast(); }
+    if (movie() && !T.row1 && !T.no2) { snd('go'); return setRow2(); }
+    if (movie() && !T.set && !T.nolast && !T.no3) { snd('go'); return setLast(); }
     const s = T.set, last = s && G.slots[0], a = s ? s.a : G.slots.slice(), v = s ? s.v : G.v.slice();
     const r1 = T.row1, a1 = r1 ? r1.a : a, v1 = r1 ? r1.v : v;
     if (T.on) return On.ready(a1, v1, last, r1 ? a : null, r1 ? v : null);
@@ -653,7 +654,8 @@
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
-    simple() { if (!T.row1) return; G.slots = T.row1.a; G.v = T.row1.v; T.row1 = null; T.simple = true; hide(); },   // 2段目と隣の部屋を作らない
+    no2() { if (!T.row1) return; G.slots = T.row1.a; G.v = T.row1.v; T.row1 = null; T.no2 = true; hide(); },   // 2段目は作らない
+    no3() { if (!T.set) return; G.slots = T.set.a; G.v = T.set.v; T.set = null; T.no3 = true; hide(); },   // 隣の部屋は作らない
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },

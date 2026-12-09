@@ -1,5 +1,5 @@
 // 毎回サーバーの新しい版を確かめ、つながらないときだけ保存分を使う
-const VERSION = '2.9.1', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
+const VERSION = '2.9.2', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'sound.js', 'voices.bin?v=19', 'lib/three.js?v=187b', 'skin.js', 'view3d.js', 'net.js', 'online.js', 'lib/peer.js?v=155', 'lib/qr.js?v=204', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // 同じドメインに他のアプリもあるので、自分の保存分だけ消す

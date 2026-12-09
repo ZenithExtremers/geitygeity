@@ -70,7 +70,8 @@
     const s = new T.Sprite(new T.SpriteMaterial({ depthTest: false })); s.scale.setScalar(.29); s.renderOrder = 12; hand.held = s; hand.add(arm, s); hand.skin = c; cam.add(hand);
     if (old) { if (old.held.material.map) { s.material.map = old.held.material.map; hand.k = old.k; } drop(old); }
   }
-  const drop = o => { o.traverse(x => { if (x.geometry && x.type !== 'Sprite') x.geometry.dispose(); if (x.material) x.material.dispose(); }); if (o.parent) o.parent.remove(o); };
+  // 材質は dispose しない：最後の1つを捨てるとシェーダーが消え、次に作るときスマホで作り直しになって一瞬止まる（隣の部屋に入るときのカクつきの原因）
+  const drop = o => { o.traverse(x => { if (x.geometry && x.type !== 'Sprite') x.geometry.dispose(); }); if (o.parent) o.parent.remove(o); };
 
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const DZ = 1, DW = 3, DH = 2, UP = 1.02;   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
@@ -97,6 +98,8 @@
     const cell = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
     for (let i = 0; i < n; i++) items.push(cell(i - (n - 1) / 2, 1, -.36 + up, z0 - .55));
     bossItem = cell(bx, 2.3, -.7, z0 - 1.2);
+    // 先にシェーダーを作っておく（あとで初めて出る半透明の見本・箱のキャラで止まらないように）。床の下に置く
+    { const w = new T.Group(); w.position.set(0, -40, 0); ['gaiety', 'potato'].forEach(id => { if (!Chars.BY[id]) return; const a = figure(id, 0, 1), b = figure(id, 0, 1); b.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity *= .42; m.material.alphaTest = .02; m.material.depthWrite = false; } }); w.add(a, b); }); world.add(w); }
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     Object.assign(me, { x: 0, y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
@@ -107,7 +110,7 @@
   /* state: { row:[{id,v,semi}], boss:null|{id,v,semi}, hold, helper, skins:{a,q}, canPut } */
   function sync(s) {
     if (!ok()) return; st = s;
-    if (!cfg || cfg.n !== s.row.length || s.fresh || (cfg.inBoss && !s.boss)) build(s.row.length);
+    if (!cfg || cfg.n !== s.row.length || s.fresh || (cfg.inBoss && !s.boss)) { build(s.row.length); try { R.compile(scene, cam); } catch (_) { } }   // 作り直したら、シェーダーを先にまとめて用意
     if (s.boss && !cfg.inBoss) { open1(); cfg.inBoss = true; if (isQ()) { dash = [{ x: cfg.bx, z: -8, yaw: Math.PI, pitch: -.12 }]; } else if (me.x < cfg.bx0) Object.assign(me, { x: cfg.bx, z: 3, yaw: 0, pitch: -.16 }); else { const p = bossItem.g.position; turn = { yaw: -Math.atan2(p.x - me.x, me.z - p.z), pitch: -.16, t: clock + 1.4 }; }   // 歩いて入ったら、マスの方を向く
       cfg.home = live() ? (isQ() ? [cfg.bx, 0, 3] : [cfg.bx, 0, -7]) : [cfg.bx, 1.3, -9.9]; if (help) { drop(help.o); help = null; } }
     const set = (it, x, quiet) => {
