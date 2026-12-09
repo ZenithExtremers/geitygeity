@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.0.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.1.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -102,7 +102,7 @@
   const kept = i => !!(G.kept && G.kept[i]), semi = i => !!(G.semi && G.semi[i]), movie = () => G.mode === 2 && T.manual || G.judge === 'movie';
   const label = i => `${i + 1}マス目：${G.slots[i] ? BY[G.slots[i]].name : '空き'}${kept(i) ? '（正解）' : semi(i) ? '（惜しい。タップで切りかえ）' : ''}`;
   const slotHtml = (id, v, i, old) => `<button class="slot ${kept(i) ? 'kept' : semi(i) ? 'semi' : id ? '' : 'empty'}" data-a="slot" data-i="${i}" style="--i:${i}" aria-label="${label(i)}">${id ? svg(id, v) : old && old.g[i] ? `<span class="gone">${svg(old.g[i], old.v[i])}</span>` : ''}${kept(i) ? '<i>✓</i>' : ''}</button>`;
-  function goBtn() { v3(); const b = $('[data-a=go]'); if (!b) return; if (G.mode === 3 && G.ans && On.btn(b)) return; if (G.fin || movie()) return askBtn(b); const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
+  function goBtn() { v3(); const b = $('[data-a=go]'); if (!b) return; if (G.chant) { b.disabled = true; return; } if (G.mode === 3 && G.ans && On.btn(b)) return; if (G.fin || movie()) return askBtn(b); const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
   // ひらがなでも、ヴとバ行のちがいがあっても見つかるように
   const norm = s => s.normalize('NFKC').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/ヴァ/g, 'バ').replace(/ヴィ/g, 'ビ').replace(/ヴェ/g, 'ベ').replace(/ヴォ/g, 'ボ').replace(/ヴ/g, 'ブ').replace(/\s/g, '').toLowerCase();
   function palItems() {
@@ -156,9 +156,21 @@
     if ($('#cap')) caption('a', t); else $('#mut').textContent = '「' + t + '」';
     Voice.say(`a.${id}.${k}`);
   }
+  // 動画のように「ゲイティ、ゲイティ…」と言いながら、空いているマスに1つずつ置く
+  function chant(id) {
+    const g = G, name = BY[base(id)].name, said = []; g.chant = true; goBtn();
+    const step = async () => {
+      if (G !== g || !g.chant) return;
+      const i = g.slots.findIndex((x, k) => !x && !kept(k));
+      if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (said.length > 1 && i < 0) { caption('a', name + '全部'); Voice.say('a.zenbu'); } } return; }
+      fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', said.slice(-2).join(''));
+      const d = S.sound ? await Voice.say(`a.${base(id)}.c`) : 0; later(step, Math.max(330, (d || 0) * 900));
+    };
+    step();
+  }
   function fill(list) {
     list.forEach((id, i) => {
-      if (kept(i) || scr === 'game' && movie() && G.slots[i]) return;
+      if (!id || kept(i) || scr === 'game' && movie() && G.slots[i]) return;
       G.slots[i] = id; G.v[i] = rand(VARIANTS);
       const el = document.querySelector(`.slot[data-i="${i}"]`); el.innerHTML = svg(id, G.v[i]); el.classList.remove('empty'); el.setAttribute('aria-label', label(i));
     });
@@ -546,7 +558,7 @@
     force(d) { close(); stop(); G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); keep(); opening(); game(); },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
     auto() { fill(makeAnswer(G.pool, G.slots.length)); },
-    reset() { if (!busy) { if (movie()) { if (G.slots.includes(null)) { fill(G.slots.map(x => x || sel)); mutter(sel); } } else fill(stars(G.slots.length)); } },
+    reset() { if (!busy) { if (movie()) { if (G.slots.includes(null) && !G.chant) chant(sel); } else fill(stars(G.slots.length)); } },
     log,
     took() { if (T.next === 'judge') return manual(); const r = T.row; if (!(r && r.say)) { opening(); return game(); } game(); T.row = null; G.rows.push(r); answer(r); },
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },

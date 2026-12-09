@@ -45,6 +45,7 @@ clips['a.unlike'] = say('a', 'ライク取り消し。', ask=True)
 for k, t in [('ok', '腹へったなあ。'), ('smell', '食べ物のにおいがする！'), ('none', '食べ物はないなあ。'), ('cut', 'こいつらはちがうなあ。'), ('genre', 'なんとなく、においでわかる。')]:
     clips['o.' + k] = say('o', t, .92, OB)
 clips['a.sub'] = say('a', '登録。', ask=True)
+clips['a.zenbu'] = say('a', '全部。', 1.2)
 clips['a.unsub'] = say('a', '登録解除。', ask=True)
 for k, t in [('if', '登録してくれたらな。'), ('ok', 'おっけー！'), ('flip', 'タップして切りかえてみて。'), ('ban', 'バーン！'), ('at', 'ここだよ。'), ('cut', 'これはちがうよ。')]:
     clips['h.' + k] = say('h', t, 1.15, HE)
@@ -54,6 +55,7 @@ for cid, name, cat in chars:
     clips[f'a.{cid}.0'] = say('a', name + '。', ask=True)
     clips[f'a.{cid}.1'] = say('a', name + 'か。', ask=True)
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
+    clips[f'a.{cid}.c'] = say('a', name, 1.7)   # 1つずつ置きながら言う
     clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
     clips[f'q.there.{cid}'] = say('q', name + 'は、そこじゃない。', 1.2, UP)
 toc, body, pos = {}, b'', 0
