@@ -58,7 +58,7 @@
   function makeAnswer(ids, n, rnd) {
     rnd = rnd || Math.random;
     const w = ids.map(x => weight(x, ids.length)), sum = w.reduce((a, b) => a + b, 0);
-    return Array.from({ length: n }, () => { let t = rnd() * sum; for (let i = 0; i < ids.length; i++) { t -= w[i]; if (t < 0) return ids[i]; } return ids[ids.length - 1]; }).map(x => PAIR[x] && rnd() < .5 ? PAIR[x] : x);
+    return Array.from({ length: n }, () => { let t = rnd() * sum; for (let i = 0; i < ids.length; i++) { t -= w[i]; if (t < 0) return ids[i]; } return ids[ids.length - 1]; }).map(x => x === 'subscribity' ? 'subscribed' : PAIR[x] && rnd() < .5 ? PAIR[x] : x);   // サブスクライビティは登録ずみだけ
   }
   // サブスクライビティのヒント。open＝まだ当てていないマス、known＝いるとわかっているキャラ、asked＝聞いたことのあるキャラ
   // まだ知らないキャラがいれば「〇〇がいる」、なければ「iマス目は〇〇」

@@ -1,7 +1,8 @@
 (() => {
   'use strict';
-  const VERSION = '2.6.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.7.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
+  const R = id => id === 'subscribity' ? 'subscribed' : id;   // サブスクライビティは登録ずみ（白）だけ
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
   const JN = { movie: '動画', easy: 'やさしい', normal: 'ふつう' };
@@ -107,11 +108,12 @@
   function goBtn() { v3(); const b = $('[data-a=go]'); if (!b) return; if (G.chant) { b.disabled = true; return; } if (G.mode === 3 && G.ans && On.btn(b)) return; if (G.fin || movie()) return askBtn(b); const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
   // ひらがなでも、ヴとバ行のちがいがあっても見つかるように
   const norm = s => s.normalize('NFKC').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/ヴァ/g, 'バ').replace(/ヴィ/g, 'ビ').replace(/ヴェ/g, 'ベ').replace(/ヴォ/g, 'ボ').replace(/ヴ/g, 'ブ').replace(/\s/g, '').toLowerCase();
+  const pair = id => isPair(id) && base(id) !== 'subscribity';   // 切りかえのあるキャラ（いまはライクだけ）
   function palItems() {
     let a = curPool().map(x => BY[x]);
     const out = outs();
     if (a.length > 12) { const w = norm(word); if (w) a = a.filter(c => norm(c.name).includes(w) || norm(c.mean).includes(w)); else if (tab !== 'all') a = a.filter(c => c.cat === tab); }
-    return a.map(c => `<button class="pc ${out.has(c.id) ? 'out' : ''} ${!busy && G.hint && G.hint.id === c.id && !G.fin ? 'tip' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
+    return a.map(c => `<button class="pc ${out.has(c.id) ? 'out' : ''} ${!busy && G.hint && G.hint.id === c.id && !G.fin ? 'tip' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(R(c.id), rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
   }
   const curPool = () => G.fin ? G.fin.cand : G.pool;
   // 動画モードで「〇〇じゃない」とわかったキャラ
@@ -133,17 +135,18 @@
     sel = id;
     document.querySelectorAll('.pc').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
     const n = $('#now'); if (n) n.textContent = nowText();
-    tried(); const h = $('#hand'); if (h) h.innerHTML = svg(id, 0); v3(); if (G.mode === 3) On.push();
+    tried(); const h = $('#hand'); if (h) h.innerHTML = svg(R(id), 0); v3(); if (G.mode === 3) On.push();
   }
   function put(i, id, v) {
     if (busy || !G || !(i in G.slots) || toNext() || !On.myTurn()) return;
+    id = R(id);
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];
     if (st && semi(i)) return fix(i);
     if (st) walk(i);
-    if (v == null && isPair(id) && cur && base(cur) === id && (cur === id || !st)) return flip(i);
-    if (st) { if (v == null && cur && base(cur) === id) return unput(i); }   // 同じキャラをもう一度タップ＝取る
+    if (v == null && pair(id) && cur && base(cur) === base(id) && (cur === base(id) || !st)) return flip(i);
+    if (st) { if (v == null && cur && base(cur) === base(id)) return unput(i); }   // 同じキャラをもう一度タップ＝取る
     G.slots[i] = id; G.v[i] = v == null ? rand(VARIANTS) : v;
     const el = document.querySelector(`.slot[data-i="${i}"]`);
     el.innerHTML = svg(id, G.v[i]); el.setAttribute('aria-label', label(i));
@@ -152,7 +155,7 @@
     if (m && scr === 'game') mutter(id);
     snd('put'); goBtn(); keep();
   }
-  const nowText = () => isPair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : 'えらび中：' + BY[sel].name;
+  const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : 'えらび中：' + BY[sel].name;
   function mutter(id) {
     id = base(id); const k = rand(3), t = BY[id].name + ['？', 'か？', 'だろ'][k];
     if ($('#cap')) caption('a', t); else $('#mut').textContent = '「' + t + '」';
@@ -167,9 +170,9 @@
       if (G !== g || !g.chant) return;
       const i = g.slots.findIndex((x, k) => !x && !kept(k));
       if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (few && i < 0) { caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); } } return; }
-      fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', said.slice(-2).join(''));
+      const o = first && !said.length; fill(g.slots.map((x, k) => k === i ? R(id) : null)); said.push(name); caption('a', o ? '俺は' + name : said.slice(-2).join(''));
       if (!up && left() * .42 <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
-      const d = S.sound ? await Voice.say(`a.${base(id)}.c`) : 0; later(step, Math.max(330, (d || 0) * 900));
+      const d = S.sound ? await Voice.say(`a.${base(id)}.${o ? 'o' : 'c'}`) : 0; later(step, Math.max(330, (d || 0) * 900));
     };
     step();
   }
@@ -270,9 +273,9 @@
       if (G.fin) { const el = document.querySelector('.slot'); if (!G.fin.cur) { el.innerHTML = ''; el.classList.add('empty'); } } else $('#mut').textContent = 'ヒント：' + t;
       goBtn();
     };
-    if (sub) { turn(); speak('h', 'バーン！！'); snd('almost'); Voice.say('h.ban'); return later(tell, 1000); }
-    turn(); speak('a', h.call); Voice.say(h.v);
-    later(() => { speak('h', h.yes); Voice.say(h.yv, h.rate); }, 1700); later(tell, 3000);
+    if (sub) { turn(); speak('a', 'バーン！！'); snd('almost'); Voice.say('a.r.ban'); return later(tell, 1000); }
+    turn(); speak('a', h.call); const g = G;   // 頼む声→間→「おっけー！」→間→ヒント
+    Promise.resolve(Voice.say(h.v)).then(d => wait1(d, 1.6)).then(() => new Promise(ok => later(ok, 900))).then(() => { if (G !== g) return; speak('h', h.yes); return Voice.say(h.yv, h.rate); }).then(d => wait1(d, 1)).then(() => new Promise(ok => later(ok, 1100))).then(() => { if (G === g) tell(); });
   }
   // 状態が2つあるキャラの切りかえ
   const FLIP = { subscribity: ['登録？', '登録解除？', 'a.sub', 'a.unsub'], likity: ['ライク？', 'ライク取り消し？', 'a.like', 'a.unlike'] };
@@ -282,10 +285,10 @@
   // 動画モードで「惜しい」のマスをタップ：登録を切りかえると、その場で正解（手数は使わない）
   function fix(i) {
     G.slots[i] = other(G.slots[i]); G.semi[i] = false; G.kept[i] = true;
-    const win = G.kept.every(Boolean), more = win && hasLast(); G.say = win ? LINES.all : '正解だよ！';
-    if (more) { makeBoss(); keep(); } else if (win) finish(true); else keep();
+    const win = G.kept.every(Boolean), two = win && !!G.ans2 && !G.top, more = win && !two && hasLast(); G.say = two || more ? '' : win ? LINES.all : '正解だよ！';
+    if (two) keep(); else if (more) { makeBoss(); keep(); } else if (win) finish(true); else keep();
     walk(i); repaint(i, G.slots[i]); Voice.stop(); subCall(G.slots[i]); snd('put'); busy = true; goBtn();
-    later(() => { busy = false; stage(); snd(win && !more ? 'win' : 'almost'); Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, more); }, 900);
+    later(() => { busy = false; stage(); if (two || more) return rowDone(two); snd(win ? 'win' : 'almost'); Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, false); }, 900);
   }
   function unput(i) {
     G.slots[i] = null; const el = document.querySelector(`.slot[data-i="${i}"]`);
@@ -321,7 +324,7 @@
     if (id !== 'subscribity') c.push('subscribity');
     while (c.length < 6) { const x = pick(all); if (!c.includes(x)) c.push(x); }
     for (let i = 5; i > 0; i--) { const j = rand(i + 1); [c[i], c[j]] = [c[j], c[i]]; }
-    G.fin = { id: G.last || (isPair(id) && Math.random() < .5 ? other(id) : id), cand: c, out: [], cur: null, v: rand(VARIANTS) };
+    G.fin = { id: G.last || (pair(id) && Math.random() < .5 ? other(id) : R(id)), cand: c, out: [], cur: null, v: rand(VARIANTS) };
   }
   const lastPool = () => G.genre ? G.pool : IDS;
   const hint = () => { const f = G.fin, c = BY[f.id]; return f.out.length === 0 ? '最後の1体。だれが隠れてる？' : f.out.length === 1 ? `ヒント：${c.desc}` : `ヒント：意味は「${c.mean}」`; };
@@ -336,9 +339,9 @@
     enter(gone ? [{ i: 0, id: gone, v: f.v }] : null); goBtn();
   }
   function bossPut(id, tap) {
-    const f = G.fin; if (busy || G.done) return;
+    const f = G.fin; if (busy || G.done) return; id = R(id);
     if (f.semi) { f.semi = false; f.cur = f.id; finish(true); boss(); busy = true; lock(); subCall(f.id); snd('put'); return later(victory, 500); }
-    if (tap && isPair(id) && f.cur && base(f.cur) === base(id)) { f.cur = other(f.cur); repaint(0, f.cur); subCall(f.cur); snd('put'); goBtn(); return keep(); }
+    if (tap && pair(id) && f.cur && base(f.cur) === base(id)) { f.cur = other(f.cur); repaint(0, f.cur); subCall(f.cur); snd('put'); goBtn(); return keep(); }
     f.cur = id; const el = document.querySelector('.slot'); el.innerHTML = svg(id, f.v); el.classList.remove('empty', 'pop'); void el.offsetWidth; el.classList.add('pop');
     walk(0); mutter(id); snd('put'); goBtn(); keep();
   }
@@ -366,12 +369,13 @@
   // 本家のように「キミの勝ち、完全勝利だ！」→「おめでとう！！」。しぃ～もいっしょに
   function cheer(wait, quick) {
     const g = G, me = !G.trio || On.iWon(), t = me ? 'キミの勝ち<br>完全勝利だ！' : `${On.winName()}の勝ち<br>完全勝利だ！`;
+    later(() => { if (G !== g) return; snd('swell'); if (!wait || quick) On.snd('swell'); }, wait);   // 「しぃ～」が鳴り終わってから「完全勝利だ！」
     later(() => {
-      if (G !== g) return; if (!wait) snd('win'); snd('swell'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); On.snd('swell'); }
+      if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win')).then(d => wait1(d, 1.3)).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
-    }, wait);
+      Promise.resolve(Voice.say('q.win')).then(d => wait1(d, 1.1)).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
+    }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
 
@@ -414,25 +418,25 @@
       rep = mv && !row.say ? reply(G.ans, row.g, G.ans.map((_, i) => kept(i) || semi(i))) : null, newSemi = !mv && row.r.semi, two = win && mv && !!G.ans2 && !G.top;   // two：1段目を全部当てた。2段目へ
     if (rep) row.txt = talk(rep, rep.id && BY[rep.id].name);
     const say = row.say || row.txt || (newSemi ? LINES.semi : line(row.r.hit, n)), more = win && mv && hasLast() && !two;   // more：最後の1体へ続く
-    G.say = say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');
+    G.say = two || more ? '' : say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');   // 段が終わってもまだ最後でないときは、返事を言わない
     if (mv) { G.kept = row.r.marks.map(m => m === 'hit'); G.semi = row.r.marks.map(m => m === 'semi'); G.slots = G.slots.map((x, i) => G.kept[i] || G.semi[i] ? x : null); }
     if (G.trio) { G.lastBy = G.trio.ids[G.trio.turn]; if (!win || two) G.trio.turn ^= 1; }   // 回答者2人：聞いた人を覚えて、番を交代
     if (two) keep(); else if (more) { makeBoss(); keep(); } else if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
     if (mv) stage(true); else game(true);
-    if (row.done) { react(row.say, win, 700); if (two) { busy = true; lock(); return later(row2, 1800); } if (win || over) wrap(win, more); return; }   // オンライン：出題者がもう話して、こわし終わっている
+    if (row.done) { if (two) { busy = true; lock(); snd('swell'); return later(row2, 2400); } if (!more) react(row.say, win, 700); if (win || over) wrap(win, more); return; }   // オンライン：出題者がもう話して、こわし終わっている
+    if (two || more) return rowDone(two);   // オンライン：出題者がもう話して、こわし終わっている
     subtitle(say, 0);
     const key = rep ? rep.key : row.say ? Object.keys(LINES).find(k => LINES[k] === row.say) : newSemi ? 'semi' : lineKey(row.r.hit, n);
     // 動画のように「いや」とためてから言うことがある。セリフどうしは重ならないように、前の声が終わってから言う
-    const pre = key === 'not' || key === 'zero' && Math.random() < .5, g = G, main = () => { if (G !== g) return 0; if (two) { subtitle('全部正解だけど、<br>2段目があるんだよ', 0); return Voice.say('q.dan'); } subtitle(say, 0); return Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
-    Voice.stop(); snd(win && !more && !two ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost' }[key] || key);
+    const pre = key === 'not' || key === 'zero' && Math.random() < .5, g = G, main = () => { if (G !== g) return 0; subtitle(say, 0); return Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
+    Voice.stop(); snd(win ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost' }[key] || key);
     let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
     p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => react(key, win));
-    if (two) { busy = true; lock(); p.then(() => { if (G === g) later(row2, 500); }); return; }
     if (win || over) wrap(win, more);
   }
   // 回答者のひとこと（返事のすぐあと）
-  const REACT = { zero: ['e', 'chigau', 'maji'], not: ['e', 'chigau', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato', 'oshii'], semi: ['oshii', 'ato'], right: ['yossha'], all: ['yossha'] };
-  const RT = { e: 'え？', chigau: 'ちがう！', maji: 'マジか', yoshi: 'よし！', kita: 'きた！', ato: 'あとちょっと！', oshii: '惜しい！', yossha: 'よっしゃ！', doko: 'どこだ？' };
+  const REACT = { zero: ['e', 'maji'], not: ['e', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
+  const RT = { e: 'え？', chigau: 'ちがう！', maji: 'マジか', yoshi: 'よし！', kita: 'きた！', ato: 'あとちょっと！', oshii: '惜しい！', yossha: 'よっしゃ！', doko: 'どこだ？', uso: 'うそだろ！？' };
   function react(key, win, ms) {
     if (typeof key !== 'string') return; if (!REACT[key]) key = Object.keys(LINES).find(k => LINES[k] === key) || (win ? 'all' : ''); const a = REACT[win ? 'all' : key]; if (!a) return;
     const k = pick(a), g = G, go = () => G === g && !G.done ? talks([['a', RT[k], 'a.r.' + k]], g) : 0;
@@ -445,15 +449,24 @@
   // 2段目：当てた1段目は奥の棚にのこり、手前に新しい段が出る。手数の上限は段ごと
   function row2() {
     if (!G || !G.ans2 || G.top) return;
-    G.top = { ans: G.ans, av: G.av, rows: G.rows }; G.ans = G.ans2; G.av = G.av2; G.rows = []; G.kept = []; G.semi = []; G.slots = Array(G.ans.length).fill(null); G.v = zeros(G.ans.length); G.say = '2段目だよ';
+    G.top = { ans: G.ans, av: G.av, rows: G.rows }; G.ans = G.ans2; G.av = G.av2; G.rows = []; G.kept = []; G.semi = []; G.slots = Array(G.ans.length).fill(null); G.v = zeros(G.ans.length); G.say = '';
     busy = false; fresh3 = true; keep(); game();
   }
+  // 段を全部当てたけど、まだ最後じゃない：返事は言わずに「しぃ～」。
+  // 2段目：ヒント役がヴェリティなら、しばらく何も起きずに、ヴェリティが「まだ2段目があるぞ」と教える
+  function rowDone(two) {
+    const g = G; busy = true; lock(); Voice.stop(); snd('swell'); On.snd('swell');
+    const after = new Promise(ok => later(ok, Sound.SWELL * 1000 + 300));
+    if (!two) return wrap(true, true, after);
+    const ver = G.helper === 'verity' && !G.trio && !G.mirror && G.mode !== 3;
+    after.then(() => new Promise(ok => later(ok, ver ? 2800 : 0))).then(() => G === g && talks([ver ? ['h', 'まだ2段目があるぞ', 'h.dan'] : ['q', '全部正解だけど、<br>2段目があるんだよ', 'q.dan']], g)).then(() => { if (G === g) later(row2, 400); });
+  }
   // 決着したあとの演出
-  function wrap(win, more) {
+  function wrap(win, more, after) {
     busy = true; lock();
     if (more && G.mode === 3) return On.wall();
     if (more) {
-      const g = G, said = new Promise(ok => later(ok, 1500)).then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'もっとあるからな', 'q.more']], g));
+      const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g));
       // 3D：出題者が壁をこわし、自分で歩いて隣の部屋へ
       if ($('.stage.fp')) return said.then(() => { if (G === g) View3D.wall(() => { if (!G || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); });
       said.then(() => later(() => { if (G !== g) return; stop(); boss(); caption('q', 'これはだれだ？'); }, 400));
@@ -621,7 +634,7 @@
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
     go: () => submit(),
     slot(d) { put(+d.i, sel); },
-    put1() { const i = View3D.aim; if (i < 0 || busy || G.done || !On.myTurn()) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !isPair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },
+    put1() { const i = View3D.aim; if (i < 0 || busy || G.done || !On.myTurn()) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !pair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },
     pal(d) { if (busy) return; choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
@@ -631,7 +644,7 @@
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },
     card: d => card(d.id), lock() { open('<h2>？？？</h2><p>まだ会っていません。答えに出てくると登録されます。</p><button class="b" data-a="close">とじる</button>'); },
-    poke(d, el) { if (isPair(d.id)) { el.innerHTML = svg(el.dataset.on ? d.id : other(d.id)); el.dataset.on = el.dataset.on ? '' : 1; } else if (d.id === 'randomity') el.innerHTML = svg(d.id, rand(VARIANTS)); if (el.animate) el.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], 320); snd('put'); },
+    poke(d, el) { if (pair(d.id)) { el.innerHTML = svg(el.dataset.on ? d.id : other(d.id)); el.dataset.on = el.dataset.on ? '' : 1; } else if (d.id === 'randomity') el.innerHTML = svg(d.id, rand(VARIANTS)); if (el.animate) el.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], 320); snd('put'); },
     wipe() { ask('戦績・図鑑・つづき・設定を全部消しますか？元にはもどせません。', '消す', 'wipe2'); },
     wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); Music.set(S.bgm); drawSprite(); title(); }
   };
