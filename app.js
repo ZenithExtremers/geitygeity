@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.4.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.5.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -161,13 +161,13 @@
   // 動画のように「ゲイティ、ゲイティ…」と言いながら、空いているマスに1つずつ置く
   function chant(id) {
     const g = G, name = BY[base(id)].name, said = [], left = () => g.slots.filter((x, k) => !x && !kept(k)).length;
-    if (g.rows.length || g.top) snd('fween');   // 途中でまとめて置くとき
-    if (left() <= 2) { fill(g.slots.map(x => x || id)); caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); return; }   // 少しだけなら「全部〇〇？」
-    g.chant = true; goBtn(); let up = false;
+    if ((g.rows.length || g.top) && Math.random() < .3) snd('fween');   // 途中でまとめて置くとき、たまに笛
+    const few = left() <= 2, first = !g.swelled; g.swelled = true;   // few：少しだけなら最後に「全部〇〇？」。first：「しぃ～」は最初の1回だけ
+    g.chant = true; goBtn(); let up = !first || few;
     const step = async () => {
       if (G !== g || !g.chant) return;
       const i = g.slots.findIndex((x, k) => !x && !kept(k));
-      if (i < 0 || busy) { g.chant = false; if (G === g) goBtn(); return; }
+      if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (few && i < 0) { caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); } } return; }
       fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', said.slice(-2).join(''));
       if (!up && left() * .42 <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
       const d = S.sound ? await Voice.say(`a.${base(id)}.c`) : 0; later(step, Math.max(330, (d || 0) * 900));
@@ -362,15 +362,12 @@
   }
   const lock = () => { document.querySelectorAll('.comp button,.comp input').forEach(b => { b.disabled = true; }); };
   const moves = () => G.rows.length + (G.top ? G.top.rows.length : 0) + (G.fin ? G.fin.out.length + (G.win ? 1 : 0) : 0);
-  // 最後の1体が正解：「しぃ～」→ピンポンピンポン→食い気味に「完全勝利！」
-  function victory() {
-    const w = S.sound ? Sound.SWELL * 1000 : 0; Voice.stop(); Music.duck(3); if (w) { snd('swell'); On.snd('swell'); }
-    later(() => { snd('pinpon'); On.snd('pinpon'); confetti(); }, w); cheer(w + 250, true);
-  }
+  // 最後の1体が正解：すぐに「完全勝利だ！」
+  function victory() { Voice.stop(); cheer(0); }
   function cheer(wait, quick) {
-    later(() => { if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); } if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); subtitle(G.trio && !On.iWon() ? `完全勝利！<br>${On.winName()}の勝ちだ！` : '完全勝利！<br>君の勝ちだ！', 1); const s = $('#say'); if (s) s.textContent = '完全勝利！君の勝ちだ！'; Voice.say('q.win'); }, wait);
-    if (G.fin && $('.stage.fp')) { later(() => { caption('q', 'おめでとう！'); Voice.say('q.congrats'); }, wait + 2300); return later(result, wait + 4200); }
-    later(result, wait + 2900);
+    later(() => { if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); } if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); subtitle(G.trio && !On.iWon() ? `${On.winName()}の<br>完全勝利だ！` : '完全勝利だ！', 1); const s = $('#say'); if (s) s.textContent = '完全勝利だ！'; Voice.say('q.win'); }, wait);
+    if (G.fin && $('.stage.fp')) { later(() => { caption('q', 'おめでとう！'); Voice.say('q.congrats'); }, wait + 1500); return later(result, wait + 3400); }
+    later(result, wait + 2300);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
 
@@ -425,7 +422,8 @@
     const pre = key === 'not' || key === 'zero' && Math.random() < .5, g = G, main = () => { if (G !== g) return 0; subtitle(say, 0); return Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
     Voice.stop(); snd(win && !more && !two ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost' }[key] || key);
     let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
-    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => react(key, win));
+    p = Promise.resolve(p).then(d => { if (!win && Math.random() < .35) { const k = { zero: 'chiin', not: 'chiin', eat: 'chiin', there: 'chiin', one: 'pinpon', some: 'pinpon', almost: 'pinpon', semi: 'pinpon' }[key]; if (k) { snd(k); On.snd(k); } } return d; })   // 途中でたまにピンポン／チーン
+      .then(d => wait1(d, 1)).then(() => react(key, win));
     if (two) { busy = true; lock(); p.then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'もっとあるからな', 'q.more']], g)).then(() => { if (G === g) row2(); }); return; }
     if (win || over) wrap(win, more);
   }
