@@ -73,11 +73,11 @@
   const drop = o => { o.traverse(x => { if (x.geometry && x.type !== 'Sprite') x.geometry.dispose(); if (x.material) x.material.dispose(); }); if (o.parent) o.parent.remove(o); };
 
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
-  const DZ = 1, DW = 3, DH = 2;   // 壊れる壁の手前・幅・高さ
+  const DZ = 1, DW = 3, DH = 2, UP = 1.02;   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   function build(n) {
     if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = ''; rv = null; close = null; win = null;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
-    cfg = { n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
+    cfg = { top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     const room = (cx, w, s, floor) => {
       const z1 = z0 - s - .1; box(w, 3, back - z0, A, cx, -1.5, (back + z0) / 2);   // 立つ足場
       box(w, 3 + floor, z0 - z1, C, cx, floor - (3 + floor) / 2, (z0 + z1) / 2);     // 溝の底
@@ -91,8 +91,7 @@
     if (live()) {   // オンラインの出題者は、溝の向こうの床を歩く
       const x0 = -half - .3, w = cfg.bx1 + .3 - x0; box(w, .7, zb + 11.4, A, x0 + w / 2, -.35, (zb - 11.4) / 2); box(half * 2 + .6, .7, za - zb, A, 0, -.35, (za + zb) / 2); cfg.zb = zb; cfg.home = isQ() ? [0, 0, 2.6] : [0, 0, -6];
     } else box(half + bw + 12, .7, 1.8, C, (half + bw) / 2, .95, -10);   // 出題者の足場
-    const up = st && st.top ? 1.02 : 0;   // 2段目：当てた1段目はそのまま残り、その真上の棚に2段目を置く
-    if (up) { box(half * 2, .08, .96, B, 0, -.36 + up - .04, z0 - .55); [-half + .04, half - .04].forEach(x => box(.08, up, .96, B, x, -.36 + up / 2, z0 - .55)); st.top.forEach((x, i) => { const o = figure(x.id, x.v, .92); o.position.set(i - (n - 1) / 2, -.36, z0 - .55); world.add(o); }); }
+    const up = 0;
     const cloud = new T.MeshBasicMaterial({ color: 0xffffff }); [[-9, 8, -22], [7, 10, -26], [16, 8, -14], [-17, 9, -8], [3, 11, -34], [-6, 9, 18], [13, 10, 16]].forEach(([x, y, z]) => { box(5, .6, 2.4, cloud, x, y, z); box(3, .6, 2, cloud, x + 2.2, y, z + 1.6); });
     box(2.6, 2.6, .1, new T.MeshBasicMaterial({ color: 0xfffbe6 }), 15, 19, -42);
     const cell = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
@@ -116,6 +115,9 @@
       if (k !== it.k) { if (it.o) drop(it.o); it.o = null; it.k = k; if (x.id) { it.o = figure(x.id, x.v, it.s * .92); it.g.add(it.o); it.pop = clock; if (!quiet) { if (isQ()) hitT = clock; else swing = clock; } kill(it); } }
       it.bad = !!x.bad; it.f.visible = !x.id || x.semi || x.bad || x.good; it.f.material.color.set(x.bad ? 0xff2020 : x.good ? 0x12b347 : x.semi ? 0xff8a1f : 0x23262c);
     };
+    if (s.top && !cfg.top) {   // 2段目：作り直さずに（視点もそのまま）、当てた1段目はその場に残し、マスだけ真上へ上げる
+      cfg.top = true; items.forEach((it, i) => { const x = s.top[i]; if (it.o) { drop(it.o); it.o = null; it.k = ''; } const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, it.g.position.y, it.g.position.z); world.add(o); it.g.position.y += UP; });
+    }
     s.row.forEach((x, i) => set(items[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);
     const mine = isQ() ? s.skins.q : s.skins.a, yours = isQ() ? s.skins.a : s.skins.q;   // setter：向こうに見える相手（1人用では出題者）
     if (!hand || hand.skin !== mine) makeHand(mine);

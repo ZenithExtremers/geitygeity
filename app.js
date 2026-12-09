@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.7.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.8.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -13,11 +13,11 @@
   const SHELF = '<svg class="ch" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 5h42v40H3z" fill="#9a9fa8" stroke="#141428" stroke-width="3"/><path d="M5 7h38v5H5z" fill="#c4c8cf"/><path d="M5 38h38v5H5zM9 15h8v4H9zM31 31h8v4h-8z" fill="#777c86"/><path d="M14 20h5v8h-5zM29 20h5v8h-5zM15 32h18v3H15z" fill="#141428"/></svg>';
 
   /* ---------- 保存 ---------- */
-  const fresh = () => ({ judge: 'movie', sound: true, voice: true, bgm: true, skin: { a: { kind: 'set', n: 0 }, q: { kind: 'set', n: 1 } }, manual: false, limit: 60, onmode: 'duel', oncpu: false, genre: [], dex: {}, stat: {}, game: null });
+  const fresh = () => ({ judge: 'movie', sound: true, voice: true, bgm: true, skin: { a: { kind: 'set', n: 0 }, q: { kind: 'set', n: 1 } }, manual: false, simple: false, limit: 60, onmode: 'duel', oncpu: false, genre: [], dex: {}, stat: {}, game: null });
   function load() {
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
-    if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu;
+    if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.simple = !!d.simple;
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
@@ -69,6 +69,7 @@
     show(net ? 'lv3' : duo ? 'lv2' : 'lv1', head(net ? '部屋を作る' : duo ? '2人で遊ぶ' : '1人で遊ぶ') + `<div class="scroll">${net ? `<div class="opt"><h3>対戦の形</h3>${seg('onmode', S.onmode, [['duel', '1対1'], ['trio', '回答者2人']])}<p class="note">${S.onmode === 'trio' ? '回答者2人が同じ棚に交代で置く。手数は無制限で、最後のマスを当てた人の勝ち。隣の部屋はなし。' : '出題者と回答者が交代で戦う。'}</p></div>
       ${S.onmode === 'trio' ? `<div class="opt"><h3>出題者</h3>${seg('oncpu', S.oncpu ? '1' : '0', [['0', '人（3人で遊ぶ）'], ['1', 'CPU（2人で遊ぶ）']])}</div>` : ''}
       ${S.onmode === 'trio' && S.oncpu ? '' : `<div class="opt"><h3>出題者の返事の時間</h3>${seg('limit', String(S.limit), On.LIM.map(([k, n]) => [String(k), n]))}<p class="note">${S.limit ? '時間が過ぎたら、アプリが代わりに壊して返事する。' : 'いつまでも待つ。'}</p></div>`}` : `<div class="opt"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>`}
+      ${duo && (net ? S.onmode !== 'trio' : S.judge === 'movie') ? `<div class="opt"><h3>2段目と隣の部屋</h3>${seg('simple', S.simple ? '1' : '0', [['0', 'あり'], ['1', 'なし']])}<p class="note">${S.simple ? '1段だけ並べて、当てたら終わり。' : '1段目を当てたら2段目、そのあと隣の部屋の最後の1体。'}</p></div>` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
       <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).map(([k, l]) => {
@@ -327,10 +328,16 @@
   }
   const lastPool = () => G.genre ? G.pool : IDS;
   const hint = () => { const f = G.fin, c = BY[f.id]; return f.out.length === 0 ? '最後の1体。だれが隠れてる？' : f.out.length === 1 ? `ヒント：${c.desc}` : `ヒント：意味は「${c.mean}」`; };
-  function boss(gone) {
+  function boss(gone, soft) {
     const f = G.fin; if (!f.cand.includes(sel)) sel = f.cand[0];
     const fp = on3(), slot = `<button class="slot ${f.semi ? 'semi' : f.cur ? '' : 'empty'}" data-a="slot" data-i="0" style="--i:0" aria-label="最後の1体">${f.cur ? svg(f.cur, f.v) : gone ? `<span class="gone">${svg(gone, f.v)}</span>` : ''}</button>`;
-    show('game', head('最後の1体', `<button class="log" data-a="log">りれき</button>のこり${TRY - f.out.length}回`) +
+    const hd = head('最後の1体', `<button class="log" data-a="log">りれき</button>のこり${TRY - f.out.length}回`), el = $('.stage.fp');
+    if (soft && fp && el && !el.classList.contains('boss')) {   // 歩いて入ったとき：画面を作り直さず、そのまま続ける（カクつかない）
+      el.classList.add('boss'); el.style.setProperty('--n', 1); el.querySelectorAll('.slot').forEach((x, k) => { if (k) x.remove(); else x.outerHTML = slot; });
+      $('.hd').outerHTML = hd; while (el.nextSibling) el.nextSibling.remove();
+      el.insertAdjacentHTML('afterend', `<p class="hint">${hint()}</p>` + comp('', 'go', 'やめる', 'back', null, true)); v3(); goBtn(); return;
+    }
+    show('game', hd +
       (fp ? FP(1, 'boss', slot, G.mode > 1 ? setter() : '出題者') : `<div class="stage boss ${gone ? 'swing' : ''}" id="stage" style="--n:1">${SCENE}<div class="man" id="man" style="--p:0"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
       ${helper()}<div class="up">${slot}</div>
       <div class="low"><div class="hole ${G.done ? 'open new' : ''}">${G.done ? svg(f.id, f.v) : '？'}</div></div>
@@ -373,7 +380,7 @@
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win')).then(d => wait1(d, 1.1)).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
+      Promise.resolve(Voice.say('q.win')).then(d => new Promise(ok => later(ok, Math.max(.5, d || 0) * 1000 - 40))).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
@@ -449,13 +456,13 @@
   function row2() {
     if (!G || !G.ans2 || G.top) return;
     G.top = { ans: G.ans, av: G.av, rows: G.rows }; G.ans = G.ans2; G.av = G.av2; G.rows = []; G.kept = []; G.semi = []; G.slots = Array(G.ans.length).fill(null); G.v = zeros(G.ans.length); G.say = '';
-    busy = false; fresh3 = true; keep(); game();
+    busy = false; keep(); game();
   }
   // 段を全部当てたけど、まだ最後じゃない：返事は言わずに「しぃ～」。
   // 2段目：ヒント役がヴェリティなら、しばらく何も起きずに、ヴェリティが「まだ2段目があるぞ」と教える
   function rowDone(two) {
-    const g = G; busy = true; lock(); Voice.stop(); snd('swell'); On.snd('swell');
-    const after = new Promise(ok => later(ok, Sound.SWELL * 1000 + 300));
+    const g = G, sw = two || !G.top; busy = true; lock(); Voice.stop(); if (sw) { snd('swell'); On.snd('swell'); }   // 2段目が終わったときは「しぃ～」なし
+    const after = new Promise(ok => later(ok, sw ? Sound.SWELL * 1000 + 300 : 700));
     if (!two) return wrap(true, true, after);
     const ver = G.helper === 'verity' && !G.trio && !G.mirror && G.mode !== 3;
     after.then(() => new Promise(ok => later(ok, ver ? 2800 : 0))).then(() => G === g && talks([ver ? ['h', 'まだ2段目があるぞ', 'h.dan'] : ['q', '全部正解だけど、<br>2段目があるんだよ', 'q.dan']], g)).then(() => { if (G === g) later(row2, 400); });
@@ -465,7 +472,7 @@
     busy = true; lock();
     if (more && G.mode === 3) return On.wall();
     if (more) {
-      const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g));
+      const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([...(G.top ? [['q', 'すごい！', 'q.sugoi'], ['q', 'でも、まだ終わりじゃないんだよ', 'q.owari']] : [['q', 'でも、勝ちじゃないんだよ', 'q.but']]), ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g));   // 2段目を当てたら「すごい！」
       // 3D：出題者が壁をこわし、自分で歩いて隣の部屋へ
       if ($('.stage.fp')) return said.then(() => { if (G === g) View3D.wall(() => { if (!G || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); });
       said.then(() => later(() => { if (G !== g) return; stop(); boss(); caption('q', 'これはだれだ？'); }, 400));
@@ -508,7 +515,7 @@
   const P = i => `プレイヤー${i}`, MISS = 99;   // MISS：当てられなかったときの手数
   const setter = () => T.on ? On.setterName() : P(T.round === 1 ? 1 : 2), guesser = () => T.on ? '相手' : P(T.round === 1 ? 2 : 1);
   const setHead = () => T.on ? head('あなたが出題', `${T.round}回戦`) : head(`${setter()}が出題`, `${T.round}回戦 / 2`);
-  function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual }; setRound(); }
+  function start2(lv) { T = { lv, round: 1, moves: [0, 0], manual: S.manual, simple: S.simple }; setRound(); }
   function setRound() {
     stop(); T.set = T.row1 = null; G = newGame(T.on ? 3 : 2, T.lv, null); G.ans = null; G.slots = stars(G.slots.length);
     show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>${T.on ? '' : guesser() + 'に見えないように、'}答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp(movie() ? 'つぎへ' : '隠す', 'hide', 'おまかせ', 'auto'), 'game');
@@ -523,8 +530,8 @@
     show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>隣の部屋にかくす、最後の1体をえらんでね</p></div><div class="shelf"><p class="empty">並びを全部当てたら、この1体に挑戦<br>${guesser()}は6体の候補から${TRY}回以内に当てる</p></div>` + comp('隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function hide() {
-    if (movie() && !T.row1) { snd('go'); return setRow2(); }
-    if (movie() && !T.set && !T.nolast) { snd('go'); return setLast(); }
+    if (movie() && !T.row1 && !T.simple) { snd('go'); return setRow2(); }
+    if (movie() && !T.set && !T.nolast && !T.simple) { snd('go'); return setLast(); }
     const s = T.set, last = s && G.slots[0], a = s ? s.a : G.slots.slice(), v = s ? s.v : G.v.slice();
     const r1 = T.row1, a1 = r1 ? r1.a : a, v1 = r1 ? r1.v : v;
     if (T.on) return On.ready(a1, v1, last, r1 ? a : null, r1 ? v : null);
@@ -639,6 +646,7 @@
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
+    simple(d) { S.simple = d.k === '1'; save(); levels($('[data-a=onMake]') ? 'on' : true); },
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },
@@ -650,7 +658,7 @@
   const QUIET = ['help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
-  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { stop(); boss(); On.entered(); caption('q', 'これはだれだ？'); } };
+  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { stop(); boss(null, true); On.entered(); caption('q', 'これはだれだ？'); } };
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
     if (!b) {
