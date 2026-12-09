@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.5.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.6.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -161,7 +161,6 @@
   // 動画のように「ゲイティ、ゲイティ…」と言いながら、空いているマスに1つずつ置く
   function chant(id) {
     const g = G, name = BY[base(id)].name, said = [], left = () => g.slots.filter((x, k) => !x && !kept(k)).length;
-    if ((g.rows.length || g.top) && Math.random() < .3) snd('fween');   // 途中でまとめて置くとき、たまに笛
     const few = left() <= 2, first = !g.swelled; g.swelled = true;   // few：少しだけなら最後に「全部〇〇？」。first：「しぃ～」は最初の1回だけ
     g.chant = true; goBtn(); let up = !first || few;
     const step = async () => {
@@ -364,10 +363,15 @@
   const moves = () => G.rows.length + (G.top ? G.top.rows.length : 0) + (G.fin ? G.fin.out.length + (G.win ? 1 : 0) : 0);
   // 最後の1体が正解：すぐに「完全勝利だ！」
   function victory() { Voice.stop(); cheer(0); }
+  // 本家のように「キミの勝ち、完全勝利だ！」→「おめでとう！！」。しぃ～もいっしょに
   function cheer(wait, quick) {
-    later(() => { if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); } if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); subtitle(G.trio && !On.iWon() ? `${On.winName()}の<br>完全勝利だ！` : '完全勝利だ！', 1); const s = $('#say'); if (s) s.textContent = '完全勝利だ！'; Voice.say('q.win'); }, wait);
-    if (G.fin && $('.stage.fp')) { later(() => { caption('q', 'おめでとう！'); Voice.say('q.congrats'); }, wait + 1500); return later(result, wait + 3400); }
-    later(result, wait + 2300);
+    const g = G, me = !G.trio || On.iWon(), t = me ? 'キミの勝ち<br>完全勝利だ！' : `${On.winName()}の勝ち<br>完全勝利だ！`;
+    later(() => {
+      if (G !== g) return; if (!wait) snd('win'); snd('swell'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); On.snd('swell'); }
+      if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
+      subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
+      Promise.resolve(Voice.say('q.win')).then(d => wait1(d, 1.3)).then(() => { if (G !== g) return; subtitle('おめでとう！！', 1); return Voice.say('q.congrats'); }).then(d => wait1(d, .9)).then(() => { if (G === g) result(); });
+    }, wait);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
 
@@ -419,12 +423,11 @@
     subtitle(say, 0);
     const key = rep ? rep.key : row.say ? Object.keys(LINES).find(k => LINES[k] === row.say) : newSemi ? 'semi' : lineKey(row.r.hit, n);
     // 動画のように「いや」とためてから言うことがある。セリフどうしは重ならないように、前の声が終わってから言う
-    const pre = key === 'not' || key === 'zero' && Math.random() < .5, g = G, main = () => { if (G !== g) return 0; subtitle(say, 0); return Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
+    const pre = key === 'not' || key === 'zero' && Math.random() < .5, g = G, main = () => { if (G !== g) return 0; if (two) { subtitle('全部正解だけど、<br>2段目があるんだよ', 0); return Voice.say('q.dan'); } subtitle(say, 0); return Voice.say('q.' + key + (rep && rep.id ? '.' + rep.id : '')); };
     Voice.stop(); snd(win && !more && !two ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost' }[key] || key);
     let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
-    p = Promise.resolve(p).then(d => { if (!win && Math.random() < .35) { const k = { zero: 'chiin', not: 'chiin', eat: 'chiin', there: 'chiin', one: 'pinpon', some: 'pinpon', almost: 'pinpon', semi: 'pinpon' }[key]; if (k) { snd(k); On.snd(k); } } return d; })   // 途中でたまにピンポン／チーン
-      .then(d => wait1(d, 1)).then(() => react(key, win));
-    if (two) { busy = true; lock(); p.then(() => talks([['q', 'でも、勝ちじゃないんだよ', 'q.but'], ['q', 'もっとあるからな', 'q.more']], g)).then(() => { if (G === g) row2(); }); return; }
+    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => react(key, win));
+    if (two) { busy = true; lock(); p.then(() => { if (G === g) later(row2, 500); }); return; }
     if (win || over) wrap(win, more);
   }
   // 回答者のひとこと（返事のすぐあと）
@@ -443,7 +446,7 @@
   function row2() {
     if (!G || !G.ans2 || G.top) return;
     G.top = { ans: G.ans, av: G.av, rows: G.rows }; G.ans = G.ans2; G.av = G.av2; G.rows = []; G.kept = []; G.semi = []; G.slots = Array(G.ans.length).fill(null); G.v = zeros(G.ans.length); G.say = '2段目だよ';
-    busy = false; fresh3 = true; keep(); game(); Voice.say('q.dan2');
+    busy = false; fresh3 = true; keep(); game();
   }
   // 決着したあとの演出
   function wrap(win, more) {
@@ -470,14 +473,23 @@
   const shelves = () => G.top ? [[G.top.ans, G.top.av], [G.ans, G.av]] : G.ans2 ? [[G.ans, G.av], [G.ans2, G.av2]] : [[G.ans, G.av]];
   const ansHtml = (jump) => shelves().map(([a, av], k, all) => `${all.length > 1 ? `<p class="note">${k + 1}段目</p>` : ''}<div class="ans ${jump ? 'jump' : ''}" role="img" aria-label="答え：${a.map(x => BY[x].name).join('、')}">${a.map((x, i) => `<div style="--i:${i}">${svg(x, av[i])}</div>`).join('')}</div><p class="note">${a.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('');
   const lastHtml = () => { const x = G.fin ? G.fin.id : G.last; return x ? `<div><p>最後の1体</p><div class="last">${svg(x, G.fin ? G.fin.v : 0)}</div><p class="note">${BY[x].name}</p></div>` : ''; };
+  // 結果：3Dのときは、出題者の位置から棚と回答者を見せる
+  const seeHtml = t => on3() ? `<div><p>${t}</p><div class="rv" id="rv" role="img" aria-label="答え：${shelves().map(([a]) => a.map(x => BY[x].name).join('、')).join('／')}"></div>${shelves().map(([a], k, all) => `<p class="note">${all.length > 1 ? k + 1 + '段目：' : ''}${a.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('')}</div>` : `<div><p>${t}</p>${ansHtml(G.win)}</div>`;
+  function see() {
+    const el = $('#rv'); if (!el) return; const sh = shelves(), [lo, hi] = sh.length > 1 ? sh : [null, sh[0]], m = ([a, av]) => a.map((id, i) => ({ id, v: av[i] }));
+    View3D.calm(); View3D.mount(el);
+    View3D.sync({ row: m(hi), boss: null, hold: hi[0][0], helper: null, skins: G.mode === 3 ? On.skins() : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: lo && m(lo), role: 'a', live: false, canPut: false, first: true, fresh: true });
+    View3D.result(G.win);
+  }
   const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
   function result() {
     stop();
     if (G.mode === 3) return On.result();
     if (G.mode === 2) return round();
     const L = LEVELS[G.lv];
-    show('result', `<div class="mid"><p class="big">${G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p><div><p>答え</p>${ansHtml(G.win)}</div>${lastHtml()}${freshHtml()}</div>
+    show('result', `<div class="mid"><p class="big">${G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}" ${G.win ? 'data-again="1"' : ''}>もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
+    see();
   }
 
   /* ---------- 2人 ---------- */
@@ -517,12 +529,12 @@
   }
   const mv = i => T.moves[i] === MISS ? '当てられず' : T.moves[i] + '手';
   function round() {
-    if (T.round === 1) return show('round', `<div class="mid"><p class="big">${guesser()}<br>${G.win ? mv(0) + 'で正解！' : '当てられず'}</p><div><p>答え</p>${ansHtml(G.win)}</div>${lastHtml()}${freshHtml()}<p>次は${guesser()}が出題する番</p></div><button class="b main" data-a="swap">攻守交代</button>`);
+    if (T.round === 1) return show('round', `<div class="mid"><p class="big">${guesser()}<br>${G.win ? mv(0) + 'で正解！' : '当てられず'}</p>${seeHtml('答え')}${lastHtml()}${freshHtml()}<p>次は${guesser()}が出題する番</p></div><button class="b main" data-a="swap">攻守交代</button>`), see();
     // moves[0]=プレイヤー2の手数、moves[1]=プレイヤー1の手数
     const w = versus(T.moves[1], T.moves[0]);
-    show('final', `<div class="mid"><p class="big">${w ? P(w) + 'の勝ち！' : '引き分け！'}</p><div class="vs"><div class="panel ${w === 1 ? 'w' : ''}">${P(1)}<b>${mv(1)}</b></div><div class="panel ${w === 2 ? 'w' : ''}">${P(2)}<b>${mv(0)}</b></div></div><div><p>2回戦の答え</p>${ansHtml(G.win)}</div>${lastHtml()}${freshHtml()}</div>
+    show('final', `<div class="mid"><p class="big">${w ? P(w) + 'の勝ち！' : '引き分け！'}</p><div class="vs"><div class="panel ${w === 1 ? 'w' : ''}">${P(1)}<b>${mv(1)}</b></div><div class="panel ${w === 2 ? 'w' : ''}">${P(2)}<b>${mv(0)}</b></div></div>${seeHtml('2回戦の答え')}${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start2" data-lv="${T.lv}">もう一回</button><div class="two"><button class="b" data-a="duo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
-    if (w) confetti();
+    see(); if (w) confetti();
   }
 
   /* ---------- スキン ---------- */
