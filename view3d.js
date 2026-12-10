@@ -347,6 +347,14 @@
   window.addEventListener('resize', () => wake(400)); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(400); });
 
   // 何もない所をタップしたとき、近くのマスを返す
+  // タップした所にもう1人の回答者がいたら、殴る向きを返す（近いときだけ）
+  function tapRival(x, y) {
+    if (!stage || !riv || !riv.p || win || rv) return null; const r = canvas.getBoundingClientRect(), o = riv.o.position, d = Math.hypot(o.x - me.x, o.z - me.z); if (d > 2.6 || d < .01) return null;
+    const v = new T.Vector3(o.x, o.y + .9, o.z).project(cam); if (v.z > 1) return null;
+    const sx = (v.x + 1) / 2 * r.width + r.left, sy = (1 - v.y) / 2 * r.height + r.top, h = r.height * .55 / Math.max(d, .6);
+    if (Math.abs(x - sx) > h * .55 || Math.abs(y - sy) > h) return null;
+    punchT = clock; wake(300); return [(o.x - me.x) / d, (o.z - me.z) / d];
+  }
   function near(x, y) { if (!stage || !cfg) return -1; const r = canvas.getBoundingClientRect(); x -= r.left; y -= r.top; let b = -1, m = 1e9; list().forEach((it, i) => { if (it.sx == null) return; const dx = Math.max(0, Math.abs(x - it.sx) - it.sw / 2), dy = Math.max(0, Math.abs(y - it.sy) - it.sw / 2), d = Math.hypot(dx, dy * .6); if (d < m) { m = d; b = i; } }); return m < 80 ? b : -1; }
   const V = window.View3D = {
     ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
@@ -360,6 +368,7 @@
     set botAggro(x) { if (bot) { if (x && !bot.aggro) bot.cool = clock + 1.2; bot.aggro = !!x; wake(300); } },
     botKnock(d) { if (!bot) return; bot.kn = { x: d[0] * 7.5, z: d[1] * 7.5 }; if (!bot.y) { bot.vy = 4.2; bot.y = .001; } bot.hitT = clock; wake(900); },
     get botHit() { return bot ? clock - bot.hitT : 99; },
+    tapRival,
     get botP() { return bot && [bot.x, bot.z, bot.y]; },
     get botFlat() { return !!(riv && clock < riv.flatT); },
     rival(p, c) { if (!cfg || !world) return; if (!riv || riv.c !== c) { if (riv) drop(riv.o); riv = { o: person(c), c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(p[0], 0, p[2]); } riv.p = p; wake(300); },

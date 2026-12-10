@@ -243,11 +243,11 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 .b.keep{display:block;margin:0 auto 8px;padding:8px 16px;font-size:14px}
 .mine{position:relative;display:flex}.mine>button:first-child{flex:1}.mine .del{position:absolute;top:2px;right:2px;width:26px;height:26px;padding:0;border:2px solid var(--ink);background:#fff;font-size:13px;line-height:1}
 /* 回答者2人：殴る・ハンマー */
-.pun1{bottom:10px;right:84px;background:#b04a1ad0;font-size:14px}.ham1{bottom:84px;right:84px;background:#5a3a1ad0;font-size:11px;line-height:1.1}.ham1 b{display:block;font-size:15px}.ham1:disabled{opacity:.35}
-@media (max-height:700px){.pun1{bottom:6px;right:66px}.ham1{bottom:66px;right:66px}}
+.ham1{bottom:84px;right:10px;background:#5a3a1ad0;font-size:11px;line-height:1.1}.ham1 b{display:block;font-size:15px}.ham1:disabled{opacity:.35}
+@media (max-height:700px){.ham1{bottom:66px;right:6px}}
 /* あおる（回答者2人・CPUのライバル） */
-.tau1{bottom:10px;right:158px;background:#7a1fa0d0;font-size:12px}
-.taunts{position:absolute;right:150px;bottom:84px;z-index:72;display:flex;flex-direction:column;gap:5px}.taunts[hidden]{display:none}
+.tau1{bottom:10px;right:84px;background:#7a1fa0d0;font-size:12px}
+.taunts{position:absolute;right:84px;bottom:84px;z-index:72;display:flex;flex-direction:column;gap:5px}.taunts[hidden]{display:none}
 .taunts button{background:#fff;border:3px solid var(--ink);border-radius:10px;font-size:14px;font-weight:700;padding:5px 12px}
 .cap .c{color:#ffa94d}
-@media (max-height:700px){.tau1{bottom:6px;right:126px}.taunts{right:120px;bottom:66px}}
+@media (max-height:700px){.tau1{bottom:6px;right:66px}.taunts{right:66px;bottom:66px}}

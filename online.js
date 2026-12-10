@@ -296,7 +296,7 @@ window.Online = function (X) {
   const slotQ = i => `<button class="slot" data-a="onHit" data-i="${i}" aria-label="${i + 1}マス目"></button>`;
   function qScreen(fresh) {
     const n = Q.fin ? 1 : Q.n;
-    show('qgame', head('出題者', `<button class="log" data-a="onAns">答え</button><span id="qn"></span>`) + `<div class="stage fp q ${Q.fin ? 'boss' : ''}" id="stage" style="--n:${n}"><span class="tag">相手</span>${Array.from({ length: n }, (_, i) => slotQ(i)).join('')}<button class="goto" data-a="onWall" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round put1" data-a="onHit">殴る</button><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>
+    show('qgame', head('出題者', `<button class="log" data-a="onAns">答え</button><span id="qn"></span>`) + `<div class="stage fp q ${Q.fin ? 'boss' : ''}" id="stage" style="--n:${n}"><span class="tag">相手</span>${Array.from({ length: n }, (_, i) => slotQ(i)).join('')}<button class="goto" data-a="onWall" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>
       <div class="comp qp"><p class="now1" id="qs" role="status"></p><div class="act"><button class="b" data-a="onAuto">おまかせ</button><button class="b main" data-a="onHit" id="qb"></button></div><div class="seg">${TAB.map(([k, t]) => `<button data-a="onTab" data-k="${k}" aria-pressed="${k === tabL}">${t}</button>`).join('')}</div><div class="say1" id="sy"></div></div>`, 'game mv');
     View3D.calm(); View3D.mount($('#stage')); q3(true, fresh); panel(true);
   }
@@ -369,7 +369,7 @@ window.Online = function (X) {
     get rival() { return rival() >= 0; },
     taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
-    punch() { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat) return; const d = View3D.punch(); snd('tap'); if (d) tx({ t: 'pun', r: M.round, d }, rival()); },
+    punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); },
     // ハンマー：今の番の回答者だけ、1回の番に2回まで。もう1人をぺちゃんこにする
     hamLeft() { const g = G(); if (rival() < 0 || !g || !g.trio || g.trio.ids[g.trio.turn] !== M.me) return 0; const k = hamKey(g); return hamUse.k === k ? 2 - hamUse.n : 2; },
     hammer() { const g = G(); if (!this.hamLeft() || g.done || View3D.flat) return false; const k = hamKey(g); if (hamUse.k !== k) hamUse = { k, n: 0 }; if (!View3D.hammer(HAM)) return false; hamUse.n++; snd('brk'); tx({ t: 'ham', r: M.round }, rival()); X.caption('a', '黙れ！'); return true; },
