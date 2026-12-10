@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.18.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.18.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -209,7 +209,7 @@
   // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
   function opening() {
     const g = G, wait = 0;
-    later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'c.duel' : 'q.start'); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000);   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
+    later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'q.duelgo' : 'q.start'); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000);   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
   }
   /* ---------- 動画モードの舞台 ---------- */
   let pos = 0;   // 回答者が立っているマス
@@ -289,13 +289,13 @@
     const lv = T.lv, mine = G.slots.slice(), mv = G.v.slice();
     if (T.duel === 'on') { T.mine = { a: mine, v: mv }; On.duelSend({ t: 'dset', a: mine, v: mv }); if (T.their) return duelStart(); show('onwait', head('あなたの答え', '対面') + `<div class="mid"><div class="pic">${svg('gaiety')}</div><p class="big">相手が答えを<br>並べています</p></div>`); return; }
     T = null; G = newGame(1, lv, makeAnswer(poolOf(lv), LEVELS[lv].n)); G.free = true;
-    G.duel = { mine, mv, turn: 0, view: 0, bad: [], op: { kept: [], rows: [] } }; G.say = 'CPU「勝負だ！」'; keep(); opening(); game();
+    G.duel = { mine, mv, turn: 0, view: 0, bad: [], op: { kept: [], rows: [] } }; G.say = 'さあ、勝負！'; keep(); opening(); game();
   }
   // オンラインの対面：相手の答えが届いた
   function duelSetBy(a, v) { if (!T || T.duel !== 'on') return; T.their = { a, v }; if (T.mine) duelStart(); }
   function duelStart() {
     const t = T; T = null; G = newGame(1, t.lv, t.their.a, t.their.v); G.free = true;
-    G.duel = { on: true, mine: t.mine.a, mv: t.mine.v, turn: On.duelFirst() ? 0 : 1, view: 0, bad: [], op: { kept: [], rows: [] } }; G.say = '相手「勝負だ！」'; opening(); game();
+    G.duel = { on: true, mine: t.mine.a, mv: t.mine.v, turn: On.duelFirst() ? 0 : 1, view: 0, bad: [], op: { kept: [], rows: [] } }; G.say = 'さあ、勝負！'; opening(); game();
   }
   // 相手が聞いてきた（こちらで壊して返す）
   function duelAskBy(g, v) {
@@ -371,7 +371,7 @@
     o.rows.push({ g, r }); o.kept = r.marks.map((m, i) => m === 'hit'); D.view = 0; D.turn = subMiss ? 1 : 0; if (D.on) On.duelSend({ t: 'dr' });
     const t = talk(rep, rep.id ? BY[rep.id].name : rep.n);
     if (r.win) { D.lost = true; if (D.swap) Object.assign(G, D.save); finish(false); stage(); return duelEnd(false); }
-    if (D.swap) Object.assign(G, D.save); D.save = null; stage(); if (subMiss) { caption('h', 'サブスクライビティ「登録、忘れてるよ！」'); Voice.say('h.forgot'); } else { cap1('a', `あなた「${t}」`); const rg = G; Promise.resolve(Voice.say('a.rep.' + rep.key + (rep.id ? '.' + rep.id : rep.n ? '.' + rep.n : ''))).then(d => sleep(Math.max(500, (d || .6) * 1000) + 350)).then(() => { if (G !== rg || D.on) return; const rk = pick(r.hit > o.rows.length - 1 && rep.key !== 'zero' ? ['yoshi', 'kita'] : ['maji', 'e', 'nande']); cap1('c', `CPU「${CR[rk]}」`); Voice.say('c.r.' + rk); }); }   // 返事は壊した自分が言う。CPUがひとこと
+    if (D.swap) Object.assign(G, D.save); D.save = null; stage(); if (subMiss) { caption('h', 'サブスクライビティ「登録、忘れてるよ！」'); const fg = G; Promise.resolve(Voice.say('h.forgot')).then(d => sleep(Math.max(700, (d || 1) * 1000) + 300)).then(() => { if (G !== fg || D.on) return; g.forEach((x, i) => { if (x && r.marks[i] === 'semi' && base(x) === 'subscribity') o.kept[i] = true; }); View3D.oppHit(); const b = Math.random() < .5; cap1('c', `CPU「${b ? 'バーン！！' : 'ドッカーン！！'}」`); Voice.say(b ? 'c.ban' : 'c.dokkan'); snd('brk'); D.turn = 0; stage(); }); } else { cap1('a', `あなた「${t}」`); const rg = G; Promise.resolve(Voice.say('a.rep.' + rep.key + (rep.id ? '.' + rep.id : rep.n ? '.' + rep.n : ''))).then(d => sleep(Math.max(500, (d || .6) * 1000) + 350)).then(() => { if (G !== rg || D.on) return; const rk = pick(r.hit > o.rows.length - 1 && rep.key !== 'zero' ? ['yoshi', 'kita'] : ['maji', 'e', 'nande']); cap1('c', `CPU「${CR[rk]}」`); Voice.say('c.r.' + rk); }); }   // 返事は壊した自分が言う。CPUがひとこと
   }
   setInterval(() => {
     if (G && G.duel && !G.duel.on && scr === 'game' && G.duel.turn === 1 && !G.duel.view && !busy && !botBusy && !G.done) { botBusy = true; const g = G; later(() => { botBusy = false; if (G === g && G.duel.turn === 1 && !G.duel.view && !busy && !G.done) { if (G.duel.op.rows.length > 1 && Math.random() < .15 && !G.duel.asked) { G.duel.asked = 1; cap1('c', 'CPU「ヒントちょうだい」'); Voice.say('c.t.hint'); return later(duelHintBy, 900); } G.duel.asked = 0; duelAsk(); } }, 1400); }
