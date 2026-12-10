@@ -16,3 +16,9 @@
 ## 3D
 
 [three.js](https://threejs.org/) r187（MIT License、`lib/three-LICENSE.txt`）
+
+## BGM
+
+- 試合中以外：「I Don't Know」作曲 スエノブ（[OpenTracks](https://opentracks.com/bgm/detail/1166)）。OpenTracksの音源利用ライセンスに従い、ゲームのBGMとして使っています。音源はそのまま取り出せないよう変換して `bgm.bin` に入れています。
+- **このゲームの利用者・リポジトリの閲覧者が、bgm.bin などから音源をぬき出してゲームの外で使うこと、素材として再配布することは禁止します。**
+- 試合中の曲・効果音：自作（その場で合成）

@@ -110,17 +110,37 @@
     TUNE.forEach(([t, n, d]) => { pl(n, t, d * .8 + .12, .26, 'sine', [4, .22]); if (t >= 32) pl(n - 12, t, d * .6 + .1, .1, 'triangle'); });
     return new Promise((ok, ng) => { o.oncomplete = e => ok(e.renderedBuffer); const p = o.startRendering(); if (p && p.then) p.then(ok, ng); });
   }
+  // 試合中以外のBGM：「I Don't Know」作曲 スエノブ（OpenTracks）。音源はそのまま取り出せないよう変換して bgm.bin に入れてある
+  let menu = null, track = 'menu';
+  function loadMenu() {
+    return menu = menu || fetch('bgm.bin?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+      const d = new Uint8Array(b, 4), k = [...'GeityGeity-BGM-77'].map(c => c.charCodeAt(0)), o = new Uint8Array(d.length);
+      for (let i = 0; i < d.length; i++) o[i] = d[i] ^ k[i % k.length] ^ ((i * 31) & 255);
+      return new Promise((ok, ng) => { const p = ctx.decodeAudioData(o.buffer, ok, ng); if (p && p.then) p.then(ok, ng); });
+    }).catch(e => { menu = null; throw e; });
+  }
+  const VOL = { game: .3, menu: .42 };
   window.Music = {
     set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
-    async play() {
-      want = true; if (!mOn || src) return;
-      try { if (!ac()) return; song = song || compose(); const b = await song; if (!want || !mOn || src) return; mGain = ctx.createGain(); mGain.gain.value = .3; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination); src.start(Math.max(ctx.currentTime, from)); } catch (_) { song = null; }
+    // which：'game'＝試合中の自作曲、'menu'＝それ以外（スエノブ「I Don't Know」）。省略すると今の曲
+    async play(which) {
+      want = true; if (which && which !== track) { track = which; this.halt(); } if (!mOn || src) return;
+      const my = track;
+      try {
+        if (!ac()) return; let b;
+        if (my === 'menu') b = await loadMenu(); else { song = song || compose(); b = await song; }
+        if (!want || !mOn || src || track !== my) return;
+        mGain = ctx.createGain(); mGain.gain.value = 0; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination);
+        const t = Math.max(ctx.currentTime, from); src.start(t); mGain.gain.setValueAtTime(0, t); mGain.gain.linearRampToValueAtTime(VOL[my], t + .6);
+      } catch (_) { }
     },
     hold(sec) { from = ac() ? ctx.currentTime + sec : 0; },   // この秒数がたつまで始めない
-    halt() { if (src) { try { src.stop(); } catch (_) { } src = null; } }, stop() { want = false; this.halt(); },
-    duck(sec) { if (!mGain || !src) return; const t = ctx.currentTime; low = Math.max(low, t + sec); mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(.13, t, .04); mGain.gain.setTargetAtTime(.3, low, .25); },
-    get on() { return !!src; }
+    halt() { if (src) { const s = src, g = mGain; src = null; try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .35); s.stop(t + .4); } catch (_) { try { s.stop(); } catch (_) { } } } }, stop() { want = false; this.halt(); },
+    duck(sec) { if (!mGain || !src) return; const t = ctx.currentTime, v = VOL[track]; low = Math.max(low, t + sec); mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(v * .43, t, .04); mGain.gain.setTargetAtTime(v, low, .25); },
+    get on() { return !!src; }, get track() { return track; }
   };
+  // 音は最初にさわってからしか鳴らせないので、さわったら流しはじめる
+  addEventListener('pointerdown', () => { if (!want) return; if (src) ac(); else Music.play(); }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (ctx && document.hidden) ctx.suspend().catch(() => { }); else if (ctx) ctx.resume().catch(() => { }); });
   window.Sound = { SWELL, swell, set(v) { on = v; }, play(k) { if (!on || !S[k]) return; try { if (ac()) S[k](); } catch (_) { } } };
 })();

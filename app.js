@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.19.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.20.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -41,11 +41,12 @@
   const genre = () => gen1 || S.genre;
   const poolOf = lv => genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
   const statKey = (lv, j, g) => lv + '.' + j + (g ? '.g' : '');
+  const MATCH = ['game', 'qgame'];   // 試合中の画面
   const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
   function show(name, html, cls) {
     scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
     app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;
-    if (PLAY.includes(name)) Music.play(); else if (['title', 'lv1', 'lv2', 'lv3', 'conf', 'on0'].includes(name)) Music.stop();
+    Music.play(MATCH.includes(name) ? 'game' : 'menu');   // 試合中は自作曲、それ以外はずっと「I Don't Know」
     if (pending && !HOLD.includes(name)) location.reload();
   }
   const head = (t, r) => `<div class="hd"><button class="back" data-a="back" aria-label="もどる">◀</button><h2>${t}</h2>${r ? `<span class="r">${r}</span>` : ''}</div>`;
@@ -81,7 +82,7 @@
   function conf() {
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
-      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
+      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">試合中以外の曲：「I Don't Know」作曲 スエノブ（OpenTracks）。試合中の曲は自作。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
       <div class="opt panel"><h3>データ</h3><button class="b warn" data-a="wipe">データを消す</button><p class="note">戦績・図鑑・つづき・設定を全部消します。</p></div></div>`);
   }
