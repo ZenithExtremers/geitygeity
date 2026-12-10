@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.10.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.11.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -69,6 +69,7 @@
     show(net ? 'lv3' : duo ? 'lv2' : 'lv1', head(net ? '部屋を作る' : duo ? '2人で遊ぶ' : '1人で遊ぶ') + `<div class="scroll">${net ? `<div class="opt"><h3>対戦の形</h3>${seg('onmode', S.onmode, [['duel', '1対1'], ['trio', '回答者2人']])}<p class="note">${S.onmode === 'trio' ? '回答者2人が同じ棚に交代で置く。手数は無制限で、最後のマスを当てた人の勝ち。隣の部屋はなし。' : '出題者と回答者が交代で戦う。'}</p></div>
       ${S.onmode === 'trio' ? `<div class="opt"><h3>出題者</h3>${seg('oncpu', S.oncpu ? '1' : '0', [['0', '人（3人で遊ぶ）'], ['1', 'CPU（2人で遊ぶ）']])}</div>` : ''}
       ${S.onmode === 'trio' && S.oncpu ? '' : `<div class="opt"><h3>出題者の返事の時間</h3>${seg('limit', String(S.limit), On.LIM.map(([k, n]) => [String(k), n]))}<p class="note">${S.limit ? '時間が過ぎたら、アプリが代わりに壊して返事する。' : 'いつまでも待つ。'}</p></div>`}` : `<div class="opt"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>`}
+      ${!duo && S.judge === 'movie' ? `<div class="opt"><h3>ライバル</h3>${seg('rival', S.rival ? '1' : '0', [['0', 'なし'], ['1', 'CPU（交代で答える）']])}<p class="note">${S.rival ? 'CPUと交代で同じ棚に置く。最後に当てたほうの勝ち。殴る・ハンマー・あおるが使える。' : '1人で当てる。'}</p></div>` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
       <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).map(([k, l]) => {
@@ -105,7 +106,7 @@
   const kept = i => !!(G.kept && G.kept[i]), semi = i => !!(G.semi && G.semi[i]), movie = () => G.mode === 2 && T.manual || G.judge === 'movie';
   const label = i => `${i + 1}マス目：${G.slots[i] ? BY[G.slots[i]].name : '空き'}${kept(i) ? '（正解）' : semi(i) ? '（惜しい。タップで切りかえ）' : ''}`;
   const slotHtml = (id, v, i, old) => `<button class="slot ${kept(i) ? 'kept' : semi(i) ? 'semi' : id ? '' : 'empty'}" data-a="slot" data-i="${i}" style="--i:${i}" aria-label="${label(i)}">${id ? svg(id, v) : old && old.g[i] ? `<span class="gone">${svg(old.g[i], old.v[i])}</span>` : ''}${kept(i) ? '<i>✓</i>' : ''}</button>`;
-  function goBtn() { v3(); hamBtn(); const b = $('[data-a=go]'); if (!b) return; if (G.chant) { b.disabled = true; return; } if (G.mode === 3 && G.ans && On.btn(b)) return; if (G.fin || movie()) return askBtn(b); const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
+  function goBtn() { v3(); hamBtn(); const b = $('[data-a=go]'); if (!b) return; if (G.chant) { b.disabled = true; return; } if (G.mode === 3 && G.ans && On.btn(b)) return; if (G.bot && G.bot.turn && !G.done) { b.disabled = true; b.textContent = 'CPUの番'; return; } if (G.fin || movie()) return askBtn(b); const n = G.slots.filter(x => !x).length; b.disabled = n > 0 || busy; b.textContent = n ? `あと${n}マス` : 'これで！'; }
   // ひらがなでも、ヴとバ行のちがいがあっても見つかるように
   const norm = s => s.normalize('NFKC').replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/ヴァ/g, 'バ').replace(/ヴィ/g, 'ビ').replace(/ヴェ/g, 'ベ').replace(/ヴォ/g, 'ボ').replace(/ヴ/g, 'ブ').replace(/\s/g, '').toLowerCase();
   const pair = isPair;
@@ -138,7 +139,7 @@
     tried(); const h = $('#hand'); if (h) h.innerHTML = svg(id, 0); v3(); if (G.mode === 3) On.push();
   }
   function put(i, id, v) {
-    if (busy || !G || !(i in G.slots) || toNext() || !On.myTurn()) return;
+    if (busy || !G || !(i in G.slots) || toNext() || !myT()) return;
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];
@@ -210,13 +211,69 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror ? null : face(), skins: G.mode === 3 ? On.skins() : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', live: G.mode === 3 && On.live, canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot ? null : face(), skins: G.mode === 3 ? On.skins() : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', live: G.mode === 3 && On.live, canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); }); tried(); goBtn(); }
   // 回答者2人：殴る・ハンマー
-  const fight = () => G && G.trio && On.rival ? `<button class="round pun1" data-a="pun1">殴る</button><button class="round ham1" data-a="ham1">ハンマー<b>${On.hamLeft()}</b></button>` : '';
-  const hamBtn = () => { const b = $('.ham1'); if (b) { const n = On.hamLeft(); b.disabled = !n; b.querySelector('b').textContent = n; } };
+  const fight = () => G && (G.trio && On.rival || G.bot) ? `<button class="round pun1" data-a="pun1">殴る</button><button class="round ham1" data-a="ham1">ハンマー<b>${hamLeft()}</b></button><button class="round tau1" data-a="tau1">あおる</button><div class="taunts" hidden>${Object.entries(TAUNT).map(([k, t]) => `<button data-a="tau" data-k="${k}">${t}</button>`).join('')}</div>` : '';
+  const hamBtn = () => { const b = $('.ham1'); if (b) { const n = hamLeft(); b.disabled = !n; b.querySelector('b').textContent = n; } };
+  /* ---------- CPUのライバル（1人用：交代で答える。殴る・ハンマー・あおる） ---------- */
+  const TAUNT = { dama: '黙れ！', baka: 'バカ！', doke: 'どけ！', osoi: 'おっそ！', heta: 'へたくそ！', zama: 'ざまあ！' };
+  let botNow = false, botBusy = false, botSkin = null;
+  const cap1 = (who, t) => { const c = $('#cap'); if (c) c.innerHTML = `<span class="${who}">${t}</span>`; };   // 自分の画面だけに字幕   // CPUが置いている間だけ true（番のチェックを通す）
+  const myT = () => botNow || On.myTurn() && !(G && G.bot && G.bot.turn);
+  const botKey = () => `${G.rows.length}:${G.top ? G.top.rows.length : 0}:${G.fin ? G.fin.out.length : 0}:${G.bot.turn}`;
+  const hamLeft = () => !G ? 0 : G.bot ? (G.bot.turn || G.done ? 0 : G.bot.hk === botKey() ? 2 - G.bot.hn : 2) : On.hamLeft();
+  const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+  function botSays(k) { if (!TAUNT[k]) return; cap1('c', 'CPU「' + TAUNT[k] + '」'); Voice.say('c.t.' + k); }
+  function punch() {
+    if (!G || !G.bot) return On.punch();
+    if (G.done || View3D.flat) return; const d = View3D.punch(); snd('tap'); if (!d) return;
+    View3D.botKnock(d); snd('brk'); if (Math.random() < .3) later(() => botSays(pick(['baka', 'doke'])), 700);
+  }
+  function hammer() {
+    if (!G || !G.bot) return On.hammer();
+    if (!hamLeft() || View3D.flat) return; const k = botKey(); if (G.bot.hk !== k) { G.bot.hk = k; G.bot.hn = 0; }
+    if (!View3D.hammer(2500)) return; G.bot.hn++; snd('brk'); cap1('a', '黙れ！'); Voice.say('a.t.dama');
+  }
+  // 前の答えから、マスごとに置くキャラを考える（はずれた場所には置かない。「あるけどそこじゃない」は別のマスへ）
+  function botGuess() {
+    const n = G.slots.length, no = Array.from({ length: n }, () => new Set()), have = new Set(), out = new Set();
+    G.rows.forEach(r => r.g.forEach((x, i) => { if (!x) return; const m = r.r.marks[i], b = base(x); if (m === 'hit' || m === 'semi') return; no[i].add(b); if (m === 'near') have.add(b); }));
+    G.rows.forEach(r => r.g.forEach((x, i) => { if (x && r.r.marks[i] === 'miss' && !have.has(base(x))) out.add(base(x)); }));
+    const pool = [...new Set(G.pool.map(base))].filter(x => x !== 'hamster');
+    return G.slots.map((_, i) => {
+      const h = [...have].filter(x => !no[i].has(x)), ok = pool.filter(x => !no[i].has(x) && !out.has(x));
+      return h.length && Math.random() < .8 ? pick(h) : pick(Math.random() < .25 ? pool.filter(x => !no[i].has(x)) : ok.length ? ok : pool);
+    });
+  }
+  async function botPlay(b) {
+    const g = G, alive = () => G === g && !G.done && scr === 'game' && b.turn === 1 && !busy;
+    const free = async () => { while (G === g && View3D.botFlat) await sleep(300); };
+    await sleep(900 + rand(800)); await free(); if (!alive()) return;
+    if (View3D.botHit < 4 && !View3D.flat && b.hk2 !== botKey()) { b.hk2 = botKey(); View3D.squash(2500); snd('brk'); botSays('dama'); await sleep(900); }   // じゃまされていたら、ハンマーでつぶし返す
+    if (G.fin) {
+      const f = G.fin; View3D.botGo('boss'); await sleep(1200); await free(); if (!alive()) return;
+      if (f.semi || !f.cur) { const c = f.cand.filter(x => !f.out.includes(base(x)) && x !== 'hamster'); botNow = true; put(0, f.semi ? f.cur : pick(c.length ? c : f.cand)); botNow = false; if (G !== g || G.done) return; }
+      await sleep(800); if (!alive()) return; botNow = true; submit(true); botNow = false; View3D.botGo(null); return;
+    }
+    const want = botGuess();
+    for (let i = 0; i < G.slots.length; i++) {
+      if (kept(i)) continue; await free(); if (!alive()) return;
+      View3D.botGo(i); await sleep(700); if (!alive()) return;
+      botNow = true; put(i, semi(i) ? G.slots[i] : want[i]); botNow = false; await sleep(200);
+    }
+    View3D.botGo(null); await sleep(600); if (!alive()) return; botNow = true; submit(true); botNow = false;
+  }
+  setInterval(() => {
+    if (!G || !G.bot || scr !== 'game') return; const b = G.bot;
+    if (on3()) { if (!botSkin) botSkin = Skin.get({ kind: 'set', n: S.skin.a && S.skin.a.kind === 'set' && S.skin.a.n === 3 ? 4 : 3 }, 'a'); View3D.bot(botSkin); View3D.botAggro = !b.turn && !busy && !G.done && !toNext(); }
+    hamBtn(); if (b.turn !== 1 || busy || G.done || botBusy || G.chant) return;
+    if (toNext()) { if (!b.go) { b.go = 1; later(() => { if (G && G.bot === b && toNext()) View3D.enter(); }, 1500); } return; }   // CPUの番：隣の部屋へ入る
+    botBusy = true; botPlay(b).finally(() => { botBusy = false; botNow = false; });
+  }, 350);
+  View3D.onBotPunch = () => { if (Math.random() < .35) botSays(pick(['doke', 'osoi', 'heta', 'baka'])); };
   const toNext = () => !!(G.fin && scr === 'game' && !$('.stage.boss'));   // 全部当てて、隣の部屋へ向かうところ
   const FP = (n, cls, slots, name) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round put1" data-a="put1">置く</button><button class="round jump1" aria-label="ジャンプ">ジャンプ</button>${fight()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
   function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
@@ -231,7 +288,7 @@
   };
   const who1 = () => HELP[G.helper] ? G.helper : 'subscribity', face = () => who1() === 'subscribity' && G.hint ? 'subscribed' : who1();
   const helpTag = () => G.hint ? (who1() === 'subscribity' ? '登録ずみ' : 'ヒントずみ') : G.ask1 ? '登録する' : 'ヒント';
-  const helper = () => G.trio || G.mirror ? '' : `<button class="helper ${G.ask1 && !G.hint ? 'wait' : ''} ${!G.fin && pos > (G.slots.length - 1) / 2 ? 'left' : ''}" data-a="help1" ${G.hint || G.done ? 'disabled' : ''} aria-label="${BY[who1()].name}にヒントをもらう"><b>${helpTag()}</b>${svg(face())}</button>`;
+  const helper = () => G.trio || G.mirror || G.bot ? '' : `<button class="helper ${G.ask1 && !G.hint ? 'wait' : ''} ${!G.fin && pos > (G.slots.length - 1) / 2 ? 'left' : ''}" data-a="help1" ${G.hint || G.done ? 'disabled' : ''} aria-label="${BY[who1()].name}にヒントをもらう"><b>${helpTag()}</b>${svg(face())}</button>`;
   const speak = (who, t) => { if ($('#cap')) caption(who, t); else $('#say').innerHTML = `<span>${t}</span>`; };
   // ヒントを1つ決めて G.hint に入れ、声の名前を返す
   function takeHint() {
@@ -260,7 +317,7 @@
     G.hint = { id: h.id, text: h.at == null ? nm + 'がいるよ' : `${h.at + 1}マス目は${nm}だよ` }; return h.at == null ? 'h.in.' + h.id : 'h.at';
   }
   function help1() {
-    if (busy || G.hint || G.done || toNext() || G.trio || G.mirror) return;
+    if (busy || G.hint || G.done || toNext() || G.trio || G.mirror || G.bot) return;
     const w = who1(), h = HELP[w], sub = w === 'subscribity'; Voice.stop();
     if (sub && !G.ask1) {   // 1回目：頼むだけ。2回目のタップで登録
       G.ask1 = true; keep(); busy = true; goBtn(); speak('a', h.call);
@@ -307,7 +364,7 @@
     const L = LEVELS[G.lv], n = G.slots.length, last = G.rows[G.rows.length - 1], old = isNew && last, was = G.rows.length > 1 ? G.rows[G.rows.length - 2].r.marks : [];
     if (pos >= n) pos = 0;
     const fp = on3(), slots = G.slots.map((x, i) => slotHtml(x, G.v[i], i, old)).join('');
-    show('game', head(G.trio ? `${On.turnName()}の番` : G.mode === 3 ? '回答者' : G.mode === 2 ? `${guesser()}の番` : L.name, `<button class="log" data-a="log">りれき</button>${G.free ? `${G.rows.length + 1}手目` : `のこり${L.turns - G.rows.length}手`}`) +
+    show('game', head(G.trio ? `${On.turnName()}の番` : G.bot ? `${G.bot.turn ? 'CPU' : 'あなた'}の番` : G.mode === 3 ? '回答者' : G.mode === 2 ? `${guesser()}の番` : L.name, `<button class="log" data-a="log">りれき</button>${G.free ? `${G.rows.length + 1}手目` : `のこり${L.turns - G.rows.length}手`}`) +
       (fp ? FP(n, '', slots, G.mode > 1 ? setter() : '出題者') : `<div class="stage ${old && last.r.marks.some((m, i) => last.g[i] && m !== 'hit' && m !== 'semi') ? 'swing' : ''}" id="stage" style="--n:${n}">${SCENE}
       <div class="man" id="man" style="--p:${pos}"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
       ${helper()}<div class="up">${slots}</div>
@@ -359,6 +416,7 @@
     const f = G.fin, id = f.cur; if (busy || !id) return;
     Voice.stop();
     if (G.trio) G.lastBy = G.trio.ids[G.trio.turn];   // 回答者2人：聞いた人
+    if (G.bot) G.bot.last = G.bot.turn;
     if (id === f.id) { finish(true); boss(); busy = true; lock(); return victory(); }
     if (G.mode === 3 && !G.cpu && base(id) !== base(f.id)) return On.ask(null);
     if (base(id) === base(f.id)) { f.semi = true; keep(); boss(); caption('q', LINES.semi); snd('almost'); return Voice.say('q.semi'); }   // 回数は減らない
@@ -366,7 +424,7 @@
   }
   // はずれ。said：オンラインで出題者が言ったセリフ（もう言って、こわし終わっている）
   function bossMiss(id, said, fly = !said) {
-    const f = G.fin; f.out.push(base(id)); f.cur = null; if (G.trio) G.trio.turn ^= 1;   // はずれたら番を交代
+    const f = G.fin; f.out.push(base(id)); f.cur = null; if (G.trio) G.trio.turn ^= 1; if (G.bot) G.bot.turn ^= 1;   // はずれたら番を交代
     const over = f.out.length >= TRY; if (over) finish(false); else keep();
     const eat = id === 'hamster'; if (eat) { S.dex.hamster = 1; save(); }
     if (said) { boss(); caption('q', said); if (over) lose(); return; }
@@ -379,11 +437,11 @@
   function victory() { Voice.stop(); cheer(0); }
   // 本家のように「キミの勝ち、完全勝利だ！」→「おめでとう！！」。しぃ～もいっしょに
   function cheer(wait, quick) {
-    const g = G, me = !G.trio || On.iWon(), t = me ? 'キミの勝ち<br>完全勝利だ！' : `${On.winName()}の勝ち<br>完全勝利だ！`;
+    const g = G, me = G.bot ? !G.bot.last : !G.trio || On.iWon(), t = me ? 'キミの勝ち<br>完全勝利だ！' : `${G.bot ? 'CPU' : On.winName()}の勝ち<br>完全勝利だ！`;
     later(() => { if (G !== g) return; snd('swell'); if (!wait || quick) On.snd('swell'); }, wait);   // 「しぃ～」が鳴り終わってから「完全勝利だ！」
     later(() => {
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
-      if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (On.iWon()) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
+      if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (me) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
       Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => { if (G === g) result(); });   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
@@ -414,7 +472,7 @@
   // force：回答者2人のとき、もう1人が「聞く」を押した（持ち主の端末で代わりに聞く）
   function submit(force) {
     if (G.mirror) return On.bTry();
-    if (!force && !On.myTurn()) return;
+    if (!force && !myT()) return;
     if (toNext()) return View3D.enter();
     if (G.fin) return bossAsk();
     if (busy || (movie() ? !G.slots.some((x, i) => x && !kept(i) && !semi(i)) : G.slots.includes(null))) return;
@@ -431,7 +489,8 @@
     const say = row.say || row.txt || (newSemi ? LINES.semi : line(row.r.hit, n)), more = win && mv && hasLast() && !two;   // more：最後の1体へ続く
     G.say = two || more ? '' : say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');   // 段が終わってもまだ最後でないときは、返事を言わない
     if (mv) { G.kept = row.r.marks.map(m => m === 'hit'); G.semi = row.r.marks.map(m => m === 'semi'); G.slots = G.slots.map((x, i) => G.kept[i] || G.semi[i] ? x : null); }
-    if (G.trio) { G.lastBy = G.trio.ids[G.trio.turn]; if (!win || two) G.trio.turn ^= 1; }   // 回答者2人：聞いた人を覚えて、番を交代
+    if (G.trio) { G.lastBy = G.trio.ids[G.trio.turn]; if (!win || two) G.trio.turn ^= 1; }
+    if (G.bot) { G.bot.last = G.bot.turn; if (!win || two) G.bot.turn ^= 1; }   // CPUのライバル   // 回答者2人：聞いた人を覚えて、番を交代
     if (two) keep(); else if (more) { makeBoss(); keep(); } else if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
     if (mv) stage(true); else game(true);
     if (row.done) { if (two) { busy = true; lock(); snd('swell'); return later(row2, 2400); } if (!more) react(row.say, win, 700); if (win || over) wrap(win, more); return; }   // オンライン：出題者がもう話して、こわし終わっている
@@ -491,6 +550,7 @@
     seen.forEach(x => { S.dex[x] = 1; });
     if (G.mode === 1) {
       const k = statKey(G.lv, G.judge, G.genre), s = S.stat[k] || { p: 0, w: 0, b: 0 };
+      if (G.bot) win = win && !G.bot.last;   // CPUに先に当てられたら負け
       s.p++; if (win) { s.w++; G.best = !s.b || moves() < s.b; if (G.best) s.b = moves(); }
       S.stat[k] = s; S.game = null;
     } else if (G.mode === 2) T.moves[T.round - 1] = win ? moves() : MISS;
@@ -513,7 +573,7 @@
     if (G.mode === 3) return On.result();
     if (G.mode === 2) return round();
     const L = LEVELS[G.lv];
-    show('result', `<div class="mid"><p class="big">${G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
+    show('result', `<div class="mid"><p class="big">${G.bot && G.win && G.bot.last ? 'CPUに先に当てられた…' : G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}" ${G.win ? 'data-again="1"' : ''}>もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
     see();
   }
@@ -625,6 +685,7 @@
   /* ---------- オンライン（online.js） ---------- */
   const On = Online({
     $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, hint, bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
+    get TAUNT() { return TAUNT; },
     get S() { return S; }, get G() { return G; }, get sel() { return sel; }, get busy() { return busy; }, set busy(x) { busy = x; }, setG(g) { G = g; }, setT(t) { T = t; }, genre(g) { gen1 = g; }
   });
 
@@ -643,17 +704,19 @@
     quit() { close(); title(); },
     resume() { stop(); G = S.game; sel = STAR; tab = 'all'; word = ''; game(); },
     start1(d) { if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
-    force(d) { close(); stop(); G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); if (movie()) { G.ans2 = makeAnswer(G.pool, G.ans.length); G.av2 = G.av.slice(); } if (d.again) G.again = true; keep(); opening(); game(); },
+    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); if (movie()) { G.ans2 = makeAnswer(G.pool, G.ans.length); G.av2 = G.av.slice(); if (S.rival) { G.bot = { turn: 0, last: 0, hk: '', hn: 0 }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
     auto() { fill(makeAnswer(G.pool, G.slots.length)); },
-    reset() { if (!busy && On.myTurn()) { if (movie()) { if (G.slots.includes(null) && !G.chant) chant(sel); } else fill(stars(G.slots.length)); } },
+    reset() { if (!busy && myT()) { if (movie()) { if (G.slots.includes(null) && !G.chant) chant(sel); } else fill(stars(G.slots.length)); } },
     log,
     took() { if (T.next === 'judge') return manual(); const r = T.row; if (!(r && r.say)) { opening(); return game(); } game(); T.row = null; G.rows.push(r); answer(r); },
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
     go: () => submit(),
     slot(d) { put(+d.i, sel); },
-    pun1() { On.punch(); }, ham1() { On.hammer(); hamBtn(); },
-    put1() { const i = View3D.aim; if (i < 0 || busy || G.done || !On.myTurn()) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !pair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },
+    pun1() { punch(); }, ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
+    tau(d) { const t = $('.taunts'); if (t) t.hidden = true; if (!TAUNT[d.k]) return; cap1('a', TAUNT[d.k]); Voice.say('a.t.' + d.k); if (G && G.trio) On.taunt(d.k); else if (G && G.bot && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
+    rival(d) { S.rival = d.k === '1'; save(); levels(false); },
+    put1() { const i = View3D.aim; if (i < 0 || busy || G.done || !myT()) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !pair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },
     pal(d) { if (busy) return; choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
@@ -669,7 +732,7 @@
     wipe() { ask('戦績・図鑑・つづき・設定を全部消しますか？元にはもどせません。', '消す', 'wipe2'); },
     wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); Music.set(S.bgm); drawSprite(); title(); }
   };
-  const QUIET = ['pun1', 'ham1', 'help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
+  const QUIET = ['pun1', 'ham1', 'tau1', 'tau', 'help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
   View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) caption('q', 'これはだれだ？'); }, Voice.left()); } };   // 声は切らない（言い終わってから「これはだれだ？」）
@@ -678,7 +741,7 @@
     if (!b) {
       if (e.target === dlg) close();
       // 3D画面で少しはずれた所をタップしても、近くのマスに置く
-      if (e.target.closest('.stage.fp') && !e.target.closest('.stick,.jump1,.pun1,.ham1') && Date.now() >= skip) { const i = View3D.near(e.clientX, e.clientY); if (i >= 0) { if (scr === 'qgame') On.hit({ i }); else put(i, sel); } }
+      if (e.target.closest('.stage.fp') && !e.target.closest('.stick,.jump1,.pun1,.ham1,.tau1,.taunts') && Date.now() >= skip) { const i = View3D.near(e.clientX, e.clientY); if (i >= 0) { if (scr === 'qgame') On.hit({ i }); else put(i, sel); } }
       return;
     }
     if (Date.now() < skip) return;

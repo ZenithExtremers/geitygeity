@@ -92,6 +92,10 @@ window.Online = function (X) {
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
       View3D.remote(d.p); return;
     }
+    if (d.t === 'tau') {   // あおり（だれでも送れる。決まったセリフだけ）
+      if (d.r !== M.round || !Object.prototype.hasOwnProperty.call(X.TAUNT, d.k)) return; const c = $('#cap');
+      if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who(fr)}「${X.TAUNT[d.k]}」`; c.append(sp); } Voice.say('c.t.' + d.k); return;
+    }
     if (d.t === 'pun' || d.t === 'ham') {   // もう1人の回答者に殴られた／ハンマーでつぶされた
       if (fr !== rival() || d.r !== M.round || !G() || M.over) return;
       if (d.t === 'pun') { View3D.rivalPunch(); if (Array.isArray(d.d) && d.d.length === 2 && d.d.every(Number.isFinite)) { const l = Math.hypot(d.d[0], d.d[1]) || 1; View3D.knock(d.d[0] / l, d.d[1] / l); snd('brk'); } }
@@ -363,6 +367,7 @@ window.Online = function (X) {
   return {
     menu, join, make, end, ask, wall, btn, push, entered, result, ready, hit, bTry, myTurn, LIM,
     get rival() { return rival() >= 0; },
+    taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
     punch() { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat) return; const d = View3D.punch(); snd('tap'); if (d) tx({ t: 'pun', r: M.round, d }, rival()); },
     // ハンマー：今の番の回答者だけ、1回の番に2回まで。もう1人をぺちゃんこにする

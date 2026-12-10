@@ -8,6 +8,26 @@
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
   // 回答者2人：riv＝もう1人の回答者、kn＝殴られて飛ぶ勢い、flatT＝ハンマーでぺちゃんこの間、punchT＝殴った時刻、ham＝落ちてくるハンマー
   let riv = null, kn = { x: 0, z: 0 }, flatT = -9, punchT = -9, ham = null;
+  // CPUのライバル回答者（1人用）。体はこの中で動かし、見た目は riv を使う
+  let bot = null;
+  function botStep(dt, now) {
+    const b = bot; if (!b || !cfg || !world || isQ() || win || rv) return;
+    if (!riv || riv.c !== b.c) { if (riv) drop(riv.o); riv = { o: person(b.c), c: b.c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(b.x, 0, b.z); riv.p = [b.x, 0, b.z, b.yaw, 0]; }
+    if (cfg.inBoss && b.x < cfg.bx0) { b.x = cfg.bx + 1; b.z = 3; riv.o.position.set(b.x, 0, b.z); }   // 隣の部屋にいっしょに入る
+    const fl = clock < riv.flatT;
+    if (Math.abs(b.kn.x) + Math.abs(b.kn.z) > .05) { const nx = b.x + b.kn.x * dt, nz = b.z + b.kn.z * dt; if (free(nx, b.z)) b.x = nx; else b.kn.x = 0; if (free(b.x, nz)) b.z = nz; else b.kn.z = 0; const q = Math.exp(-dt * 4.5); b.kn.x *= q; b.kn.z *= q; }
+    if (b.vy || b.y) { b.vy -= 16 * dt; b.y += b.vy * dt; if (b.y <= 0) b.y = b.vy = 0; }
+    if (!fl) {
+      const g = b.goal, tx = g ? g[0] : b.aggro ? me.x : me.x + 1.5, tz = g ? g[1] : b.aggro ? me.z : me.z + .2, dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz), stop = g ? .05 : b.aggro ? .85 : .5;
+      if (d > stop) { const st = Math.min(d - stop, (g ? 3.2 : 2.5) * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st; if (free(nx, b.z)) b.x = nx; if (free(b.x, nz)) b.z = nz; }
+      const fy = g && d < .15 ? 0 : Math.atan2(-dx, -dz); let a = fy - b.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); b.yaw += a * (1 - Math.exp(-dt * 10));
+      const md = Math.hypot(me.x - b.x, me.z - b.z);
+      if (b.aggro && !g && md < 1.25 && clock > b.cool) {   // 殴る（マイクラのように飛ばす）
+        b.cool = clock + 1.9 + Math.random() * 1.8; riv.punch = clock; const l = md || 1; kn.x = (me.x - b.x) / l * 7.5; kn.z = (me.z - b.z) / l * 7.5; if (!me.y) { me.vy = 4.2; me.y = .001; } bang('brk'); if (V.onBotPunch) V.onBotPunch();
+      }
+    }
+    riv.p = [b.x, b.y, b.z, b.yaw, 0]; awake = Math.max(awake, now + 200);
+  }
   let close = null, rv = null, rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
   const isQ = () => !!st && st.role === 'q', live = () => !!st && !!st.live;
   const me = { x: 0, z: 1.4, yaw: 0, pitch: -.36, bob: 0, y: 0, vy: 0, step: 0 }, stick = { x: 0, y: 0, id: null }, keys = {};
@@ -246,6 +266,7 @@
     const bob = move && !still() && !me.y ? Math.sin(me.bob) * .035 : 0;
     cam.position.set(me.x, EYE + me.y + base + bob - (flat ? 1.15 : 0), me.z); cam.rotation.set(me.pitch, me.yaw, 0); if (flat) awake = Math.max(awake, now + 120);
     if (hand.arm) { const a = clock - punchT; hand.arm.position.z = a < .22 ? .22 - Math.sin(a / .22 * Math.PI) * .3 : .22; if (a < .22) awake = Math.max(awake, now + 60); }
+    botStep(dt, now);
     if (riv && riv.p) {   // もう1人の回答者
       const o = riv.o, p = riv.p, k = 1 - Math.exp(-dt * 12), dx = p[0] - o.position.x, dz = p[2] - o.position.z, mv = Math.hypot(dx, dz);
       o.position.x += dx * k; o.position.z += dz * k; o.position.y += (Math.max(0, p[1]) - o.position.y) * k; o.rotation.y = p[3] + Math.PI; o.head.rotation.x = -p[4] * .8;
@@ -333,6 +354,14 @@
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
     calm() { close = null; win = null; rv = null; turn = null; if (self) { drop(self); self = null; } },
     // 回答者2人：もう1人の位置（p＝[x, y, z, 向き, 上下]）とスキン
+    // CPUのライバル：c＝スキン（null で消す）、goal＝[x, z] か マスの番号 か 'boss'、aggro＝じゃまをしに来る
+    bot(c) { if (!c) { bot = null; if (riv) { drop(riv.o); riv = null; } return; } if (!bot) bot = { c, x: me.x + 1.3, z: me.z, y: 0, vy: 0, yaw: 0, kn: { x: 0, z: 0 }, goal: null, aggro: false, cool: 0, hitT: -9 }; bot.c = c; wake(300); },
+    botGo(i) { if (!bot || !cfg) return; bot.goal = i == null ? null : i === 'boss' ? [cfg.bx + .7, 1] : [i - (cfg.n - 1) / 2, .25]; wake(300); },
+    set botAggro(x) { if (bot) { if (x && !bot.aggro) bot.cool = clock + 1.2; bot.aggro = !!x; wake(300); } },
+    botKnock(d) { if (!bot) return; bot.kn = { x: d[0] * 7.5, z: d[1] * 7.5 }; if (!bot.y) { bot.vy = 4.2; bot.y = .001; } bot.hitT = clock; wake(900); },
+    get botHit() { return bot ? clock - bot.hitT : 99; },
+    get botP() { return bot && [bot.x, bot.z, bot.y]; },
+    get botFlat() { return !!(riv && clock < riv.flatT); },
     rival(p, c) { if (!cfg || !world) return; if (!riv || riv.c !== c) { if (riv) drop(riv.o); riv = { o: person(c), c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(p[0], 0, p[2]); } riv.p = p; wake(300); },
     rivalPunch() { if (riv) riv.punch = clock; wake(300); },
     // 殴る：前にいて近ければ、飛ばす向きを返す

@@ -65,6 +65,10 @@ for cid, name, cat in chars:
     clips[f'a.{cid}.z'] = say('a', '全部' + name + '。', 1.25, ask=True)   # 少しだけまとめて置くとき
     clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
     clips[f'q.there.{cid}'] = say('q', name + 'は、あるけど、そこじゃない。', 1.2, UP)
+# あおり：自分（回答者の声）と相手（CPU・もう1人。少し高くした別の声）
+for k, t in [('dama', '黙れ！'), ('baka', 'バカ！'), ('doke', 'どけ！'), ('osoi', 'おっそ！'), ('heta', 'へたくそ！'), ('zama', 'ざまあ！')]:
+    clips['a.t.' + k] = say('a', t, 1.2)
+    clips['c.t.' + k] = say('a', t, 1.2, 4)
 toc, body, pos = {}, b'', 0
 for k, (b, d) in clips.items():
     toc[k] = [pos, len(b)]; body += b; pos += len(b)
