@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.21.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.22.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -18,6 +18,7 @@
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
+    if (!['own', 'idk'].includes(d.menuBgm)) d.menuBgm = 'own'; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
@@ -82,7 +83,7 @@
   function conf() {
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
-      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">試合中以外の曲：「I Don't Know」作曲 スエノブ（OpenTracks）。試合中の曲は自作。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
+      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
       <div class="opt panel"><h3>データ</h3><button class="b warn" data-a="wipe">データを消す</button><p class="note">戦績・図鑑・つづき・設定を全部消します。</p></div></div>`);
   }
@@ -897,11 +898,13 @@
     no3() { if (!T.set) return; G.slots = T.set.a; G.v = T.set.v; T.set = null; T.no3 = true; hide(); },   // 隣の部屋は作らない
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
+    menuBgm(d) { S.menuBgm = d.k === 'idk' ? 'idk' : 'own'; Music.song(S.menuBgm); save(); conf(); },
+    bgmVol(d) { S.bgmVol = +d.k || 3; Music.vol(S.bgmVol); save(); conf(); },
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },
     card: d => card(d.id), lock() { open('<h2>？？？</h2><p>まだ会っていません。答えに出てくると登録されます。</p><button class="b" data-a="close">とじる</button>'); },
     poke(d, el) { if (pair(d.id)) { el.innerHTML = svg(el.dataset.on ? d.id : other(d.id)); el.dataset.on = el.dataset.on ? '' : 1; } else if (d.id === 'randomity') el.innerHTML = svg(d.id, rand(VARIANTS)); if (el.animate) el.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], 320); snd('put'); },
     wipe() { ask('戦績・図鑑・つづき・設定を全部消しますか？元にはもどせません。', '消す', 'wipe2'); },
-    wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); Music.set(S.bgm); drawSprite(); title(); }
+    wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); Music.vol(S.bgmVol); Music.song(S.menuBgm); Music.set(S.bgm); drawSprite(); title(); }
   };
   const QUIET = ['ham1', 'tau1', 'tau', 'help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
   let skip = 0;   // 引っぱった直後のタップを無視する
@@ -958,7 +961,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } pending = true; if (!HOLD.includes(scr)) location.reload(); });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const f = () => r.update().catch(() => { }); f(); document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); }).catch(() => { });
   }
-  drawSprite(); Sound.set(S.sound); Voice.set(S.voice); Music.set(S.bgm); title();
+  drawSprite(); Sound.set(S.sound); Voice.set(S.voice); Music.vol(S.bgmVol); Music.song(S.menuBgm); Music.set(S.bgm); title();
   { const r = new URLSearchParams(location.search).get('room'); if (r && /^\d{4}$/.test(r)) { history.replaceState(null, '', location.pathname + location.hash); On.A.on(); $('#code') && ($('#code').value = r); if ($('#code')) open(`<h2>オンライン対戦</h2><p>部屋 ${r} に入りますか？</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b main" data-a="onGo">入る</button></div>`); } }
   window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; }, On };
 })();

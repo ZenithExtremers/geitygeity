@@ -119,7 +119,8 @@
       return new Promise((ok, ng) => { const p = ctx.decodeAudioData(o.buffer, ok, ng); if (p && p.then) p.then(ok, ng); });
     }).catch(e => { menu = null; throw e; });
   }
-  const VOL = { game: .3, menu: .24 };
+  const VOL = { game: .3, menu: .24 }; let pick1 = 'own', vmul = 1;   // pick1：試合中以外の曲（own＝自作の曲、idk＝I Don't Know）。vmul：音量の段階
+  const vol = t => VOL[t === 'menu' && pick1 === 'own' ? 'game' : t] * vmul;
   window.Music = {
     set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
     // which：'game'＝試合中の自作曲、'menu'＝それ以外（スエノブ「I Don't Know」）。省略すると今の曲
@@ -128,16 +129,20 @@
       const my = track;
       try {
         if (!ac()) return; let b;
-        if (my === 'menu') b = await loadMenu(); else { song = song || compose(); b = await song; }
+        if (my === 'menu' && pick1 === 'idk') b = await loadMenu(); else { song = song || compose(); b = await song; }
         if (!want || !mOn || src || track !== my) return;
         mGain = ctx.createGain(); mGain.gain.value = 0; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination);
-        const t = Math.max(ctx.currentTime, from); src.start(t); mGain.gain.setValueAtTime(0, t); mGain.gain.linearRampToValueAtTime(VOL[my], t + .6);
+        const t = Math.max(ctx.currentTime, from); src.start(t); mGain.gain.setValueAtTime(0, t); mGain.gain.linearRampToValueAtTime(vol(my), t + .6);
       } catch (_) { }
     },
     hold(sec) { from = ac() ? ctx.currentTime + sec : 0; },   // この秒数がたつまで始めない
     halt() { if (src) { const s = src, g = mGain; src = null; try { const t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + .35); s.stop(t + .4); } catch (_) { try { s.stop(); } catch (_) { } } } }, stop() { want = false; this.halt(); },
-    duck(sec) { if (!mGain || !src) return; const t = ctx.currentTime, v = VOL[track]; low = Math.max(low, t + sec); mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(v * .43, t, .04); mGain.gain.setTargetAtTime(v, low, .25); },
-    get on() { return !!src; }, get track() { return track; }
+    duck(sec) { if (!mGain || !src) return; const t = ctx.currentTime, v = vol(track); low = Math.max(low, t + sec); mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(v * .43, t, .04); mGain.gain.setTargetAtTime(v, low, .25); },
+    // 試合中以外の曲を切りかえる（いま流れていれば流し直す）
+    song(w) { const n = w === 'idk' ? 'idk' : 'own'; if (n === pick1) return; pick1 = n; if (track === 'menu' && src) { this.halt(); if (want) this.play(); } },
+    // 音量：1〜5段階（3がふつう）
+    vol(n) { vmul = [0, .35, .65, 1, 1.4, 1.85][n] || 1; if (mGain && src && ctx) { const t = ctx.currentTime; mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(vol(track), t, .05); } },
+    get on() { return !!src; }, get track() { return track; }, get pick() { return pick1; }
   };
   // 音は最初にさわってからしか鳴らせないので、さわったら流しはじめる
   addEventListener('pointerdown', () => { if (!want) return; if (src) ac(); else Music.play(); }, { passive: true });
