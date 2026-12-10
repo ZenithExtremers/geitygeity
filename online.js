@@ -88,7 +88,7 @@ window.Online = function (X) {
     if (!M.role) return;
     if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
-      if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -1.2 - d.p[2], d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう
+      if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -.95 - d.p[2], d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう
       if (fr === rival()) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
       View3D.remote(d.p); return;

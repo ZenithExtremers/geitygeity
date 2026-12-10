@@ -101,7 +101,7 @@
   function build(n) {
     if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
-    mItems = []; mAns = []; cfg = { top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
+    mItems = []; mAns = []; oAns = []; cfg = { top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     const room = (cx, w, s, floor) => {
       const z1 = z0 - s - .1; box(w, 3, back - z0, A, cx, -1.5, (back + z0) / 2);   // 立つ足場
       box(w, 3 + floor, z0 - z1, C, cx, floor - (3 + floor) / 2, (z0 + z1) / 2);     // 溝の底
@@ -130,13 +130,19 @@
   }
   const list = () => cfg.inBoss ? [bossItem] : cfg.dv ? mItems : items;
   // 対面：自分の陣地の棚（相手の予想が来る）と、その足もとの自分の答え。相手は向こうの陣地にいて、こちらには来られない
-  const MZ = .3;
-  let mItems = [], mAns = [];
+  // 動画のように：2人とも自分の台の上に立ち、向かい合う。台の前の上の棚に相手が予想を置き、下の段にその台の人の答えが並ぶ
+  const MZ = .55, DH0 = .7;   // MZ：自分の台の上の棚、DH0：台の高さ
+  let mItems = [], mAns = [], oAns = [];
   function duelBuild(n) {
-    const half = cfg.half; box(half * 2 - .4, .28, 1, 0xaeb4ba, 0, .14, MZ);   // 自分の陣地の棚
-    box(half * 2 - .4, .5, .3, 0x9aa0a6, 0, .25, MZ - .65);   // 陣地のさかい（越えられない）
-    mItems = []; for (let i = 0; i < n; i++) mItems.push(cellAt(i - (n - 1) / 2, .86, .28, MZ));
-    cfg.duel = true; cfg.home = [0, 0, -4.2];
+    const half = cfg.half, w = half * 2, A = 0xd3d8dc, B = 0xc4c9ce, C = 0xaeb4ba;
+    items.forEach(it => { it.g.position.y += UP; });   // 相手の台：上の棚に自分の予想、下の段（溝）に相手の答え
+    box(w, .22, .5, C, 0, -.36 + UP - .11, cfg.z - .25);   // 相手の台の上の棚（奥にずらして、下の段の答えが見えるように）
+    box(w, DH0, 2.4, B, 0, DH0 / 2, -3.25);   // 相手が立つ台
+    box(w + .6, 3.4, .3, A, 0, 1.7, -4.6); box(.3, 3.4, 2.9, A, -half - .15, 1.7, -3.2); box(.3, 3.4, 2.9, A, half + .15, 1.7, -3.2);   // 相手の台をかこむ壁
+    box(w, .66, .9, C, 0, .33, MZ); box(w, DH0, 3.5, B, 0, DH0 / 2, 2.75);   // 自分の台と、その前の棚
+    box(w + .6, 3.4, .3, A, 0, 1.7, 4.65); box(.3, 3.4, 3.8, A, -half - .15, 1.7, 2.75); box(.3, 3.4, 3.8, A, half + .15, 1.7, 2.75);
+    mItems = []; for (let i = 0; i < n; i++) mItems.push(cellAt(i - (n - 1) / 2, .86, .66, MZ));
+    cfg.duel = true; cfg.home = [0, DH0, -3.3]; Object.assign(me, { x: 0, z: 2.6, yaw: 0, pitch: -.32 });
   }
   let cellAt = null;
 
@@ -159,7 +165,9 @@
     if (s.duel) {
       cfg.dv = !!s.duel.view; s.duel.row.forEach((x, i) => set(mItems[i], x || {}, s.first));
       const k = s.duel.ans.map(x => x.id + x.v).join();
-      if (k !== cfg.ansK) { cfg.ansK = k; mAns.forEach(drop); mAns = s.duel.ans.map((x, i) => { const o = figure(x.id, x.v, .42); o.position.set(i - (s.row.length - 1) / 2, .02, MZ + .62); world.add(o); return o; }); }   // 足もとに自分の答え
+      if (k !== cfg.ansK) { cfg.ansK = k; mAns.forEach(drop); mAns = [].map((x, i) => { const o = figure(x.id, x.v, .8); o.position.set(i - (s.row.length - 1) / 2, 0, MZ - .8); o.rotation.y = Math.PI; world.add(o); return o; }); }   // 自分の答え：台の下の段（相手から見える）
+      const k2 = (s.duel.opp || []).map(x => x.id + x.v).join();
+      if (k2 !== cfg.oppK) { cfg.oppK = k2; oAns.forEach(drop); oAns = (s.duel.opp || []).map((x, i) => { const p = items[i].g.position, o = figure(x.id, x.v, .92); o.position.set(p.x, p.y - UP, p.z); world.add(o); return o; }); }   // 相手の答え：相手の台の下の段
     }
     s.row.forEach((x, i) => set(items[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);
     const mine = isQ() ? s.skins.q : s.skins.a, yours = isQ() ? s.skins.a : s.skins.q;   // setter：向こうに見える相手（1人用では出題者）
@@ -260,7 +268,7 @@
       if (z < -11 || z > cfg.back - .4) return false; if (z < cfg.zb - .4) return x > -cfg.half && x < cfg.bx1;
       return x > -cfg.half + .35 && x < cfg.half - .35 || x > cfg.bx0 + .35 && x < cfg.bx1 - .35 || cfg.open && x > 0 && x < cfg.bx1 - .35 && z > DZ + .25 && z < DZ + DW - .25;
     }
-    if (cfg.duel && !cfg.inBoss) return z > MZ + .85 && z < cfg.back - .4 && x > -cfg.half + .35 && x < cfg.half - .35;   // 対面：自分の陣地から出られない
+    if (cfg.duel && !cfg.inBoss) return z > MZ + .6 && z < cfg.back - .4 && x > -cfg.half + .35 && x < cfg.half - .35;   // 対面：自分の陣地から出られない
     if (z < -.6 || z > cfg.back - .4) return false; const r = .35;
     if (x > -cfg.half + r && x < cfg.half - r) return !cfg.inBoss || x > cfg.half - 1.5; if (x > cfg.bx0 + r && x < cfg.bx1 - r) return cfg.open;
     return cfg.open && x > 0 && x < cfg.bx1 - r && z > DZ + .25 && z < DZ + DW - .25;
@@ -279,7 +287,7 @@
       if (d.sp && k < 1) me.bob += dt * 10;
       if (k >= 1 && Math.abs(a) < .25 && clock > swing + .24) { dash.shift(); if (d.hit) swing = clock; if (d.run) d.run(); if (!stage) return; } awake = now + 400;
     }
-    if (isQ() || cfg.far) { const h = me.z > cfg.z - (me.x > cfg.bx0 ? 2 : 1.1) && me.z < -.7 ? (me.x > cfg.bx0 ? 1.9 : 1.05) : 0; if (Math.abs(h - base) > .003) { base += (h - base) * (1 - Math.exp(-dt * 12)); awake = Math.max(awake, now + 100); } else base = h; }
+    if (cfg.duel) base = DH0; else if (isQ() || cfg.far) { const h = me.z > cfg.z - (me.x > cfg.bx0 ? 2 : 1.1) && me.z < -.7 ? (me.x > cfg.bx0 ? 1.9 : 1.05) : 0; if (Math.abs(h - base) > .003) { base += (h - base) * (1 - Math.exp(-dt * 12)); awake = Math.max(awake, now + 100); } else base = h; }
     if (move) {
       const k = 3.4 * dt / Math.max(1, l), s = Math.sin(me.yaw), c = Math.cos(me.yaw);
       const nx = me.x + (mx * c + my * s) * k, nz = me.z + (my * c - mx * s) * k; if (free(nx, me.z)) me.x = nx; if (free(me.x, nz)) me.z = nz; me.bob += dt * 10 * Math.min(1, l);
