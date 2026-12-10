@@ -14,7 +14,10 @@
   const script = src => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ng(); }; document.head.append(s); });
   let libs = null;
   const load = () => libs || (libs = Promise.all([window.Peer || script('lib/peer.js?v=155'), window.qrcode || script('lib/qr.js?v=204')]).catch(e => { libs = null; throw e; }));
-  const opt = () => Object.assign({ debug: 0 }, window.PEER_OPT || {});
+  // スマホの回線どうしは直接つながらないことが多いので、中継（TURN）も用意する
+  const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
+  const opt = () => Object.assign({ debug: 0, config: { iceServers: ICE } }, window.PEER_OPT || {});
 
   function start(isHost, c, m) {
     stop(); dead = false; gen++; host = isHost; code = c; max = m || 1; key = Math.random().toString(36).slice(2) + Date.now().toString(36); met = false; since = Date.now(); tries = 0;

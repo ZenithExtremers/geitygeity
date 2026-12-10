@@ -77,6 +77,14 @@ for k, t in [('ask', '答え教えてよ。'), ('rich', 'めっちゃ金持ち�
     clips['a.t.' + k] = say('a', t, 1.2); clips['c.t.' + k] = say('a', t, 1.2, 4)
 for k, t in [('hint', 'ヒントちょうだい。'), ('wait', 'ちょっと待って。'), ('nice', 'ナイス！'), ('hard', 'むずすぎ！'), ('got', 'わかったかも。'), ('uso', 'うそだろ！？'), ('give', '降参。')]:
     clips['a.t.' + k] = say('a', t, 1.2); clips['c.t.' + k] = say('a', t, 1.2, 4)
+# 対面：聞かれた自分が返す（回答者の声）。CPUの登録とヒントの返事。決着の「〇〇の勝ち！」
+for k, t in [('zero', 'そこじゃない。'), ('one', '一個だけ正解。'), ('some', 'まだ。'), ('almost', 'ほぼ正解！'), ('all', '全部、正解！'), ('semi', '惜しい！ほぼ正解だね。'), ('right', '全部正解してるじゃん！'), ('eat', 'それ食えねぇって！')]:
+    clips['a.rep.' + k] = say('a', t, 1.15)
+for n in range(2, 9): clips[f'a.rep.cnt.{n}'] = say('a', f'{n}個正解！', 1.15)
+for cid, name, cat in chars: clips[f'a.rep.not.{cid}'] = say('a', name + 'じゃない。', 1.2); clips[f'a.rep.there.{cid}'] = say('a', name + 'は、あるけど、そこじゃない。', 1.2)
+clips['c.ban'] = say('a', 'バーン！', 1.1, 4); clips['c.dokkan'] = say('a', 'ドッカーン！', 1.1, 4)
+clips['c.t.nope'] = say('a', 'やだね！', 1.2, 4); clips['c.t.hintok'] = say('a', 'しかたないなあ。', 1.2, 4)
+for k, t in [('you', 'あなたの勝ち！'), ('cpu', 'シーピーユーの勝ち！'), ('opp', '相手の勝ち！')]: clips['q.winby.' + k] = say('q', t, 1.15, UP)
 for cid, name, cat in chars: clips[f'c.n.{cid}'] = say('a', name, 1.5, 4)   # 対面のCPUが置きながら言う
 clips['q.noans'] = say('q', '教えるわけないでしょ。', 1.15, UP)
 clips['q.norich'] = say('q', 'お金じゃ教えないよ。', 1.15, UP)

@@ -53,9 +53,9 @@
     lose: () => [392, 370, 349, 262].forEach((f, i) => tone(f, i * .18, i === 3 ? .6 : .18, 'triangle', .15))
   };
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
-  let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0 }; const bufs = {}, cur = {};
+  let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0, c: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=23').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=24').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -71,7 +71,7 @@
   const Voice = {
     left: () => Math.max(0, endAt - Date.now()),   // 今の声が言い終わるまでのミリ秒
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
-    stop() { hush('q'); hush('a'); hush('h'); hush('o'); endAt = 0; },
+    stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); endAt = 0; },
     onSay: null,
     async say(k, rate) {
       if (Voice.onSay) Voice.onSay(k, rate);
