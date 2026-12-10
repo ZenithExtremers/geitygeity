@@ -119,7 +119,7 @@
       return new Promise((ok, ng) => { const p = ctx.decodeAudioData(o.buffer, ok, ng); if (p && p.then) p.then(ok, ng); });
     }).catch(e => { menu = null; throw e; });
   }
-  const VOL = { game: .3, menu: .42 };
+  const VOL = { game: .3, menu: .24 };
   window.Music = {
     set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
     // which：'game'＝試合中の自作曲、'menu'＝それ以外（スエノブ「I Don't Know」）。省略すると今の曲
