@@ -402,7 +402,7 @@
     set botAggro(x) { if (bot) { if (x && !bot.aggro) bot.cool = clock + 1.2; bot.aggro = !!x; wake(300); } },
     botKnock(d) { if (!bot) return; bot.kn = { x: d[0] * 7.5, z: d[1] * 7.5 }; if (!bot.y) { bot.vy = 4.2; bot.y = .001; } bot.hitT = clock; wake(900); },
     get botHit() { return bot ? clock - bot.hitT : 99; },
-    tapRival, boom,
+    tapRival, boom, oppHit() { hitT = clock; wake(600); },   // 対面：相手の手を動かす
     get botP() { return bot && [bot.x, bot.z, bot.y]; },
     get botFlat() { return !!(riv && clock < riv.flatT); },
     rival(p, c) { if (!cfg || !world) return; if (!riv || riv.c !== c) { if (riv) drop(riv.o); riv = { o: person(c), c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(p[0], 0, p[2]); } riv.p = p; wake(300); },
