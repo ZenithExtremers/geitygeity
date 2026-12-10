@@ -69,6 +69,14 @@ for cid, name, cat in chars:
 for k, t in [('dama', '黙れ！'), ('baka', 'バカ！'), ('doke', 'どけ！'), ('osoi', 'おっそ！'), ('heta', 'へたくそ！'), ('zama', 'ざまあ！')]:
     clips['a.t.' + k] = say('a', t, 1.2)
     clips['c.t.' + k] = say('a', t, 1.2, 4)
+# 「〇個正解！」、登録の「ドッカーン！」、サブスクライビティの「登録忘れてるよ」、答え教えてよ と断り
+for n in range(2, 9): clips[f'q.cnt.{n}'] = say('q', f'{n}個正解！', 1.15, UP)
+clips['h.forgot'] = say('h', '登録、忘れてるよ！', 1.15, HE)
+clips['a.dokkan'] = say('a', 'ドッカーン！', 1.1)
+for k, t in [('ask', '答え教えてよ。'), ('rich', 'めっちゃ金持ちだよ。')]:
+    clips['a.t.' + k] = say('a', t, 1.2); clips['c.t.' + k] = say('a', t, 1.2, 4)
+clips['q.noans'] = say('q', '教えるわけないでしょ。', 1.15, UP)
+clips['q.norich'] = say('q', 'お金じゃ教えないよ。', 1.15, UP)
 toc, body, pos = {}, b'', 0
 for k, (b, d) in clips.items():
     toc[k] = [pos, len(b)]; body += b; pos += len(b)

@@ -39,7 +39,7 @@ window.Online = function (X) {
   }
   const fresh = host => ({ host, me: host ? 0 : -1, n: 2, cfg: null, round: 1, wins: {}, next: new Set(), skins: {}, started: false });
   function make(lv) {
-    M = fresh(true); M.cfg = { lv, genre: S().genre.slice(), limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu }; M.n = need(M.cfg); M.skins[0] = S().skin;
+    M = fresh(true); M.cfg = { lv, genre: S().genre.slice(), limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: S().onmode === 'trio' && !!S().onface }; M.n = need(M.cfg); M.skins[0] = S().skin;
     room(null); Net.make(M.n - 1);
   }
   const kind = c => c.mode === 'trio' ? `回答者2人・出題者は${c.cpu ? 'CPU' : '人'}・手数無制限` : '1対1';
@@ -132,7 +132,7 @@ window.Online = function (X) {
       if (!M.started) { room(Net.code); if (Net.ids.length >= M.n - 1) { M.started = true; tx({ t: 'begin', skins: M.skins }); awake(); snd('go'); start(); } return; }
     } else {
       if (fr !== 0) return; const c = d.cfg || {};
-      if (!M.cfg) { if (!Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: c.mode === 'trio' ? 'trio' : 'duel', cpu: !!c.cpu }; M.n = need(M.cfg); }
+      if (!M.cfg) { if (!Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: c.mode === 'trio' ? 'trio' : 'duel', cpu: !!c.cpu, face: !!c.face }; M.n = need(M.cfg); }
       roster(d.skins); if (!M.started) return wait0();
     }
     // つなぎ直したとき：足りないものを送り合う
@@ -167,11 +167,11 @@ window.Online = function (X) {
     const trio = M.cfg.mode === 'trio';
     if (!Array.isArray(d.ans) || d.ans.length !== n || !d.ans.every(ok) || (!trio && !ok(d.last)) || (d.last != null && !ok(d.last))) return;
     const av = d.ans.map((_, i) => Number.isInteger(d.av && d.av[i]) ? Math.abs(d.av[i]) % VARIANTS : 0), g = X.newGame(3, M.cfg.lv, d.ans.slice(), av);
-    if (ok(d.last)) g.last = d.last; if (Array.isArray(d.ans2) && d.ans2.length === n && d.ans2.every(ok)) { g.ans2 = d.ans2.slice(); g.av2 = d.ans2.map((_, i) => Number.isInteger(d.av2 && d.av2[i]) ? Math.abs(d.av2[i]) % VARIANTS : 0); }
+    if (ok(d.last)) g.last = d.last; if (Array.isArray(d.ans2) && d.ans2.length === n && d.ans2.every(x => x === null || ok(x)) && d.ans2.some(Boolean)) { g.ans2 = d.ans2.slice(); g.av2 = d.ans2.map((_, i) => Number.isInteger(d.av2 && d.av2[i]) ? Math.abs(d.av2[i]) % VARIANTS : 0); }
     setup(g);
   }
   // CPUが出題：持ち主の端末で答えを作る
-  function cpuBegin() { const n = LEVELS[M.cfg.lv].n, g = X.newGame(3, M.cfg.lv, null); g.ans = X.makeAnswer(g.pool, n); g.ans2 = X.makeAnswer(g.pool, n); g.av2 = g.av.slice(); g.cpu = true; const c = g.pool.filter(x => x !== 'hamster'); g.last = X.makeAnswer(c, 1)[0]; setup(g); }   // CPUも隣の部屋の1体を決める
+  function cpuBegin() { const n = LEVELS[M.cfg.lv].n, g = X.newGame(3, M.cfg.lv, null); g.ans = X.makeAnswer(g.pool, n); g.ans2 = X.short(X.makeAnswer(g.pool, n)); g.av2 = g.av.slice(); g.cpu = true; const c = g.pool.filter(x => x !== 'hamster'); g.last = X.makeAnswer(c, 1)[0]; setup(g); }   // CPUも隣の部屋の1体を決める
   function setup(g) {
     g.judge = 'movie'; g.phase = 'play';
     if (M.cfg.mode === 'trio') { g.trio = { ids: M.ans.slice(), turn: 0 }; g.free = true; }   // 回答者2人：手数は無制限、助っ人はなし
@@ -278,6 +278,7 @@ window.Online = function (X) {
   function text(k, id) {
     if (typeof k !== 'string') return null; const has = o => Object.prototype.hasOwnProperty.call(o, k);
     if (k === 'not' || k === 'there') return ok(id) ? [talk({ key: k }, BY[base(id)].name), `q.${k}.${base(id)}`] : null;
+    if (k === 'cnt') return Number.isInteger(id) && id > 1 && id < 9 ? [`${id}個正解！`, 'q.cnt.' + id] : null;
     if (k === 'right' || k === 'eat') return [talk({ key: k }), 'q.' + k];
     return has(N) ? [N[k], 'q.' + k] : has(EXTRA) ? [EXTRA[k], 'q.' + k] : has(LINES) ? [LINES[k], 'q.' + k] : null;
   }
@@ -286,7 +287,7 @@ window.Online = function (X) {
   function honest() {
     if (Q.ph === 'wall') return { k: 'but' }; if (Q.ph !== 'ask') return null;
     if (Q.fin) return { k: Q.asked[0] === 'hamster' ? 'eat' : 'not', id: Q.asked[0] };
-    const r = reply(Q.ans, Q.ask, Q.ans.map((_, i) => !!(Q.kept[i] || Q.semi[i]))); return { k: r.key, id: r.id };
+    const r = reply(Q.ans, Q.ask, Q.ans.map((_, i) => !!(Q.kept[i] || Q.semi[i]))); return { k: r.key, id: r.id || r.n };
   }
   function lines() {
     const h = honest(), a = []; const add = (k, id) => { if (!a.some(x => x.k === k && x.id === id)) a.push({ k, id }); };
@@ -302,7 +303,7 @@ window.Online = function (X) {
   }
   function q3(first, fresh) {
     const f = Q.fin, mark = i => ({ bad: Q.bad.includes(i), good: Q.ph === 'ask' && !!Q.slots[i] && !Q.bad.includes(i) });
-    View3D.sync({ top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.trio ? null : Q.helper, skins: { a: Skin.get((M.skins[Q.who] || skinOf()).a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
+    View3D.sync({ top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], off: !id && !!Q.kept[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.trio ? null : Q.helper, skins: { a: Skin.get((M.skins[Q.who] || skinOf()).a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
   }
   function panel(all) {
     if (!Q || !$('#qs')) return; const n = Q.bad.length, s = until ? `（${sec()}）` : '', b = $('#qb'), a = $('[data-a=onAuto]');
@@ -366,7 +367,7 @@ window.Online = function (X) {
 
   return {
     menu, join, make, end, ask, wall, btn, push, entered, result, ready, hit, bTry, myTurn, LIM,
-    get rival() { return rival() >= 0; },
+    get rival() { return rival() >= 0; }, get face() { return !!(M && M.cfg && M.cfg.face); },
     taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
     punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); },
@@ -384,7 +385,7 @@ window.Online = function (X) {
       onAuto() { if (Q && !M.over && tx({ t: 'auto', r: M.round }, M.owner) && Q.ph === 'wall') Q.walling = true; },
       onTab(d) { tabL = d.k; document.querySelectorAll('[data-a=onTab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tabL)); $('#sy').innerHTML = lines(); $('#sy').scrollTop = 0; },
       onAns() { const a = (x, v) => `<div>${svg(x, v)}</div>`; const rows = Q.top ? [[Q.top.ans, Q.top.av], [Q.ans, Q.av]] : Q.ans2 ? [[Q.ans, Q.av], [Q.ans2, Q.av2]] : [[Q.ans, Q.av]]; open(`<h2>答え</h2>${rows.map(([r, v], k) => `${rows.length > 1 ? `<p class="note">${k + 1}段目${Q.top ? (k ? '（いまここ）' : '') : k ? '' : '（いまここ）'}</p>` : ''}<div class="ans">${r.map((x, i) => a(x, v[i])).join('')}</div><p class="note">${r.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('')}${Q.last ? `<p>最後の1体</p><div class="last">${svg(Q.last)}</div><p class="note">${BY[Q.last].name}</p>` : ''}<p class="note">出題者からは、左右が逆に見えます。</p><button class="b" data-a="close">とじる</button>`); },
-      limit(d) { S().limit = +d.k; X.save(); X.levels('on'); }, onmode(d) { S().onmode = d.k === 'trio' ? 'trio' : 'duel'; X.save(); X.levels('on'); }, oncpu(d) { S().oncpu = d.k === '1'; X.save(); X.levels('on'); }
+      limit(d) { S().limit = +d.k; X.save(); X.levels('on'); }, onmode(d) { S().onmode = d.k === 'trio' ? 'trio' : 'duel'; X.save(); X.levels('on'); }, oncpu(d) { S().oncpu = d.k === '1'; X.save(); X.levels('on'); }, onface(d) { S().onface = d.k === '1'; X.save(); X.levels('on'); }
     }
   };
 };
