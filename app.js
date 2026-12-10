@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.19.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.19.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -228,7 +228,7 @@
   // 回答者2人：殴る・ハンマー
   const fight = () => G && (G.trio && On.rival || G.bot) ? `<button class="round ham1" data-a="ham1">ハンマー<b>${hamLeft()}</b></button>` : '';
   // 「話す」：答え教えてよ など。殴り合いのモードでは、あおりも出す
-  const talkBtn = () => `<button class="round tau1" data-a="tau1">話す</button><div class="taunts" hidden>${Object.entries(G && (G.trio || G.bot) ? { ...ASK, ...TAUNT } : ASK).map(([k, t]) => `<button data-a="tau" data-k="${k}">${t}</button>`).join('')}</div>`;
+  const talkBtn = () => `<button class="round tau1" data-a="tau1">話す</button><div class="taunts" hidden>${Object.entries(G && (G.trio || G.bot) ? { ...ASK, ...TAUNT } : ASK).map(([k, t]) => `<button data-a="tau" data-k="${k}"${TAUNT[k] ? ' class="bad"' : ''}>${t}</button>`).join('')}</div>`;
   const hamBtn = () => { const b = $('.ham1'); if (b) { const n = hamLeft(); b.disabled = !n; b.querySelector('b').textContent = n; } };
   /* ---------- CPUのライバル（1人用：交代で答える。殴る・ハンマー・あおる） ---------- */
   const ASK = { hint: 'ヒントちょうだい', ask: '答え教えてよ', rich: 'めっちゃ金持ちだよ', wait: 'ちょっと待って', nice: 'ナイス！', hard: 'むずすぎ！', got: 'わかったかも', uso: 'うそだろ！？', give: '降参…' }, NOPE = { ask: ['教えるわけないでしょ', 'q.noans'], rich: ['お金じゃ教えないよ', 'q.norich'] };

@@ -1,5 +1,5 @@
 // 毎回サーバーの新しい版を確かめ、つながらないときだけ保存分を使う
-const VERSION = '2.19.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
+const VERSION = '2.19.1', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'sound.js', 'voices.bin?v=28', 'lib/three.js?v=187b', 'skin.js', 'view3d.js', 'net.js', 'online.js', 'lib/peer.js?v=155', 'lib/qr.js?v=204', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 // 更新を速く：大きくて ?v= で版が決まるもの（声・3Dの部品）は、前の版の保存分をそのまま移す。ダウンロードするのは変わった小さいファイルだけ
 const BIG = /voices\.bin|\/lib\//;
