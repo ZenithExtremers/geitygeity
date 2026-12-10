@@ -24,6 +24,10 @@ window.Online = function (X) {
   const turnId = () => { const g = G(); return g && g.trio ? g.trio.ids[g.trio.turn] : M ? M.ans[0] : 0; };
   const url = c => location.origin + location.pathname + '?room=' + c;
   const ok = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY, id);
+  // 回答者2人のとき、もう1人の回答者の id（ほかは −1）
+  const rival = () => M && M.cfg && M.cfg.mode === 'trio' && M.ans && M.ans.includes(M.me) ? M.ans.find(x => x !== M.me) : -1;
+  let hamUse = { k: '', n: 0 }; const hamKey = g => `${M.round}:${g.rows.length}:${g.top ? g.top.rows.length : 0}:${g.fin ? g.fin.out.length : 0}:${g.trio.turn}`;
+  const HAM = 2500;   // ハンマーでぺちゃんこになっている時間（ミリ秒）
 
   /* ---------- 部屋 ---------- */
   function menu(code) {
@@ -82,9 +86,17 @@ window.Online = function (X) {
     if (d.t === 'roster') { if (fr === 0) { roster(d.skins); if (!M.started && M.me >= 0) wait0(); } return; }
     if (d.t === 'begin') { if (fr === 0 && !M.started && M.me >= 0) { roster(d.skins); M.started = true; awake(); snd('go'); start(); } return; }
     if (!M.role) return;
-    if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る
+    if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
+      const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
+      if (fr === rival()) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
-      if (Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4)) View3D.remote(d.p); return;
+      View3D.remote(d.p); return;
+    }
+    if (d.t === 'pun' || d.t === 'ham') {   // もう1人の回答者に殴られた／ハンマーでつぶされた
+      if (fr !== rival() || d.r !== M.round || !G() || M.over) return;
+      if (d.t === 'pun') { View3D.rivalPunch(); if (Array.isArray(d.d) && d.d.length === 2 && d.d.every(Number.isFinite)) { const l = Math.hypot(d.d[0], d.d[1]) || 1; View3D.knock(d.d[0] / l, d.d[1] / l); snd('brk'); } }
+      else { View3D.squash(HAM); snd('brk'); X.caption('a', 'ぺちゃんこ…'); }
+      return;
     }
     if (d.t === 'next') { if (d.r === M.round && M.skins[fr]) { M.next.add(fr); go2(); } return; }
     if (d.r !== M.round) return;
@@ -93,6 +105,7 @@ window.Online = function (X) {
       if (!isA() || M.over) return;
       if (fr === M.setter) { if (d.t === 'brk') return hitBy(d.i); if (d.t === 'door') return doorBy(d.k); if (d.t === 'say') return saidBy(d); if (d.t === 'auto') return auto(); }
       if (G().trio && fr === G().trio.ids[G().trio.turn]) { if (d.t === 'bs') return slotsBy(d); if (d.t === 'bt') return X.submit(true); }
+      if (G().trio && fr === rival() && d.t === 'ent') return X.enterToo();   // もう1人が隣の部屋に入った：自分も入る
     } else {
       if (fr !== M.owner) return;
       if (d.t === 'st') return M.role === 'b' ? mirror(d) : snap(d);
@@ -101,7 +114,9 @@ window.Online = function (X) {
       if (d.t === 'vo') { if ((Q || M.role === 'b') && /^[aqho]\.[\w.]+$/.test(d.k)) Voice.say(d.k, Number.isFinite(d.v) ? Math.max(.5, Math.min(2, d.v)) : 0); return; }
       if (d.t === 'snd') { if ((Q || M.role === 'b') && ['win', 'lose', 'go', 'almost', 'zero', 'swell', 'pinpon', 'chiin'].includes(d.k)) { snd(d.k); if (d.k === 'win' && (M.role === 'q' || d.by === M.me)) { View3D.jump(); X.confetti(); } } return; }
       if (d.t === 'gone') { if (Q && Array.isArray(d.a)) View3D.breaks(d.a.filter(x => x && Number.isInteger(x.i) && ok(x.id))); return; }
-      if (d.t === 'wall') { if (Q) { Q.walling = true; q3(false); View3D.wall(() => { }); } return; }
+      if (d.t === 'wall') { if (Q) { Q.walling = true; q3(false); View3D.wall(() => { }); } else if (M.role === 'b') View3D.wall(() => { }); return; }
+      if (d.t === 'ent') { if (M.role === 'b') X.enterToo(); return; }
+      if (d.t === 'chp') { if (M.role === 'b' && typeof d.k === 'string') View3D.chip(d.k); return; }
       if (d.t === 'end') return finishQ(d);
     }
   }
@@ -129,7 +144,7 @@ window.Online = function (X) {
   function start() {
     stop(); close(); const r = roles(M.round); M.setter = r.s; M.ans = r.a; M.owner = r.a[0];
     M.role = M.me === r.s ? 'q' : M.me === M.owner ? 'a' : r.a.includes(M.me) ? 'b' : 'x'; M.next = new Set(); M.over = null; Q = sentAns = endMsg = null; until = 0; X.genre(M.cfg.genre); X.setG(null);
-    X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false, nolast: M.cfg.mode === 'trio' });
+    X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();
@@ -146,13 +161,13 @@ window.Online = function (X) {
   function begin(d) {
     const n = LEVELS[M.cfg.lv].n; if (G() && G().ans || M.over) return;
     const trio = M.cfg.mode === 'trio';
-    if (!Array.isArray(d.ans) || d.ans.length !== n || !d.ans.every(ok) || (!trio && !ok(d.last))) return;
+    if (!Array.isArray(d.ans) || d.ans.length !== n || !d.ans.every(ok) || (!trio && !ok(d.last)) || (d.last != null && !ok(d.last))) return;
     const av = d.ans.map((_, i) => Number.isInteger(d.av && d.av[i]) ? Math.abs(d.av[i]) % VARIANTS : 0), g = X.newGame(3, M.cfg.lv, d.ans.slice(), av);
-    if (!trio) g.last = d.last; if (Array.isArray(d.ans2) && d.ans2.length === n && d.ans2.every(ok)) { g.ans2 = d.ans2.slice(); g.av2 = d.ans2.map((_, i) => Number.isInteger(d.av2 && d.av2[i]) ? Math.abs(d.av2[i]) % VARIANTS : 0); }
+    if (ok(d.last)) g.last = d.last; if (Array.isArray(d.ans2) && d.ans2.length === n && d.ans2.every(ok)) { g.ans2 = d.ans2.slice(); g.av2 = d.ans2.map((_, i) => Number.isInteger(d.av2 && d.av2[i]) ? Math.abs(d.av2[i]) % VARIANTS : 0); }
     setup(g);
   }
   // CPUが出題：持ち主の端末で答えを作る
-  function cpuBegin() { const n = LEVELS[M.cfg.lv].n, g = X.newGame(3, M.cfg.lv, null); g.ans = X.makeAnswer(g.pool, n); g.ans2 = X.makeAnswer(g.pool, n); g.av2 = g.av.slice(); g.cpu = true; setup(g); }
+  function cpuBegin() { const n = LEVELS[M.cfg.lv].n, g = X.newGame(3, M.cfg.lv, null); g.ans = X.makeAnswer(g.pool, n); g.ans2 = X.makeAnswer(g.pool, n); g.av2 = g.av.slice(); g.cpu = true; const c = g.pool.filter(x => x !== 'hamster'); g.last = X.makeAnswer(c, 1)[0]; setup(g); }   // CPUも隣の部屋の1体を決める
   function setup(g) {
     g.judge = 'movie'; g.phase = 'play';
     if (M.cfg.mode === 'trio') { g.trio = { ids: M.ans.slice(), turn: 0 }; g.free = true; }   // 回答者2人：手数は無制限、助っ人はなし
@@ -161,10 +176,10 @@ window.Online = function (X) {
 
   /* ---------- 回答者の側 ---------- */
   function push(all) {
-    const g = G(); if (M && M.role === 'b' && g && g.mirror && myTurn()) { tx({ t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); return; }
+    const g = G(); if (M && M.role === 'b' && g && g.mirror && myTurn()) { tx(g.fin && document.querySelector('.stage.boss') ? { t: 'bs', r: M.round, fin: { cur: g.fin.cur } } : { t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); return; }
     if (!isA()) return;
     const f = g.fin && document.querySelector('.stage.boss') ? g.fin : null;
-    const tr = g.trio ? { trio: g.trio, by: g.lastBy, say: g.say, rowsA: g.rows.map(r => ({ g: r.g, v: r.v, m: r.r.marks, s: r.say || r.txt || '', d: !!r.done })), top: g.top ? g.top.ans : null, topv: g.top ? g.top.av : null, topn: g.top ? g.top.rows.length : 0 } : {};
+    const tr = g.trio ? { fb: g.fin ? { cand: g.fin.cand, out: g.fin.out, cur: g.fin.cur, v: g.fin.v, semi: !!g.fin.semi, hint: X.hint() } : null, trio: g.trio, by: g.lastBy, say: g.say, rowsA: g.rows.map(r => ({ g: r.g, v: r.v, m: r.r.marks, s: r.say || r.txt || '', d: !!r.done })), top: g.top ? g.top.ans : null, topv: g.top ? g.top.av : null, topn: g.top ? g.top.rows.length : 0 } : {};
     tx({ ...tr, t: 'st', r: M.round, ph: g.phase, slots: g.slots, v: g.v, kept: g.kept || [], semi: g.semi || [], bad: g.phase === 'ask' ? g.bad : [], asked: g.phase === 'ask' ? g.asked : [], hold: X.sel, helper: X.face(), said: !!g.said, rows: g.rows.length, left: until ? Math.max(0, until - Date.now()) : 0, fin: f ? { cur: f.cur, v: f.v, semi: !!f.semi, out: f.out.length, cand: f.cand } : null, door: View3D.door, two: !!g.top, all: !!all });
   }
   const timer = () => { until = M.cfg.limit && M.setter >= 0 ? Date.now() + M.cfg.limit * 1000 : 0; if (until && !Net.up) { M.pause = M.cfg.limit * 1000; until = 0; } };
@@ -210,16 +225,18 @@ window.Online = function (X) {
     } else if (g.phase === 'wall' && !g.walling) { g.walling = true; until = 0; tx({ t: 'wall', r: M.round }); View3D.wall(opened); X.goBtn(); push(); }
   }
   // 並びを全部当てた：出題者が壁をこわすのを待つ
-  function wall() { const g = G(); g.phase = 'wall'; g.walling = false; X.busy = true; timer(); View3D.lookDoor(); document.querySelectorAll('.comp button').forEach(b => { b.disabled = true; }); X.goBtn(); push(); }
-  function doorBy(k) { const g = G(); if (g.phase !== 'wall' || g.walling) return; View3D.chip(k); push(); if (View3D.open) opened(); }
+  function wall() { const g = G(); g.phase = 'wall'; g.walling = false; X.busy = true; timer(); View3D.lookDoor(); document.querySelectorAll('.comp button').forEach(b => { b.disabled = true; }); X.goBtn(); push(); if (M.setter < 0) later(() => { if (G() === g && g.phase === 'wall') auto(); }, 1200); }   // CPUの出題者は自分で壁をこわす
+  function doorBy(k) { const g = G(); if (g.phase !== 'wall' || g.walling) return; View3D.chip(k); if (g.trio) tx({ t: 'chp', r: M.round, k }, rival()); push(); if (View3D.open) opened(); }
   function opened() { const g = G(); if (!isA() || g.phase !== 'wall') return; g.phase = 'go'; until = 0; X.busy = false; X.goBtn(); push(); }
-  function entered() { const g = G(); if (g && g.mode === 3) { g.phase = 'play'; X.goBtn(); push(); } }
+  function entered() { const g = G(); if (!g || g.mode !== 3) return; if (g.trio && rival() >= 0) tx({ t: 'ent', r: M.round }, rival() === M.owner || M.role === 'b' ? M.owner : rival()); if (g.mirror) return; g.phase = 'play'; X.goBtn(); push(); }
   function result() {   // 持ち主の端末で決着
     const g = G(), by = g.trio ? g.lastBy : M.owner; endMsg = { t: 'end', r: M.round, win: !!g.win, n: X.moves(), by }; tx(endMsg); over(g.win, X.moves(), by);
   }
   // もう1人の回答者が並べたもの
   function slotsBy(d) {
-    const g = G(), n = g.slots.length; if (g.phase !== 'play' || !Array.isArray(d.slots) || d.slots.length !== n || !d.slots.every(x => x === null || ok(x))) return;
+    const g = G(), n = g.slots.length;
+    if (d.fin && g.fin && !g.done) { if (!ok(d.fin.cur) || !g.fin.cand.includes(base(d.fin.cur))) return; g.fin.cur = d.fin.cur; if (g.phase === 'go') { g.phase = 'play'; } push(); return; }   // 隣の部屋の1体
+    if (g.phase !== 'play' || !Array.isArray(d.slots) || d.slots.length !== n || !d.slots.every(x => x === null || ok(x))) return;
     d.slots.forEach((x, i) => { if (g.kept && g.kept[i] || g.semi && g.semi[i]) return; g.slots[i] = x; g.v[i] = Number.isInteger(d.v && d.v[i]) ? Math.abs(d.v[i]) % VARIANTS : 0; });
     X.paint(); push();
   }
@@ -236,10 +253,19 @@ window.Online = function (X) {
     if (d.top && arr(d.top) && d.top.every(ok)) g.top = { ans: d.top, av: arr(d.topv) ? d.topv : Array(n).fill(0), rows: Array(+d.topn || 0).fill(0) };
     if (first || grew || !was) { g.slots = d.slots.slice(); g.v = d.v.slice(); g.asking = false; } else d.slots.forEach((x, i) => { if (g.kept[i] || g.semi[i]) { g.slots[i] = x; g.v[i] = d.v[i]; } });
     g.ans = g.slots.map((x, i) => (g.kept[i] || g.semi[i]) && x ? x : 'gaiety');
+    if (d.fb && Array.isArray(d.fb.cand) && d.fb.cand.every(ok) && Array.isArray(d.fb.out)) {   // 隣の部屋：持ち主の端末で判定する。ここは見た目だけ
+      const fb = d.fb, had = !!g.fin, n0 = had ? g.fin.out.length : -1, s0 = had && g.fin.semi;
+      if (!had) g.fin = { id: fb.cand[0], cand: fb.cand.slice(0, 6), out: [], cur: null, v: 0 };
+      const f = g.fin; f.out = fb.out.filter(ok); f.semi = !!fb.semi; f.v = Number.isInteger(fb.v) ? Math.abs(fb.v) % VARIANTS : 0; f.hint = typeof fb.hint === 'string' ? fb.hint.slice(0, 80) : '';
+      if (!was || f.semi || f.out.length !== n0) f.cur = ok(fb.cur) ? fb.cur : null;
+      if (!had) { X.goBtn(); return; }
+      if (d.ph === 'play' || f.out.length !== n0 || f.semi !== s0) g.asking = false;
+      return X.bossRe();
+    }
     if (two) X.rebuild(); if (first || grew) X.game(grew && !two); else X.paint();
   }
   // もう1人の回答者が「聞く」
-  function bTry() { const g = G(); if (!myTurn() || !g.slots.some((x, i) => x && !(g.kept[i] || g.semi[i]))) return; g.asking = true; snd('go'); tx({ t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); tx({ t: 'bt', r: M.round }, M.owner); X.goBtn(); }
+  function bTry() { const g = G(), fb = g.fin && document.querySelector('.stage.boss'); if (!myTurn() || (fb ? !g.fin.cur : !g.slots.some((x, i) => x && !(g.kept[i] || g.semi[i])))) return; g.asking = true; snd('go'); tx(fb ? { t: 'bs', r: M.round, fin: { cur: g.fin.cur } } : { t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); tx({ t: 'bt', r: M.round }, M.owner); X.goBtn(); }
 
   /* ---------- 出題者の側 ---------- */
   const N = { z1: '本当にそれでいいの？', z2: '全然ちがうよ', z3: 'まだわからないの？', z4: '残念でした！', z5: '簡単すぎたかな？', z6: 'もうあきらめる？', z7: 'それはないでしょ', z8: 'ヒントはあげないよ', r1: 'おっ！', r2: 'いいね！', r3: 'えっ！？', r4: 'するどい！', r5: 'やばい！', r6: 'あはは！', r7: 'がんばれ！', r8: 'ちょっと待って' };
@@ -336,6 +362,12 @@ window.Online = function (X) {
 
   return {
     menu, join, make, end, ask, wall, btn, push, entered, result, ready, hit, bTry, myTurn, LIM,
+    get rival() { return rival() >= 0; },
+    // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
+    punch() { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat) return; const d = View3D.punch(); snd('tap'); if (d) tx({ t: 'pun', r: M.round, d }, rival()); },
+    // ハンマー：今の番の回答者だけ、1回の番に2回まで。もう1人をぺちゃんこにする
+    hamLeft() { const g = G(); if (rival() < 0 || !g || !g.trio || g.trio.ids[g.trio.turn] !== M.me) return 0; const k = hamKey(g); return hamUse.k === k ? 2 - hamUse.n : 2; },
+    hammer() { const g = G(); if (!this.hamLeft() || g.done || View3D.flat) return false; const k = hamKey(g); if (hamUse.k !== k) hamUse = { k, n: 0 }; if (!View3D.hammer(HAM)) return false; hamUse.n++; snd('brk'); tx({ t: 'ham', r: M.round }, rival()); X.caption('a', '黙れ！'); return true; },
     get me() { return M ? M.me : 0; }, setterName: () => M ? who(M.setter) : '相手', get live() { return !!M && M.setter >= 0; }, turnName: () => who(turnId()), winName: () => who(G() ? G().lastBy : 0), iWon: () => { const g = G(); return !g || !g.trio || g.lastBy === M.me; },
     get on() { return !!M; }, get playing() { return !!(M && M.role); }, get M() { return M; }, get Q() { return Q; },
     skins: () => ({ a: Skin.get(S().skin.a, 'a'), q: Skin.get(M.setter >= 0 ? (M.skins[M.setter] || skinOf()).q : S().skin.q, 'q') }),

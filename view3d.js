@@ -6,6 +6,8 @@
   let R = null, dead = false, scene, cam, world, canvas, stage = null, raf = 0, last = 0, awake = 0;
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
+  // 回答者2人：riv＝もう1人の回答者、kn＝殴られて飛ぶ勢い、flatT＝ハンマーでぺちゃんこの間、punchT＝殴った時刻、ham＝落ちてくるハンマー
+  let riv = null, kn = { x: 0, z: 0 }, flatT = -9, punchT = -9, ham = null;
   let close = null, rv = null, rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
   const isQ = () => !!st && st.role === 'q', live = () => !!st && !!st.live;
   const me = { x: 0, z: 1.4, yaw: 0, pitch: -.36, bob: 0, y: 0, vy: 0, step: 0 }, stick = { x: 0, y: 0, id: null }, keys = {};
@@ -76,7 +78,7 @@
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const DZ = 1, DW = 3, DH = 2, UP = 1.02;   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   function build(n) {
-    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = ''; rv = null; close = null; win = null;
+    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
     cfg = { top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     const room = (cx, w, s, floor) => {
@@ -221,7 +223,9 @@
   function loop(now) {
     raf = 0; if (!stage || !canvas.isConnected) { stage = null; return; }
     const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; fit();
-    let mx = stick.x + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), my = stick.y + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+    const flat = clock < flatT;   // ぺちゃんこの間は動けない
+    let mx = flat ? 0 : stick.x + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), my = flat ? 0 : stick.y + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+    if (Math.abs(kn.x) + Math.abs(kn.z) > .05) { const nx = me.x + kn.x * dt, nz = me.z + kn.z * dt; if (free(nx, me.z)) me.x = nx; else kn.x = 0; if (free(me.x, nz)) me.z = nz; else kn.z = 0; const q = Math.exp(-dt * 4.5); kn.x *= q; kn.z *= q; awake = now + 200; }   // 殴られて飛ぶ（マイクラのノックバック）
     const l = Math.hypot(mx, my), move = l > .08;
     if (move && dash.length) dash = dash.filter(d => d.hit && Math.hypot(d.x - me.x, d.z - me.z) < .1);   // 自分で動いたら、殴りに行くのをやめる
     if (dash.length) {
@@ -240,7 +244,15 @@
     if (turn && move) turn = null;   // 自分で歩いているときは、勝手に向きを変えない
     if (turn) { const k = 1 - Math.exp(-dt * 6); let d = turn.yaw - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * k; me.pitch += (turn.pitch - me.pitch) * k; if (clock > turn.t) turn = null; }
     const bob = move && !still() && !me.y ? Math.sin(me.bob) * .035 : 0;
-    cam.position.set(me.x, EYE + me.y + base + bob, me.z); cam.rotation.set(me.pitch, me.yaw, 0);
+    cam.position.set(me.x, EYE + me.y + base + bob - (flat ? 1.15 : 0), me.z); cam.rotation.set(me.pitch, me.yaw, 0); if (flat) awake = Math.max(awake, now + 120);
+    if (hand.arm) { const a = clock - punchT; hand.arm.position.z = a < .22 ? .22 - Math.sin(a / .22 * Math.PI) * .3 : .22; if (a < .22) awake = Math.max(awake, now + 60); }
+    if (riv && riv.p) {   // もう1人の回答者
+      const o = riv.o, p = riv.p, k = 1 - Math.exp(-dt * 12), dx = p[0] - o.position.x, dz = p[2] - o.position.z, mv = Math.hypot(dx, dz);
+      o.position.x += dx * k; o.position.z += dz * k; o.position.y += (Math.max(0, p[1]) - o.position.y) * k; o.rotation.y = p[3] + Math.PI; o.head.rotation.x = -p[4] * .8;
+      riv.ph = (riv.ph || 0) + Math.min(mv * 9, 1) * dt * 10; const sw = mv > .01 ? Math.sin(riv.ph) * .7 : 0; o.legs[0].rotation.x = sw; o.legs[1].rotation.x = -sw; if (clock - riv.punch > .25) { o.arms[0].rotation.x = -sw; o.arms[1].rotation.x = sw; } else o.arms[0].rotation.x = -1.5;
+      o.scale.y = clock < riv.flatT ? .2 : 1; if (mv > .01) awake = Math.max(awake, now + 100);
+    }
+    if (ham) { const a = clock - ham.t, y = a < .22 ? 3.2 - a / .22 * 3 : .2; ham.o.position.y = y; ham.o.rotation.z = a < .22 ? -.6 + a / .22 * .6 : 0; if (a > .9) { drop(ham.o); ham = null; } else awake = Math.max(awake, now + 60); if (ham && riv) { ham.o.position.x = riv.o.position.x; ham.o.position.z = riv.o.position.z; } }
     // 勝ったとき：自分の姿を前から見る
     hand.visible = !win && !close && !rv;
     if (close) {   // 最後の1体の顔に寄る
@@ -289,7 +301,7 @@
   document.addEventListener('pointerdown', e => {
     if (!stage || !stage.contains(e.target)) return;
     if (e.target.closest('.jump1')) { hop(); return; }
-    if (e.target.closest('.put1,.goto')) return;
+    if (e.target.closest('.put1,.goto,.pun1,.ham1')) return;
     const s = e.target.closest('.stick');
     if (s) { if (stick.id == null) { stick.id = e.pointerId; stick.el = s; tilt(e); } return; }
     if (!look && !e.button) look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, on: false };
@@ -320,6 +332,15 @@
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
     calm() { close = null; win = null; rv = null; turn = null; if (self) { drop(self); self = null; } },
+    // 回答者2人：もう1人の位置（p＝[x, y, z, 向き, 上下]）とスキン
+    rival(p, c) { if (!cfg || !world) return; if (!riv || riv.c !== c) { if (riv) drop(riv.o); riv = { o: person(c), c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(p[0], 0, p[2]); } riv.p = p; wake(300); },
+    rivalPunch() { if (riv) riv.punch = clock; wake(300); },
+    // 殴る：前にいて近ければ、飛ばす向きを返す
+    punch() { punchT = clock; wake(300); if (!riv || !riv.p) return null; const dx = riv.p[0] - me.x, dz = riv.p[2] - me.z, d = Math.hypot(dx, dz); if (d > 1.8 || d < .01) return null; const f = (dx * -Math.sin(me.yaw) + dz * -Math.cos(me.yaw)) / d; return f > .45 ? [dx / d, dz / d] : null; },
+    knock(dx, dz) { kn.x = dx * 7.5; kn.z = dz * 7.5; if (!me.y) { me.vy = 4.2; me.y = .001; } wake(900); },
+    squash(ms) { flatT = clock + ms / 1000; kn = { x: 0, z: 0 }; wake(ms + 200); },
+    get flat() { return clock < flatT; },
+    hammer(ms) { if (!riv) return false; riv.flatT = clock + .22 + ms / 1000; if (ham) drop(ham.o); const o = new T.Group(), wood = new T.MeshLambertMaterial({ color: 0x8a5a2b }), head = new T.MeshLambertMaterial({ color: 0x6b4423 }); const h = new T.Mesh(new T.BoxGeometry(.12, 1.1, .12), wood); h.position.y = 1.05; const b = new T.Mesh(new T.BoxGeometry(.9, .5, .5), head); b.position.y = .25; o.add(h, b); o.scale.setScalar(1.1); world.add(o); ham = { o, t: clock }; wake(1200); return true; },
     preload(ids) { if (ok()) ids.forEach(id => texture(id, 0)); },   // 隣の部屋の候補の絵を先に読みこむ（入ったときに空白にならないように）
     result(w) { if (!cfg || !st) return; close = null; win = null; rv = { t: clock, w: !!w }; if (!self) { self = person(st.skins.a); world.add(self); } if (setter) setter.visible = false; if (help) { drop(help.o); help = null; } wake(w ? 3600 : 900); }, enter() {   // 「となりの部屋へ」：一瞬で移らず、穴を通って歩いて入り、最後の1体の方を向く
       if (!cfg || !cfg.open || cfg.inBoss || dash.length) return; const zc = DZ + DW / 2; let p = { x: me.x, z: me.z };
