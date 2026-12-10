@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.15.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.15.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -306,7 +306,7 @@
   function duelReplyBy() { const D = G && G.duel; if (!D || !D.on || !D.wait) return; D.wait = false; botNow = true; submit(true); botNow = false; }
   // CPUの番：こちらの答えを当てに来る。上の段にCPUの予想を出し、ちがうのを自分で壊す
   // 3D の自分の陣地：聞かれている間は相手の予想（ちがうのは赤）、ふだんは相手が当てたものだけ
-  const duel3 = () => { const D = G.duel, sw = D.view && D.swap; return { view: !!D.view && !sw, opp: G.ans.map((id, i) => ({ id, v: G.av[i] })), ans: D.mine.map((id, i) => ({ id, v: D.mv[i] })), row: D.view && !sw ? D.ask.map((id, i) => id ? { id, v: D.askV[i], bad: D.bad.includes(i) } : null) : D.mine.map((id, i) => D.op.kept[i] ? { id, v: D.mv[i] } : null) }; };
+  const duel3 = () => { const D = G.duel, sw = D.view && D.swap; return { view: !!D.view && !sw, opp: D.mine.map((id, i) => ({ id, v: D.mv[i] })), ans: D.mine.map((id, i) => ({ id, v: D.mv[i] })), row: D.view && !sw ? D.ask.map((id, i) => id ? { id, v: D.askV[i], bad: D.bad.includes(i) } : null) : D.mine.map((id, i) => D.op.kept[i] ? { id, v: D.mv[i] } : null) }; };
   function duelAsk(given, gv) {
     const D = G.duel, o = D.op, n = D.mine.length, want = given || botGuess(o.rows, D.mine);
     const last = o.rows[o.rows.length - 1], g = given ? given.slice() : D.mine.map((x, i) => o.kept[i] ? x : last && last.r.marks[i] === 'semi' ? other(last.g[i]) : want[i]), r = judge(D.mine, g);   // 惜しかったら切りかえる
