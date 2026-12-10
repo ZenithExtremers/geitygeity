@@ -202,7 +202,7 @@
     const end = t + door.length * .3 + .1; work([cfg.half - .95, .2, DZ + .5], end, () => { cfg.open = true; if (!live()) cfg.home = [cfg.bx, 1.3, -9.9]; done(); }); wake((end - clock + 2.5) * 1000);
   }
   /* オンライン：1つずつこわす */
-  function crack(i) { const it = cfg && list()[i]; if (!it) return; const p = it.g.position; burst(p.x, p.y, p.z, it.s); bang('brk'); if (!isQ()) hitT = clock; wake(1200); }
+  function crack(i) { const it = cfg && list()[i]; if (!it) return; const p = it.g.position; burst(p.x, p.y, p.z, it.s); bang('brk'); if (cfg.duel) swing = clock; else if (!isQ()) hitT = clock; wake(1200); }
   function chip(n) { const o = door.find(x => x.n === n); if (!o) return; const p = o.position.clone(); door = door.filter(x => x !== o); drop(o); burst(p.x, p.y - .5, p.z, 1); bang('brk'); if (!isQ()) hitT = clock; if (!door.length) cfg.open = true; wake(1200); }
   // 出題者が近づいて殴る。着いたら run を呼ぶ
   const toward = (x, y, z, f) => ({ yaw: -Math.atan2(x - f.x, f.z - z), pitch: Math.max(-.9, Math.atan2(y - EYE - base, Math.hypot(x - f.x, z - f.z))) });

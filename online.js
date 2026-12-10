@@ -103,6 +103,8 @@ window.Online = function (X) {
       if (d.t === 'dset') { if (arr(d.a) && d.a.every(ok)) X.duelSetBy(d.a.slice(), arr(d.v) ? d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0) : Array(n).fill(0)); return; }
       if (d.t === 'dq') { if (arr(d.g) && d.g.every(x => x === null || ok(x))) X.duelAskBy(d.g, arr(d.v) ? d.v : null); return; }
       if (d.t === 'dr') return X.duelReplyBy();
+      if (d.t === 'dh') return X.duelHintBy();
+      if (d.t === 'dht') return X.duelHintGot(typeof d.x === 'string' ? d.x.slice(0, 60) : '');
       if (d.t === 'next') { if (M.skins[fr]) { M.next.add(fr); go2(); } return; }
       return;
     }

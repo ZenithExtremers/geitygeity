@@ -75,6 +75,9 @@ clips['h.forgot'] = say('h', '登録、忘れてるよ！', 1.15, HE)
 clips['a.dokkan'] = say('a', 'ドッカーン！', 1.1)
 for k, t in [('ask', '答え教えてよ。'), ('rich', 'めっちゃ金持ちだよ。')]:
     clips['a.t.' + k] = say('a', t, 1.2); clips['c.t.' + k] = say('a', t, 1.2, 4)
+for k, t in [('hint', 'ヒントちょうだい。'), ('wait', 'ちょっと待って。'), ('nice', 'ナイス！'), ('hard', 'むずすぎ！'), ('got', 'わかったかも。'), ('uso', 'うそだろ！？'), ('give', '降参。')]:
+    clips['a.t.' + k] = say('a', t, 1.2); clips['c.t.' + k] = say('a', t, 1.2, 4)
+for cid, name, cat in chars: clips[f'c.n.{cid}'] = say('a', name, 1.5, 4)   # 対面のCPUが置きながら言う
 clips['q.noans'] = say('q', '教えるわけないでしょ。', 1.15, UP)
 clips['q.norich'] = say('q', 'お金じゃ教えないよ。', 1.15, UP)
 toc, body, pos = {}, b'', 0
