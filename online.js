@@ -39,7 +39,7 @@ window.Online = function (X) {
   }
   const fresh = host => ({ host, me: host ? 0 : -1, n: 2, cfg: null, round: 1, wins: {}, next: new Set(), skins: {}, started: false });
   function make(lv) {
-    M = fresh(true); M.cfg = { lv, genre: S().genre.slice(), limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: S().onmode === 'trio' && !!S().onface }; M.n = need(M.cfg); M.skins[0] = S().skin;
+    M = fresh(true); M.cfg = { lv, genre: S().genre.slice(), limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: false }; M.n = need(M.cfg); M.skins[0] = S().skin;
     room(null); Net.make(M.n - 1);
   }
   const kind = c => c.mode === 'trio' ? `回答者2人・出題者は${c.cpu ? 'CPU' : '人'}・手数無制限` : '1対1';
@@ -88,6 +88,7 @@ window.Online = function (X) {
     if (!M.role) return;
     if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
+      if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -3 - d.p[2], d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう
       if (fr === rival()) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
       View3D.remote(d.p); return;
@@ -95,6 +96,15 @@ window.Online = function (X) {
     if (d.t === 'tau') {   // あおり（だれでも送れる。決まったセリフだけ）
       if (d.r !== M.round || !Object.prototype.hasOwnProperty.call(X.TAUNT, d.k)) return; const c = $('#cap');
       if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who(fr)}「${X.TAUNT[d.k]}」`; c.append(sp); } Voice.say('c.t.' + d.k); return;
+    }
+    if (M.role === 'd') {   // 対面のやりとり
+      if (d.t === 'next' && d.r === M.round && M.skins[fr]) { M.next.add(fr); return go2(); }
+      if (d.r !== M.round) return; const n = LEVELS[M.cfg.lv].n, arr = a => Array.isArray(a) && a.length === n;
+      if (d.t === 'dset') { if (arr(d.a) && d.a.every(ok)) X.duelSetBy(d.a.slice(), arr(d.v) ? d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0) : Array(n).fill(0)); return; }
+      if (d.t === 'dq') { if (arr(d.g) && d.g.every(x => x === null || ok(x))) X.duelAskBy(d.g, arr(d.v) ? d.v : null); return; }
+      if (d.t === 'dr') return X.duelReplyBy();
+      if (d.t === 'next') { if (M.skins[fr]) { M.next.add(fr); go2(); } return; }
+      return;
     }
     if (d.t === 'pun' || d.t === 'ham') {   // もう1人の回答者に殴られた／ハンマーでつぶされた
       if (fr !== rival() || d.r !== M.round || !G() || M.over) return;
@@ -132,7 +142,7 @@ window.Online = function (X) {
       if (!M.started) { room(Net.code); if (Net.ids.length >= M.n - 1) { M.started = true; tx({ t: 'begin', skins: M.skins }); awake(); snd('go'); start(); } return; }
     } else {
       if (fr !== 0) return; const c = d.cfg || {};
-      if (!M.cfg) { if (!Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: c.mode === 'trio' ? 'trio' : 'duel', cpu: !!c.cpu, face: !!c.face }; M.n = need(M.cfg); }
+      if (!M.cfg) { if (!Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: ['trio', 'face'].includes(c.mode) ? c.mode : 'duel', cpu: !!c.cpu, face: false }; M.n = need(M.cfg); }
       roster(d.skins); if (!M.started) return wait0();
     }
     // つなぎ直したとき：足りないものを送り合う
@@ -150,6 +160,7 @@ window.Online = function (X) {
     M.role = M.me === r.s ? 'q' : M.me === M.owner ? 'a' : r.a.includes(M.me) ? 'b' : 'x'; M.next = new Set(); M.over = null; Q = sentAns = endMsg = null; until = 0; X.genre(M.cfg.genre); X.setG(null);
     X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
+    if (M.cfg.mode === 'face') { M.role = 'd'; X.duelSet(M.cfg.lv, true); return; }   // 対面：2人とも出題者で回答者
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();
     else show('onwait', head('回答者', tally()) + `<div class="mid"><div class="pic">${svg('gaiety')}</div><p class="big">${M.cfg.cpu ? 'CPUが答えを<br>並べています' : `${who(M.setter)}が答えを<br>並べています`}</p><p>${M.ans.length > 1 ? `最初に聞くのは${who(M.ans[0])}` : 'ちょっと待ってね'}</p></div>`);
@@ -356,7 +367,7 @@ window.Online = function (X) {
       <div class="col"><p class="note" role="status">${mine ? `あと${left}人が押すのを待っています…` : M.next.size ? 'ほかの人は続ける気まんまん！' : nx.s < 0 ? `次は${who(nx.a[0])}から聞く` : `次は${who(nx.s)}が出題`}</p><button class="b main" data-a="onNext" ${mine ? 'disabled' : ''}>${trio && M.cfg.cpu ? '続ける' : '交代して続ける'}</button><button class="b" data-a="onQuit">やめる</button></div>`);
   }
   function next() { if (!M || !M.over || M.next.has(M.me)) return; M.next.add(M.me); tx({ t: 'next', r: M.round }); go2(); }
-  function go2() { if (!M.over) return; if (M.next.size >= M.n) { M.round++; start(); } else board(); }
+  function go2() { if (!M.over) return; if (M.next.size >= M.n) { M.round++; start(); } else if (M.role === 'd') { const p = $('#dnote'); if (p) p.textContent = M.next.has(M.me) ? '相手を待っています…' : '相手はもう一回やる気まんまん！'; } else board(); }
 
   function count() {
     if (!M || !until) return;
@@ -367,7 +378,12 @@ window.Online = function (X) {
 
   return {
     menu, join, make, end, ask, wall, btn, push, entered, result, ready, hit, bTry, myTurn, LIM,
-    get rival() { return rival() >= 0; }, get face() { return !!(M && M.cfg && M.cfg.face); },
+    get rival() { return rival() >= 0; },
+    duelSend(o) { if (M && M.role === 'd') tx({ ...o, r: M.round }); },
+    duelFirst: () => !!M && (M.me + M.round) % 2 === 1,   // 先に聞く人は回ごとに交代（1回目はホストから）
+    duelEnd(win) { if (!M) return; M.over = { win }; if (win) M.wins[M.me] = (M.wins[M.me] || 0) + 1; else { const o = M.me ? 0 : 1; M.wins[o] = (M.wins[o] || 0) + 1; } },
+    duelScore: () => M ? `あなた ${M.wins[M.me] || 0}勝 / 相手 ${M.wins[M.me ? 0 : 1] || 0}勝` : '',
+    oppSkin: () => Skin.get((M && M.skins[M.me ? 0 : 1] || skinOf()).a, 'a'), get face() { return !!(M && M.cfg && M.cfg.face); },
     taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
     punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); },
@@ -385,7 +401,7 @@ window.Online = function (X) {
       onAuto() { if (Q && !M.over && tx({ t: 'auto', r: M.round }, M.owner) && Q.ph === 'wall') Q.walling = true; },
       onTab(d) { tabL = d.k; document.querySelectorAll('[data-a=onTab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tabL)); $('#sy').innerHTML = lines(); $('#sy').scrollTop = 0; },
       onAns() { const a = (x, v) => `<div>${svg(x, v)}</div>`; const rows = Q.top ? [[Q.top.ans, Q.top.av], [Q.ans, Q.av]] : Q.ans2 ? [[Q.ans, Q.av], [Q.ans2, Q.av2]] : [[Q.ans, Q.av]]; open(`<h2>答え</h2>${rows.map(([r, v], k) => `${rows.length > 1 ? `<p class="note">${k + 1}段目${Q.top ? (k ? '（いまここ）' : '') : k ? '' : '（いまここ）'}</p>` : ''}<div class="ans">${r.map((x, i) => a(x, v[i])).join('')}</div><p class="note">${r.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('')}${Q.last ? `<p>最後の1体</p><div class="last">${svg(Q.last)}</div><p class="note">${BY[Q.last].name}</p>` : ''}<p class="note">出題者からは、左右が逆に見えます。</p><button class="b" data-a="close">とじる</button>`); },
-      limit(d) { S().limit = +d.k; X.save(); X.levels('on'); }, onmode(d) { S().onmode = d.k === 'trio' ? 'trio' : 'duel'; X.save(); X.levels('on'); }, oncpu(d) { S().oncpu = d.k === '1'; X.save(); X.levels('on'); }, onface(d) { S().onface = d.k === '1'; X.save(); X.levels('on'); }
+      limit(d) { S().limit = +d.k; X.save(); X.levels('on'); }, onmode(d) { S().onmode = ['trio', 'face'].includes(d.k) ? d.k : 'duel'; X.save(); X.levels('on'); }, oncpu(d) { S().oncpu = d.k === '1'; X.save(); X.levels('on'); }, onface(d) { S().onface = d.k === '1'; X.save(); X.levels('on'); }
     }
   };
 };
