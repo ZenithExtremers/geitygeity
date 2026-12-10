@@ -92,6 +92,19 @@ for k, t in [('thatok', 'それ正解だよ。'), ('chigau', '違う！')]:
     clips['q.' + k] = say('q', t, 1.15, UP); clips['a.rep.' + k] = say('a', t, 1.15); clips['c.rep.' + k] = say('a', t, 1.15, 4)
 clips['q.zuru1'] = say('q', 'ズルしてるからだ。', 1.15, UP); clips['q.zuru2'] = say('q', 'ズルしたじゃん！', 1.15, UP)
 clips['c.zuru1'] = say('a', 'ズルしてるからだ。', 1.15, 4); clips['c.zuru2'] = say('a', 'ズルしたじゃん！', 1.15, 4)
+# ヒントの型：2（お前みたいな〜）、4（違うけど、〇〇だね）、5（ズルすんな）、7（カンニング手伝うな）
+SELF = {'stupidity': 'お前みたいなバカだよ', 'kawaiity': 'お前みたいにかわいいやつだよ', 'obesity': 'お前見りゃわかんだろ', 'nerdity': 'お前みたいなオタクだよ', 'speedity': 'お前みたいにせっかちなやつだよ',
+    'cruelty': 'お前みたいに怒りっぽいやつだよ', 'falsity': 'お前みたいなうそつきだよ', 'verity': 'お前とちがって正直なやつだよ', 'curiosity': 'お前みたいな知りたがりだよ', 'lovity': 'お前のことが大好きなやつだよ',
+    'gaiety': 'お前みたいに陽気なやつだよ', 'gymity': 'お前とちがって強いやつだよ', 'moggity': 'お前とちがってあごがすごいやつだよ', 'timidity': 'お前みたいにビビりなやつだよ', 'anxiety': 'お前みたいに心配性なやつだよ',
+    'vanity': 'お前みたいなナルシストだよ', 'celebrity': 'お前とちがって有名なやつだよ', 'maturity': 'お前とちがって大人なやつだよ', 'hilarity': 'お前みたいにうるさいやつだよ', 'likity': 'お前が好きだ', 'copity': 'お前をつかまえるやつだよ', 'sussity': 'お前みたいにあやしいやつだよ'}
+for k, t in SELF.items(): clips['q.self.' + k] = say('q', t + '。', 1.15, UP); clips['c.self.' + k] = say('a', t + '。', 1.15, 4)
+CLOSE = {'rich': '金持ちだね', 'cute': 'かわいいね', 'scary': 'こわいやつだね', 'truth': 'うそとほんとのやつだね', 'fast': '速いね', 'shiny': '光ってるね', 'strong': '体がすごいね',
+    'base': '定番だね', 'tok': 'ティックトックっぽいね', 'movie': '動画に出てたね', 'orig': '限定のやつだね', 'mind': '性格のやつだね', 'body': '体のやつだね', 'sci': '理科っぽいね', 'soc': '社会のやつだね', 'play': '遊びのやつだね', 'food': '食べ物だね'}
+for k, t in CLOSE.items():
+    w = '違うけど、' + t + '。'; clips['q.ckc.' + k] = say('q', w, 1.15, UP); clips['a.rep.ckc.' + k] = say('a', w, 1.15); clips['c.rep.ckc.' + k] = say('a', w, 1.15, 4)
+clips['q.zurusuna'] = say('q', 'ズルすんな！', 1.1, UP); clips['c.zurusuna'] = say('a', 'ズルすんな！', 1.1, 4)
+clips['q.shikata'] = say('q', 'しかたないなあ。', 1.2, UP)
+clips['q.kanning'] = say('q', 'カンニング手伝うな！', 1.15, UP)
 clips['q.duelgo'] = say('q', 'さあ、勝負！', 1.1, UP)
 clips['c.duel'] = say('a', '勝負だ！', 1.1, 4)
 clips['c.ban'] = say('a', 'バーン！', 1.1, 4); clips['c.dokkan'] = say('a', 'ドッカーン！', 1.1, 4)
