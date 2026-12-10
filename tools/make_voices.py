@@ -88,6 +88,10 @@ for n in range(2, 9): clips[f'c.rep.cnt.{n}'] = say('a', f'{n}個正解！', 1.1
 for cid, name, cat in chars: clips[f'c.rep.not.{cid}'] = say('a', name + 'じゃない。', 1.2, 4); clips[f'c.rep.there.{cid}'] = say('a', name + 'は、あるけど、そこじゃない。', 1.2, 4)
 for k, t in [('yoshi', 'よし！'), ('kita', 'きた！'), ('maji', 'マジか。'), ('e', 'え？'), ('nande', 'なんで！？')]: clips['c.r.' + k] = say('a', t, 1.2, 4)
 clips['c.ok'] = say('a', '正解だよ！', 1.15, 4)
+for k, t in [('thatok', 'それ正解だよ。'), ('chigau', '違う！')]:
+    clips['q.' + k] = say('q', t, 1.15, UP); clips['a.rep.' + k] = say('a', t, 1.15); clips['c.rep.' + k] = say('a', t, 1.15, 4)
+clips['q.zuru1'] = say('q', 'ズルしてるからだ。', 1.15, UP); clips['q.zuru2'] = say('q', 'ズルしたじゃん！', 1.15, UP)
+clips['c.zuru1'] = say('a', 'ズルしてるからだ。', 1.15, 4); clips['c.zuru2'] = say('a', 'ズルしたじゃん！', 1.15, 4)
 clips['q.duelgo'] = say('q', 'さあ、勝負！', 1.1, UP)
 clips['c.duel'] = say('a', '勝負だ！', 1.1, 4)
 clips['c.ban'] = say('a', 'バーン！', 1.1, 4); clips['c.dokkan'] = say('a', 'ドッカーン！', 1.1, 4)

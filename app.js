@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.18.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.19.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -334,7 +334,7 @@
     manipulity: ['人をあやつる', '気づいたらあやつられてる', '黒幕っぽい'], eclipsity: ['太陽をかくす', '昼を夜にする', '日食'], gaiety: ['めっちゃカラフル', '虹色', 'いつも陽気'],
     obesity: ['食べ物にくわしい', 'ナプキンしてる', 'ふくよか'], moggity: ['あごがすごい', '顔の圧が強い', 'あごのラインで勝負'], speedity: ['めっちゃ速い', '止まれない', 'いつも走ってる'],
     nerdity: ['オタク', '語りだすと3時間', 'くわしすぎる'], goddity: ['まぶしい', '神っぽい', '直視できない'], angelity: ['羽がある', '天使っぽい', '小さい羽で飛ぶ'],
-    stupidity: ['何も考えてない', 'いちばん楽しそう', 'おバカ'], subscribity: ['赤い', '登録すると白くなる', '登録してほしがってる']
+    stupidity: ['何も考えてない', 'プロペラの帽子', 'おバカ'], kawaiity: ['めっちゃかわいい', 'キラキラの目', 'ピンクでほっぺが赤い'], subscribity: ['赤い', '登録すると白くなる', '登録してほしがってる']
   };
   function hintsFor(ans, kept) { const ids = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))]; return ids.slice(0, 3).map(id => { const c = BY[id]; return HINT[id] ? pick(HINT[id]) : Math.random() < .5 ? c.desc.split('。')[0] : `意味は「${c.mean}」`; }); }
   function duelHintAsk() {
@@ -354,6 +354,7 @@
   // 決着：「そこまで！〇〇の勝ち！」
   const CR = { yoshi: 'よし！', kita: 'きた！', maji: 'マジか。', e: 'え？', nande: 'なんで！？' };
   function duelEnd(win) {
+    if (win && !G.duel.on && !G.zuru && Math.random() < .5) { G.zuru = 1; const g = G; return talks([['c', 'CPU「ズルしてるからだ。」', 'c.zuru1'], ['c', 'CPU「ズルしたじゃん！」', 'c.zuru2']], g).then(() => { if (G === g) duelEnd(true); }); }   // CPUの負けおしみ
     const D = G.duel, g = G, who = win ? 'you' : D.on ? 'opp' : 'cpu'; busy = true; lock(); snd(win ? 'win' : 'lose'); if (win) confetti();
     caption('q', `そこまで！<br>${win ? 'あなた' : D.on ? '相手' : 'CPU'}の勝ち！`);
     Promise.resolve(Voice.say('q.end')).then(d => sleep(Math.max(300, (d || .6) * 1000))).then(() => G === g && Voice.say('q.winby.' + who)).then(d => sleep(Math.max(1400, (d || 1) * 1000 + 900))).then(() => { if (G === g) result(); });
@@ -559,7 +560,7 @@
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (me) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => { if (G === g) result(); });   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
+      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => { if (G === g) result(); });   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
@@ -624,13 +625,14 @@
       if (subF) return sleep(D ? 1200 : 700).then(() => { if (G !== g) return 0; caption('h', 'サブスクライビティ「登録、忘れてるよ！」'); return Voice.say('h.forgot'); });   // 壊し終わってから
       if (D) { cap1('c', `${opp}「${say}」`); return Voice.say('c.rep.' + vk); }   // 対面：返事は壊した相手が言う
       subtitle(say, 0); return Voice.say('q.' + vk); };
-    Voice.stop(); snd(win ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost', cnt: 'some' }[key] || key);
+    Voice.stop(); snd(win ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost', cnt: 'some', thatok: 'almost', chigau: 'zero' }[key] || key);
     let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
-    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => react(key, win));
+    const lol = !win && (key === 'zero' || key === 'eat') && Math.random() < .35;   // 相手が笑う：読み上げず、ト書き字幕と笑い声
+    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => { if (lol && G === g) { cap1(D ? 'c' : 'q', '＊笑う＊'); snd('laugh'); return sleep(1300); } }).then(() => react(key, win));
     if (win || over) wrap(win, more);
   }
   // 回答者のひとこと（返事のすぐあと）
-  const REACT = { zero: ['e', 'maji'], not: ['e', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
+  const REACT = { thatok: ['yoshi', 'kita'], chigau: ['e', 'maji'], zero: ['e', 'maji'], not: ['e', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
   const RT = { e: 'え？', chigau: 'ちがう！', maji: 'マジか', yoshi: 'よし！', kita: 'きた！', ato: 'あとちょっと！', oshii: '惜しい！', yossha: 'よっしゃ！', doko: 'どこだ？', uso: 'うそだろ！？' };
   function react(key, win, ms) {
     if (typeof key !== 'string') return; if (!REACT[key]) key = Object.keys(LINES).find(k => LINES[k] === key) || (win ? 'all' : ''); const a = REACT[win ? 'all' : key]; if (!a) return;

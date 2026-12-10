@@ -34,12 +34,14 @@
   const line = (hit, n) => LINES[lineKey(hit, n)];
 
   // 動画モードの返事。before＝前から正解して残っているマス。置いていないマス(null)があってもいい
-  const TALK = { cnt: '〇個正解！', not: '〇じゃない', there: '〇はあるけど、そこじゃない', right: '全部正解してるじゃん！', eat: 'それ食えねぇって！' };
+  const TALK = { thatok: 'それ正解だよ。', chigau: '違う！', cnt: '〇個正解！', not: '〇じゃない', there: '〇はあるけど、そこじゃない', right: '全部正解してるじゃん！', eat: 'それ食えねぇって！' };
   function reply(answer, guess, before) {
     const r = judge(answer, guess), put = guess.map((x, i) => i).filter(i => guess[i] && !(before && before[i]));
     const hit = put.filter(i => r.marks[i] === 'hit').length, kinds = [...new Set(put.map(i => base(guess[i])))];
     if (r.win) return { key: 'all' };
     if (put.some(i => r.marks[i] === 'semi')) return { key: 'semi' };
+    if (put.length === 1 && hit === 1) return { key: 'thatok' };   // 1つだけ置いて当たり：「それ正解だよ。」
+    if (put.length === 1 && !hit && r.marks[put[0]] !== 'near' && Math.random() < .4) return { key: 'chigau' };   // 1つだけ置いてはずれ：「違う！」
     if (!hit) return kinds.length !== 1 ? { key: 'zero' } : kinds[0] === 'hamster' && !answer.includes('hamster') ? { key: 'eat' } : { key: put.some(i => r.marks[i] === 'near') ? 'there' : 'not', id: kinds[0] };
     if (r.hit === answer.length - 1) return { key: 'almost' };
     return hit === 1 ? { key: 'one' } : hit === put.length ? { key: 'right' } : { key: 'cnt', n: hit };   // 動画のように「〇個正解！」

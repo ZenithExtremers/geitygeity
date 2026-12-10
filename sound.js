@@ -42,6 +42,7 @@
     },
     tap: () => tone(520, 0, .05, 'triangle', .09),
     put: () => { noise(0, .05, 900, .3); tone(190, 0, .09, 'sine', .34, 110); tone(520, .012, .05, 'triangle', .07); },
+    laugh: () => { [0, .16, .3, .43, .55].forEach((t, i) => { tone(520 - i * 45, t, .11, 'sawtooth', .12, 380 - i * 40); noise(t, .08, 2400, .05); }); },   // 笑い声（「ハハハハ」）
     brk: () => { noise(0, .05, 1700, .34); noise(.045, .06, 1000, .3); noise(.1, .09, 620, .22); tone(130, 0, .12, 'triangle', .2, 60); },
     step: () => noise(0, .045, 420, .1), jump: () => { noise(0, .06, 500, .12); tone(260, 0, .1, 'sine', .07, 420); }, land: () => { noise(0, .07, 340, .2); tone(95, 0, .09, 'sine', .18, 55); },
     go: () => { tone(220, 0, .08, 'square', .06); tone(330, .08, .1, 'square', .06); },
@@ -55,7 +56,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0, c: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=27').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=28').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
