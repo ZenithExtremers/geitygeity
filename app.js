@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.38.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.38.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -275,7 +275,7 @@
     // av：答えの中のランダミティの見た目。ここで1つに決めて変えない
     const rv = rand(VARIANTS);
     const p = poolOf(lv); fresh3 = true;
-    return { mode, lv, pool: p, genre: genre().length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: mode === 3 ? 'movie' : S.judge, ans, av: av || zeros(n).map(() => rv), slots: Array(n).fill(null), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
+    return { mode, lv, pool: p, genre: genre().length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: mode === 3 ? 'movie' : S.judge, ans, av: av || zeros(n).map(() => rv), slots: Array(n).fill(null), v: zeros(n), rows: [], say: '' }   // 最初の「さあ、当ててみて」は出さない;
   }
   // ロング（長い棚）と特別ルールの準備
   function special(g) {
@@ -623,7 +623,7 @@
       <div class="low">${G.ans.map((x, i) => !x ? '<div class="hole off"></div>' : kept(i) || G.done ? `<div class="hole open ${old && last.r.marks[i] === 'hit' && was[i] !== 'hit' ? 'new' : ''}">${svg(x, G.av[i])}</div>` : '<div class="hole">？</div>').join('')}</div>
       <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div>`) + comp('', 'go', '空きに<br>全部置く', 'reset', null, true), 'game mv');
     enter(old && !last.done ? last.g.map((id, i) => ({ i, id, v: last.v[i] })).filter(x => x.id && !G.slots[x.i] && !(G.broken || []).includes(x.i)) : null);
-    caption('q', G.say); goBtn(); tried();
+    if (G.say) caption('q', G.say); goBtn(); tried();
   }
   function log() { open(`<h2>りれき</h2>${G.rows.length ? `<div class="shelf">${G.rows.map((r, i) => rowHtml(r, i)).join('')}</div>` : '<p>まだ聞いていません。</p>'}<button class="b" data-a="close">とじる</button>`); }
 
