@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.22.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.23.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -18,7 +18,7 @@
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
-    if (!['own', 'idk'].includes(d.menuBgm)) d.menuBgm = 'own'; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
+    if (!['own', 'idk'].includes(d.menuBgm)) d.menuBgm = 'own'; if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
@@ -40,7 +40,11 @@
   const snd = k => Sound.play(k);
   let gen1 = null;   // オンラインでは、部屋を作った人のジャンルを使う
   const genre = () => gen1 || S.genre;
-  const poolOf = lv => genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
+  // 反対ギミック：答えは、マスの上に出る「お題」の反対
+  const OPP = {}; [['verity', 'falsity'], ['humility', 'vanity'], ['felicity', 'anxiety'], ['timidity', 'brutality'], ['solidity', 'fluidity'], ['visibility', 'invisibility'], ['minority', 'majority'], ['reality', 'virtuality'], ['density', 'porosity'], ['cruelty', 'lovity'], ['obesity', 'salad'], ['maturity', 'babyty'], ['zombity', 'vitality'], ['nerdity', 'gymity'], ['brevity', 'infinity'], ['civility', 'atrocity'], ['popularity', 'notoriety']].forEach(([a, b]) => { if (BY[a] && BY[b]) { OPP[a] = b; OPP[b] = a; } });
+  const rule1 = () => S.judge === 'movie' && !S.rival ? S.rule : '';   // 特別ルール（1人用・動画・ライバルなし）
+  const rulePool = r => r === 'diet' ? CHARS.filter(c => c.cat === 'food').map(c => c.id) : Object.keys(OPP);
+  const poolOf = (lv, ru = rule1()) => ru ? rulePool(ru) : genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
   const statKey = (lv, j, g) => lv + '.' + j + (g ? '.g' : '');
   const MATCH = ['game', 'qgame'];   // 試合中の画面
   const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
@@ -74,9 +78,10 @@
       ${!duo && S.judge === 'movie' ? `<div class="opt"><h3>ライバル</h3>${seg('rival', S.rival === 'duel' ? 'duel' : S.rival ? '1' : '0', [['0', 'なし'], ['1', 'CPUと同じ棚'], ['duel', 'CPUと対面']])}<p class="note">${S.rival === 'duel' ? 'お互いに答えを並べて、交代で相手の答えを当て合う。CPUが聞いてきたら、ちがうのを自分で壊す。先に全部当てたほうの勝ち。' : S.rival ? 'CPUと交代で同じ棚に置く。手数は無制限で、最後に当てたほうの勝ち。相手をタップで殴れる。' : '1人で当てる。'}</p></div>${S.rival === true ? `<div class="opt"><h3>CPUが殴ってくる</h3>${seg('botHit', S.botHit === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}</div>` : ''}` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
-      <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).map(([k, l]) => {
+      ${!duo && S.judge === 'movie' && !S.rival ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたはオベシティ。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
+      <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).filter(([k, l]) => !l.long || !duo && S.judge === 'movie' && !S.rival).map(([k, l]) => {
       const s = S.stat[statKey(k, S.judge, S.genre.length)];
-      return `<button class="b lv" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${net && S.onmode === 'trio' ? '手数無制限' : l.turns + '手まで'}</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
+      return `<button class="b lv" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${l.long ? '形とジャンルが変わる・' : ''}${net && S.onmode === 'trio' ? '手数無制限' : l.turns + '手まで'}</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
     }).join('')}</div></div>`);
     $('.scroll').scrollTop = y;
   }
@@ -208,10 +213,24 @@
     const p = poolOf(lv); fresh3 = true;
     return { mode, lv, pool: p, genre: genre().length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: mode === 3 ? 'movie' : S.judge, ans, av: av || zeros(n).map(() => rv), slots: Array(n).fill(null), v: zeros(n), rows: [], say: 'さあ、当ててみて' };
   }
+  // ロング（長い棚）と特別ルールの準備
+  function special(g) {
+    const L = LEVELS[g.lv], ru = rule1();
+    if (ru) sel = g.pool.find(x => x !== 'hamster') || STAR;
+    if (ru === 'opp') { g.rule = 'opp'; g.odai = makeAnswer(Object.keys(OPP), g.ans.length).map(base).map(x => OPP[x] ? x : 'verity'); g.ans = g.odai.map(x => OPP[x]); }
+    else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); }
+    if (L.long && movie()) {
+      g.shape = pick(['line', 'stairs', 'tower']);
+      if (!ru) {   // 区間ごとにジャンルが変わる（4マスずつ）
+        const cats = [...new Set(g.pool.map(x => BY[x].cat))].filter(c => g.pool.filter(x => BY[x].cat === c && x !== 'hamster').length >= 2);
+        if (cats.length >= 2) { const cs = cats.sort(() => Math.random() - .5).slice(0, 3), k = Math.ceil(g.ans.length / cs.length); g.segs = cs.map((c, i) => ({ from: i * k, to: Math.min(g.ans.length, (i + 1) * k) - 1, cat: c, name: CATS.find(x => x[0] === c)[1] })); g.segs.forEach(sg => { const a = makeAnswer(g.pool.filter(x => BY[x].cat === sg.cat), sg.to - sg.from + 1); a.forEach((x, j) => { g.ans[sg.from + j] = x; }); }); }
+      }
+    }
+  }
   // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
   function opening() {
     const g = G, wait = 0;
-    later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'q.duelgo' : 'q.start'); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000);   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
+    later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'q.duelgo' : 'q.start'); const x = G.rule === 'diet' ? ['ダイエットの時間だ。<br>食べ物だけ当ててみな', 'q.diet'] : G.rule === 'opp' ? ['上のお題の、<br>反対のやつを並べてね', 'q.opp'] : G.segs ? ['長いぞ。<br>ジャンルも変わるからな', 'q.long'] : G.shape ? ['長いぞ。<br>全部当てられるかな？', 'q.long2'] : null; if (x) later(() => { if (G === g && !G.rows.length) { caption('q', x[0]); Voice.say(x[1]); } }, 1500); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000);   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
   }
   /* ---------- 動画モードの舞台 ---------- */
   let pos = 0;   // 回答者が立っているマス
@@ -223,7 +242,7 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: Skin.get(S.skin.a, 'a'), q: On.oppSkin() } : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: Skin.get(S.skin.a, 'a'), q: On.oppSkin() } : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); }); tried(); goBtn(); }
@@ -346,12 +365,13 @@
     vanity: 'お前みたいなナルシストだよ', celebrity: 'お前とちがって有名なやつだよ', maturity: 'お前とちがって大人なやつだよ', hilarity: 'お前みたいにうるさいやつだよ', likity: 'お前が好きだ', copity: 'お前をつかまえるやつだよ', sussity: 'お前みたいにあやしいやつだよ'
   };
   // 型4：外れを返すとき「違うけど、〇〇だね」。置いたキャラと残りの答えの共通点（なければ同じ分類）
-  const TRAIT = { rich: ['金持ちだね', 'celebrity nobility royalty goddity popularity'], cute: ['かわいいね', 'lovity kawaiity likity'], scary: ['こわいやつだね', 'cruelty brutality atrocity calamity notoriety'], truth: ['うそとほんとのやつだね', 'verity falsity sincerity reality'], fast: ['速いね', 'speedity velocity'], shiny: ['光ってるね', 'luminosity goddity angelity eclipsity electricity'], strong: ['体がすごいね', 'gymity vitality obesity density moggity'] };
-  const CATW = { base: '定番だね', tok: 'TikTokっぽいね', movie: '動画に出てたね', orig: '限定のやつだね', mind: '性格のやつだね', body: '体のやつだね', sci: '理科っぽいね', soc: '社会のやつだね', play: '遊びのやつだね', food: '食べ物だね' };
+  const TRAIT = { rich: ['金持ちだね', 'celebrity nobility royalty goddity popularity'], cute: ['かわいいね', 'lovity kawaiity likity'], scary: ['こわいやつだね', 'cruelty brutality atrocity calamity notoriety'], truth: ['うそとほんとのやつだね', 'verity falsity sincerity reality'], fast: ['速いね', 'speedity velocity'], shiny: ['光ってるね', 'luminosity goddity angelity eclipsity electricity'], strong: ['体がすごいね', 'gymity vitality obesity density moggity robesity cruelbesity gaybesity falsbesity subbesity babycruelbesity mrbesity'], spooky: ['こわいね', 'pumpkinity zombity ghostity calamity'], baby: ['ちっちゃいね', 'babyty babycruelbesity brevity'] };
+  const CATW = { hallo: 'ハロウィンっぽいね', besity: '太ってるね', shape: '形のやつだね', base: '定番だね', tok: 'TikTokっぽいね', movie: '動画に出てたね', orig: '限定のやつだね', mind: '性格のやつだね', body: '体のやつだね', sci: '理科っぽいね', soc: '社会のやつだね', play: '遊びのやつだね', food: '食べ物だね' };
   function closeTo(put, left) {
     for (const [k, [, ids]] of Object.entries(TRAIT)) { const l = ids.split(' '); if (put.some(x => l.includes(x)) && left.some(x => l.includes(x))) return k; }
     const c = put.map(x => BY[x].cat).find(c => left.some(x => BY[x].cat === c)); return c || null;
   }
+  const PART = { hantai: '反対だね！', chikai: '近い！', niteru: '似てるけど、違う', chotto: 'ちょっと正解！' };
   const closeText = k => '違うけど、' + (TRAIT[k] ? TRAIT[k][0] : CATW[k]);
   function hintsFor(ans, kept) { const ids = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))]; return ids.slice(0, 3).map(id => { const c = BY[id]; return HINT[id] ? pick(HINT[id]) : Math.random() < .5 ? c.desc.split('。')[0] : `意味は「${c.mean}」`; }); }
   function duelHintAsk() {
@@ -476,7 +496,7 @@
       busy = false; speak('h', t); if (key) Voice.say(key, key[0] === 'h' ? h.rate : 0); $('#pal').innerHTML = palItems();
       if (G.fin) { const el = document.querySelector('.slot'); if (!G.fin.cur) { el.innerHTML = ''; el.classList.add('empty'); } } else $('#mut').textContent = 'ヒント：' + t;
       goBtn();
-      if (Math.random() < .5) { const g = G; later(() => { if (G === g && !G.done) talks([['q', 'カンニング手伝うな！', 'q.kanning']], g); }, Math.max(2.2, t.length * .14) * 1000); }   // 型7：ヒント役が教えると、出題者が怒る
+      if (Math.random() < .5) { const g = G; later(() => { if (G === g && !G.done) (cap1('q', '＊ズル＊'), sleep(900)).then(() => G === g && talks([['q', 'カンニング手伝うな！', 'q.kanning']], g)); }, Math.max(2.2, t.length * .14) * 1000); }   // 型7：ヒント役が教えると、出題者が怒る
     };
     if (sub) { turn(); speak('a', 'ドッカーン！！'); snd('brk'); Voice.say('a.dokkan'); return later(tell, 1000); }
     turn(); speak('a', h.call); const g = G;   // 頼む声→間→「おっけー！」→間→ヒント
@@ -593,10 +613,10 @@
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (me) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
       subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => { if (G === g) result(); });   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
+      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => G === g && me && $('.stage.fp') && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp')) { View3D.wide(); return sleep(2300); } }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
-  const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); later(result, 3700); };
+  const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };
 
   function rowHtml(r, i, isNew) {
     const man = !!r.say, j = man ? 'movie' : G.judge;
@@ -637,11 +657,17 @@
     let rep;
     const n = G.ans.length, win = row.r.win, mv = movie(), over = !win && !G.free && G.rows.length >= LEVELS[G.lv].turns && !(mv && row.r.hit + row.r.semi === n),   // あとは切りかえるだけなら、まだ終わらない
       rep0 = mv && !row.say ? reply(G.ans, row.g, G.ans.map((_, i) => kept(i) || semi(i))) : null, _r = (rep = rep0), newSemi = !mv && row.r.semi, two = win && mv && !!G.ans2 && !G.top;   // two：1段目を全部当てた。2段目へ
-    if (rep && G.mode !== 3 && !(G.duel && G.duel.on) && !win && ['not', 'zero', 'chigau', 'eat'].includes(rep.key) && Math.random() < .5) {   // 型4：「違うけど、〇〇だね」
+    if (rep && G.mode !== 3 && !(G.duel && G.duel.on) && !win) {   // 部分一致の言い回し（反対・近い・似てる・ちょっと正解）
+      const put = row.g.map((x, i) => x && row.r.marks[i] !== 'hit' ? [base(x), i] : null).filter(Boolean), A = i => G.ans[i] && base(G.ans[i]);
+      const op = put.find(([x, i]) => OPP[x] === A(i)), near1 = put.find(([x, i]) => [i - 1, i + 1].some(j => A(j) === x && !kept(j))), sim = put.find(([x, i]) => A(i) && TRAIT[closeTo([x], [A(i)])]);
+      if (op && Math.random() < .7) rep = { key: 'hantai' }; else if (near1 && rep.key === 'there' && Math.random() < .5) rep = { key: 'chikai' }; else if (sim && ['not', 'zero', 'chigau'].includes(rep.key) && Math.random() < .5) rep = { key: 'niteru' };
+      else if (rep.key === 'one' && row.g.filter(Boolean).length >= 3 && Math.random() < .5) rep = { key: 'chotto' };
+    }
+    if (rep && !PART[rep.key] && G.mode !== 3 && !(G.duel && G.duel.on) && !win && ['not', 'zero', 'chigau', 'eat'].includes(rep.key) && Math.random() < .5) {   // 型4：「違うけど、〇〇だね」
       const left = [...new Set(G.ans.filter((x, i) => x && !kept(i)).map(base))], put = [...new Set(row.g.filter((x, i) => x && row.r.marks[i] !== 'hit').map(base))].filter(x => !left.includes(x)), k = put.length && closeTo(put, left);
       if (k) rep = { key: 'ckc', n: k };
     }
-    if (rep) row.txt = rep.key === 'ckc' ? closeText(rep.n) : talk(rep, rep.id ? BY[rep.id].name : rep.n);
+    if (rep) row.txt = rep.key === 'ckc' ? closeText(rep.n) : PART[rep.key] || talk(rep, rep.id ? BY[rep.id].name : rep.n);
     const say = row.say || row.txt || (newSemi ? LINES.semi : line(row.r.hit, n)), more = win && mv && hasLast() && !two;   // more：最後の1体へ続く
     G.say = two || more ? '' : say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');   // 段が終わってもまだ最後でないときは、返事を言わない
     if (mv) { G.kept = row.r.marks.map(m => m === 'hit'); G.semi = row.r.marks.map(m => m === 'semi'); G.slots = G.slots.map((x, i) => G.kept[i] || G.semi[i] ? x : null); }
@@ -663,14 +689,14 @@
       if (subF) return sleep(D ? 1200 : 700).then(() => { if (G !== g) return 0; caption('h', 'サブスクライビティ「登録、忘れてるよ！」'); return Voice.say('h.forgot'); });   // 壊し終わってから
       if (D) { cap1('c', `${opp}「${say}」`); return Voice.say('c.rep.' + vk); }   // 対面：返事は壊した相手が言う
       subtitle(say, 0); return Voice.say('q.' + vk); };
-    Voice.stop(); snd(win ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost', cnt: 'some', thatok: 'almost', chigau: 'zero', ckc: 'zero' }[key] || key);
+    Voice.stop(); snd(win ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost', cnt: 'some', thatok: 'almost', chigau: 'zero', ckc: 'zero', hantai: 'zero', chikai: 'zero', niteru: 'zero', chotto: 'some' }[key] || key);
     let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
     const lol = !win && (key === 'zero' || key === 'eat') && Math.random() < .35;   // 相手が笑う：読み上げず、ト書き字幕と笑い声
     p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => { if (lol && G === g) { cap1(D ? 'c' : 'q', '＊笑う＊'); snd('laugh'); return sleep(1300); } }).then(() => react(key, win));
     if (win || over) wrap(win, more);
   }
   // 回答者のひとこと（返事のすぐあと）
-  const REACT = { ckc: ['e', 'doko'], thatok: ['yoshi', 'kita'], chigau: ['e', 'maji'], zero: ['e', 'maji'], not: ['e', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
+  const REACT = { hantai: ['e', 'maji'], chikai: ['doko', 'e'], niteru: ['e', 'maji'], chotto: ['yoshi', 'kita'], ckc: ['e', 'doko'], thatok: ['yoshi', 'kita'], chigau: ['e', 'maji'], zero: ['e', 'maji'], not: ['e', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
   const RT = { e: 'え？', chigau: 'ちがう！', maji: 'マジか', yoshi: 'よし！', kita: 'きた！', ato: 'あとちょっと！', oshii: '惜しい！', yossha: 'よっしゃ！', doko: 'どこだ？', uso: 'うそだろ！？' };
   function react(key, win, ms) {
     if (typeof key !== 'string') return; if (!REACT[key]) key = Object.keys(LINES).find(k => LINES[k] === key) || (win ? 'all' : ''); const a = REACT[win ? 'all' : key]; if (!a) return;
@@ -702,7 +728,7 @@
     if (more && G.fin && $('.stage.fp')) View3D.preload(G.fin.cand.concat(G.fin.cand.filter(pair).map(other)));
     if (more && G.mode === 3) return On.wall();
     if (more) {
-      const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([...(G.top ? [['q', 'すごい！', 'q.sugoi'], ['q', 'でも、まだ終わりじゃないんだよ', 'q.owari']] : [['q', 'でも、勝ちじゃないんだよ', 'q.but']]), ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g));   // 2段目を当てたら「すごい！」
+      const g = G, said = (after || new Promise(ok => later(ok, 1500))).then(() => talks([...(G.top ? [['q', 'すごい！', 'q.sugoi'], ['q', 'でも、まだ終わりじゃないんだよ', 'q.owari']] : [['q', 'でも、勝ちじゃないんだよ', 'q.but']]), ['q', 'この先まだまだあるからな', 'q.more'], ['a', 'うそだろ！？', 'a.r.uso']], g)).then(() => { if (G === g && Math.random() < .5) { cap1('a', '＊叫ぶ＊'); snd('scream'); return sleep(900); } });   // 2段目を当てたら「すごい！」
       // 3D：出題者が壁をこわし、自分で歩いて隣の部屋へ
       if ($('.stage.fp')) { const walled = (after || Promise.resolve()).then(() => G === g && new Promise(ok => View3D.wall(ok)));   // しゃべっている間に出題者が壁へ向かう（待ち時間をなくす）
         return Promise.all([said, walled]).then(() => { if (G !== g || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); }
@@ -729,7 +755,7 @@
   function see() {
     const el = $('#rv'); if (!el) return; const sh = shelves(), [lo, hi] = sh.length > 1 ? sh : [null, sh[0]], m = ([a, av]) => a.map((id, i) => ({ id, v: av[i], off: !id }));
     View3D.calm(); View3D.mount(el);
-    View3D.sync({ row: m(hi), boss: null, hold: hi[0][0], helper: null, skins: G.mode === 3 ? On.skins() : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: lo && m(lo), role: 'a', live: false, canPut: false, first: true, fresh: true });
+    View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: m(hi), boss: null, hold: hi[0][0], helper: null, skins: G.mode === 3 ? On.skins() : { a: Skin.get(S.skin.a, 'a'), q: Skin.get(S.skin.q, 'q') }, top: lo && m(lo), role: 'a', live: false, canPut: false, first: true, fresh: true });
     View3D.result(G.win);
   }
   const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
@@ -875,7 +901,7 @@
     quit() { close(); title(); },
     resume() { stop(); G = S.game; sel = STAR; tab = 'all'; word = ''; game(); },
     start1(d) { if (S.rival === 'duel' && S.judge === 'movie') return duelSet(d.lv); if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
-    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); if (movie()) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
+    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); special(G); if (movie() && !G.shape && !G.rule) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
     auto() { fill(makeAnswer(G.pool, G.slots.length)); },
     reset() { if (!busy && myT()) { if (movie()) { if (G.slots.includes(null) && !G.chant) chant(sel); } else fill(stars(G.slots.length)); } },
@@ -892,6 +918,7 @@
     pal(d) { if (busy) return; choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
+    rule(d) { S.rule = ['diet', 'opp'].includes(d.k) ? d.k : ''; save(); levels(false); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
     no2() { if (!T.row1) return; G.slots = T.row1.a; G.v = T.row1.v; T.row1 = null; T.no2 = true; hide(); },   // 2段目は作らない

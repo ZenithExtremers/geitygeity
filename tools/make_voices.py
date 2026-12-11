@@ -99,9 +99,17 @@ SELF = {'stupidity': 'お前みたいなバカだよ', 'kawaiity': 'お前みた
     'vanity': 'お前みたいなナルシストだよ', 'celebrity': 'お前とちがって有名なやつだよ', 'maturity': 'お前とちがって大人なやつだよ', 'hilarity': 'お前みたいにうるさいやつだよ', 'likity': 'お前が好きだ', 'copity': 'お前をつかまえるやつだよ', 'sussity': 'お前みたいにあやしいやつだよ'}
 for k, t in SELF.items(): clips['q.self.' + k] = say('q', t + '。', 1.15, UP); clips['c.self.' + k] = say('a', t + '。', 1.15, 4)
 CLOSE = {'rich': '金持ちだね', 'cute': 'かわいいね', 'scary': 'こわいやつだね', 'truth': 'うそとほんとのやつだね', 'fast': '速いね', 'shiny': '光ってるね', 'strong': '体がすごいね',
-    'base': '定番だね', 'tok': 'ティックトックっぽいね', 'movie': '動画に出てたね', 'orig': '限定のやつだね', 'mind': '性格のやつだね', 'body': '体のやつだね', 'sci': '理科っぽいね', 'soc': '社会のやつだね', 'play': '遊びのやつだね', 'food': '食べ物だね'}
+    'base': '定番だね', 'tok': 'ティックトックっぽいね', 'movie': '動画に出てたね', 'orig': '限定のやつだね', 'mind': '性格のやつだね', 'body': '体のやつだね', 'sci': '理科っぽいね', 'soc': '社会のやつだね', 'play': '遊びのやつだね', 'food': '食べ物だね', 'hallo': 'ハロウィンっぽいね', 'besity': '太ってるね', 'shape': '形のやつだね', 'spooky': 'こわいね', 'baby': 'ちっちゃいね'}
 for k, t in CLOSE.items():
     w = '違うけど、' + t + '。'; clips['q.ckc.' + k] = say('q', w, 1.15, UP); clips['a.rep.ckc.' + k] = say('a', w, 1.15); clips['c.rep.ckc.' + k] = say('a', w, 1.15, 4)
+# 部分一致の言い回し、特別ルールとロングの始まり、勝ちの締め
+for k, t in [('hantai', '反対だね！'), ('chikai', '近い！'), ('niteru', '似てるけど、違う。'), ('chotto', 'ちょっと正解！')]:
+    clips['q.' + k] = say('q', t, 1.15, UP); clips['a.rep.' + k] = say('a', t, 1.15); clips['c.rep.' + k] = say('a', t, 1.15, 4)
+clips['q.diet'] = say('q', 'ダイエットの時間だ。食べ物だけ当ててみな。', 1.15, UP)
+clips['q.opp'] = say('q', '上のお題の、反対のやつを並べてね。', 1.15, UP)
+clips['q.long'] = say('q', '長いぞ。途中でジャンルが変わるからな。', 1.15, UP)
+clips['q.long2'] = say('q', '長いぞ。全部当てられるかな？', 1.15, UP)
+clips['a.kachii'] = say('a', '勝ちいいいい！', 1.0)
 clips['q.zurusuna'] = say('q', 'ズルすんな！', 1.1, UP); clips['c.zurusuna'] = say('a', 'ズルすんな！', 1.1, 4)
 clips['q.shikata'] = say('q', 'しかたないなあ。', 1.2, UP)
 clips['q.kanning'] = say('q', 'カンニング手伝うな！', 1.15, UP)

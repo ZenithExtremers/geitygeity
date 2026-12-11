@@ -5,7 +5,8 @@
     easy: { name: 'かんたん', n: 4, pool: 6, turns: 10 },
     normal: { name: 'ふつう', n: 5, pool: 8, turns: 10 },
     hard: { name: 'むずい', n: 6, pool: 12, turns: 12 },
-    hell: { name: '地獄', n: 8, pool: Infinity, turns: 15 }
+    hell: { name: '地獄', n: 8, pool: Infinity, turns: 15 },
+    long: { name: 'ロング', n: 12, pool: 24, turns: 20, long: true }   // 長い棚：形（まっすぐ・階段・縦タワー）と、区間ごとにジャンルが変わる
   };
   const MUST = ['gaiety', 'subscribity'];   // どの難しさでも必ず入れるキャラ
   // 出やすさの重み（ふつうは1）。サブスクライビティは人数が多いほど上げる。ハムスターはハズレ役なので答えには出ない

@@ -96,12 +96,18 @@
   // 材質は dispose しない：最後の1つを捨てるとシェーダーが消え、次に作るときスマホで作り直しになって一瞬止まる（隣の部屋に入るときのカクつきの原因）
   const drop = o => { o.traverse(x => { if (x.geometry && x.type !== 'Sprite') x.geometry.dispose(); }); if (o.parent) o.parent.remove(o); };
 
+  // 文字の札（ジャンルの区切り）
+  function label(t, x, y, z) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
+    g.fillStyle = '#16131f'; g.beginPath(); g.roundRect(4, 4, 248, 64, 14); g.fill(); g.fillStyle = '#ffe14d'; g.font = 'bold 38px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 128, 38);
+    const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const sp = new T.Sprite(new T.SpriteMaterial({ map: tx })); sp.scale.set(1.5, .42, 1); sp.position.set(x, y, z); world.add(sp); return sp;
+  }
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const DZ = 1, DW = 3, DH = 2, UP = 1.02;   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
-  function build(n) {
+  function build(n, shape, segs) {
     if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
-    mItems = []; mAns = []; oAns = []; cfg = { top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
+    mItems = []; mAns = []; oAns = []; wideS = null; fallS = null; cfg = { shape: shape || 'line', segs: segs || null, top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     const room = (cx, w, s, floor) => {
       const z1 = z0 - s - .1; box(w, 3, back - z0, A, cx, -1.5, (back + z0) / 2);   // 立つ足場
       box(w, 3 + floor, z0 - z1, C, cx, floor - (3 + floor) / 2, (z0 + z1) / 2);     // 溝の底
@@ -119,13 +125,18 @@
     const cloud = new T.MeshBasicMaterial({ color: 0xffffff }); [[-9, 8, -22], [7, 10, -26], [16, 8, -14], [-17, 9, -8], [3, 11, -34], [-6, 9, 18], [13, 10, 16]].forEach(([x, y, z]) => { box(5, .6, 2.4, cloud, x, y, z); box(3, .6, 2, cloud, x + 2.2, y, z + 1.6); });
     box(2.6, 2.6, .1, new T.MeshBasicMaterial({ color: 0xfffbe6 }), 15, 19, -42);
     const cell = cellAt = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
-    for (let i = 0; i < n; i++) items.push(cell(i - (n - 1) / 2, 1, -.36 + up, z0 - .55));
+    // 長い棚の形：line＝まっすぐ、stairs＝階段（右へ上がる）、tower＝2列の縦タワー（下から積む）
+    const at = i => cfg.shape === 'stairs' ? [i - (n - 1) / 2, -.36 + i * .34] : cfg.shape === 'tower' ? [(i % 2) - .5, -.36 + Math.floor(i / 2) * 1.02] : [i - (n - 1) / 2, -.36 + up];
+    for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
+    if (cfg.shape === 'tower') { const h = Math.ceil(n / 2) * 1.02; box(2.3, h + .2, .12, B, 0, -.36 + h / 2, z0 - 1.12); for (let k = 1; k < Math.ceil(n / 2); k++) box(2.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55); }
+    if (cfg.segs) cfg.segs.forEach(sg => { const p = items[sg.from].g.position, tw = cfg.shape === 'tower'; label(sg.name, tw ? -2.2 : p.x + (Math.min(sg.to, n - 1) - sg.from) / 2, tw ? p.y + .5 : p.y + 1.5, z0 - .55); });   // ジャンルが変わるところに札
     bossItem = cell(bx, 2.3, -.7, z0 - 1.2);
     // 先にシェーダーを作っておく（あとで初めて出る半透明の見本・箱のキャラで止まらないように）。床の下に置く
     { const w = new T.Group(); w.position.set(0, -40, 0); ['gaiety', 'potato'].forEach(id => { if (!Chars.BY[id]) return; const a = figure(id, 0, 1), b = figure(id, 0, 1); b.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity *= .42; m.material.alphaTest = .02; m.material.depthWrite = false; } }); w.add(a, b); }); world.add(w); }
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     Object.assign(me, { x: 0, y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
+    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
     if (isQ()) Object.assign(me, { z: Math.max(-10.5, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: -.2 });
   }
   const list = () => cfg.inBoss ? [bossItem] : cfg.duel ? (cfg.dv ? items : mItems) : items;   // 対面：ふだんは手前の棚に置く。聞かれたら向こうの棚を壊す
@@ -149,7 +160,7 @@
   /* state: { row:[{id,v,semi}], boss:null|{id,v,semi}, hold, helper, skins:{a,q}, canPut } */
   function sync(s) {
     if (!ok()) return; st = s;
-    if (!cfg || cfg.n !== s.row.length || s.fresh || (cfg.inBoss && !s.boss)) { build(s.row.length); try { R.compile(scene, cam); } catch (_) { } }   // 作り直したら、シェーダーを先にまとめて用意
+    if (!cfg || cfg.n !== s.row.length || cfg.shape !== (s.shape || 'line') || s.fresh || (cfg.inBoss && !s.boss)) { build(s.row.length, s.shape, s.segs); try { R.compile(scene, cam); } catch (_) { } }   // 作り直したら、シェーダーを先にまとめて用意
     if (s.far && !cfg.far && !cfg.inBoss) { cfg.far = true; Object.assign(me, { x: 0, z: -2.4, yaw: Math.PI, pitch: -.3 }); }   // 回答者どうし向かい合う：棚の向こう側に立つ
     if (s.boss && !cfg.inBoss) { open1(); cfg.inBoss = true; cfg.far = false; if (isQ()) { dash = [{ x: cfg.bx, z: -8, yaw: Math.PI, pitch: -.12 }]; } else if (me.x < cfg.bx0) Object.assign(me, { x: cfg.bx, z: 3, yaw: 0, pitch: -.16 }); else { const p = bossItem.g.position; turn = { yaw: -Math.atan2(p.x - me.x, me.z - p.z), pitch: -.16, t: clock + 1.4 }; }   // 歩いて入ったら、マスの方を向く
       cfg.home = live() ? (isQ() ? [cfg.bx, 0, 3] : [cfg.bx, 0, -7]) : [cfg.bx, 1.3, -9.9]; if (help) { drop(help.o); help = null; } }
@@ -170,6 +181,7 @@
       if (k2 !== cfg.oppK) { cfg.oppK = k2; oAns.forEach(drop); oAns = (s.duel.opp || []).map((x, i) => { const p = items[i].g.position, o = figure(x.id, x.v, .92); o.position.set(p.x, p.y - UP, p.z); world.add(o); return o; }); }   // 相手の答え：相手の台の下の段
     }
     s.row.forEach((x, i) => set((s.duel ? mItems : items)[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);
+    { const k = (s.odai || []).join(); if (k !== cfg.odaiK) { cfg.odaiK = k; (cfg.odaiO || []).forEach(drop); cfg.odaiO = (s.odai || []).map((id, i) => { if (!id || !items[i]) return null; const p = items[i].g.position, o = figure(id, 0, .62); o.position.set(p.x, p.y + 1.15, p.z); world.add(o); return o; }).filter(Boolean); } }   // 反対ギミック：マスの上にお題を小さく
     const mine = isQ() ? s.skins.q : s.skins.a, yours = isQ() ? s.skins.a : s.skins.q;   // setter：向こうに見える相手（1人用では出題者）
     if (!hand || hand.skin !== mine) makeHand(mine);
     if (!setter || setter.skin !== yours) { const p = setter ? setter.position.toArray() : cfg.home; if (setter) drop(setter); setter = person(yours); setter.position.set(...p); world.add(setter); }
@@ -241,7 +253,7 @@
     stage.querySelectorAll('.slot').forEach((el, i) => {
       const it = L[i]; if (!it) return; const p = it.g.position, q = project(p.x, p.y + it.s * .48, p.z), on = q.d > .2 && !it.off; el.style.visibility = on ? 'visible' : 'hidden'; if (!on) return;
       const w = Math.max(30, q.px * it.s), hh = Math.max(96, w * 1.7); place(el, q.x, q.y, w, Math.round(60 - q.d * 4), Math.min(hh, w + 110)); it.sx = q.x; it.sy = q.y; it.sw = w;
-      const d = Math.abs(q.x - W / 2); if ((!isQ() || it.bad) && d < best && q.x > -w / 2 && q.x < W + w / 2) { best = d; pick = i; }
+      const d = cfg.shape === 'line' ? Math.abs(q.x - W / 2) : Math.hypot(q.x - W / 2, q.y - H * .5); if ((!isQ() || it.bad) && d < best && q.x > -w / 2 && q.x < W + w / 2) { best = d; pick = i; }
     });
     target(pick);
     const h = stage.querySelector('.helper');
@@ -274,6 +286,7 @@
     return cfg.open && x > 0 && x < cfg.bx1 - r && z > DZ + .25 && z < DZ + DW - .25;
   }
   let turn = null, win = null;
+  let wideS = null, fallS = null;
   function loop(now) {
     raf = 0; if (!stage || !canvas.isConnected) { stage = null; return; }
     const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; fit();
@@ -320,6 +333,12 @@
       cam.position.set(0, .7 + d * .34, zc - d); cam.lookAt(0, .05, zc + .35);
       self.position.set(0, j ? Math.abs(Math.sin(a * 6)) * .45 : 0, -.45); self.rotation.y = Math.PI; self.arms.forEach((m, i) => { m.rotation.x = rv.w ? -2.9 : 0; m.rotation.z = rv.w ? (i ? 1 : -1) * (.25 + (j ? Math.sin(a * 12) * .2 : 0)) : 0; });
     }
+    if (wideS) {   // 完成ショット：棚の全体を上から引きで見る
+      const xs = items.map(i => i.g.position.x), ys = items.map(i => i.g.position.y), x0 = Math.min(...xs) - .7, x1 = Math.max(...xs) + .7, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1.2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const d = Math.max((x1 - x0) / 2 / (Math.tan(FOV * RAD / 2) * cam.aspect), (y1 - y0) / 2 / Math.tan(FOV * RAD / 2)) * 1.15 + 1.5, k = Math.min(1, (clock - wideS.t) / 1.6), e = still() ? 1 : k * k * (3 - 2 * k), f = wideS.f;
+      const tx = cx, ty = cy + d * .55, tz = cfg.z + d * .83; cam.position.set(f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (tz - f[2]) * e); cam.lookAt(cx, cy, cfg.z); hand.visible = false; if (k < 1) awake = Math.max(awake, now + 60);
+    }
+    if (fallS) { const a = Math.min(clock - fallS.t, 1.7), h = Math.max(0, 8 * a - 4.7 * a * a); cam.position.y += h; cam.rotation.set(Math.min(1.1, me.pitch + a * .9) - (a > .85 ? (a - .85) * 1.6 : 0), me.yaw + a * 1.4, Math.sin(a * 5) * .25); hand.visible = false; if (clock - fallS.t < 2) awake = Math.max(awake, now + 60); }   // 飛び上がって、くるくる落ちてくる   // 勝ちの締め：落ちながら「勝ちぃぃ！」
     // 手
     const hx = Math.min(.42, cam.aspect * .46), sw = Math.max(0, 1 - (clock - swing) / .25); hand.position.set(hx, -.5 + bob * .4 - Math.sin(sw * Math.PI) * .06, -.95 - Math.sin(sw * Math.PI) * .22); hand.held.position.set(-.17, .02, -.08);
     // マスのキャラ
@@ -393,8 +412,10 @@
   const V = window.View3D = {
     ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
+    wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
+    fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
-    calm() { close = null; win = null; rv = null; turn = null; if (self) { drop(self); self = null; } },
+    calm() { close = null; win = null; rv = null; turn = null; wideS = null; fallS = null; if (self) { drop(self); self = null; } },
     // 回答者2人：もう1人の位置（p＝[x, y, z, 向き, 上下]）とスキン
     // CPUのライバル：c＝スキン（null で消す）、goal＝[x, z] か マスの番号 か 'boss'、aggro＝じゃまをしに来る
     bot(c, far) { if (!c) { bot = null; if (riv) { drop(riv.o); riv = null; } return; } if (!bot) bot = { c, far: !!far, x: far ? 1.5 : me.x + 1.3, z: far ? -2.4 : me.z, y: 0, vy: 0, yaw: 0, kn: { x: 0, z: 0 }, goal: null, aggro: false, cool: 0, hitT: -9 }; bot.c = c; wake(300); },
