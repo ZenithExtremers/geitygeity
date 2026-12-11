@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.37.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.37.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -17,7 +17,7 @@
   function load() {
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
-    if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
+    if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (!['trio', 'face'].includes(d.onmode)) d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
     if (!['own', 'idk'].includes(d.menuBgm) || !d.m2) { d.menuBgm = 'idk'; d.m2 = 1; }   /* 初期は「I Don't Know」 */ if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
     { const v = d.lvc || {}, ok = (k, x) => LVOPT[k].some(o => o[0] === x); d.lvc = { n: ok('n', v.n) ? v.n : 5, p: ok('p', v.p) ? v.p : 8, t: ok('t', v.t) ? v.t : 10, g: v.g === undefined ? Array.isArray(d.genre) && d.genre.length > 0 : !!v.g }; }
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
@@ -594,6 +594,7 @@
   // えらんだキャラを前に置いてちがったマスに×を出す
   function tried() { if (G && !G.fin && $('#stage')) document.querySelectorAll('.slot').forEach((el, i) => el.classList.toggle('tried', !G.slots[i] && G.rows.some(r => r.g[i] && base(r.g[i]) === sel && !['hit', 'semi'].includes(r.r.marks[i])))); }
   function askBtn(b) {
+    if (G.fin && G.mirror && toNext() && On.myTurn()) { b.disabled = false; b.textContent = 'となりの部屋へ'; return; }
     if (G.fin) { b.disabled = busy || !G.fin.cur; b.textContent = G.fin.semi ? 'タップして切りかえ' : G.fin.cur ? BY[base(G.fin.cur)].name + '？' : 'だれだと思う？'; if (G.fin.semi) b.disabled = true; return; }
     const k = [...new Set(G.slots.filter((x, i) => x && !kept(i) && !semi(i)).map(base))];
     b.disabled = busy || !k.length; b.textContent = k.length > 1 ? 'これで！' : k.length ? BY[k[0]].name + '？' : G.slots.every(Boolean) ? 'タップして切りかえ' : 'マスに置いてね';
@@ -721,6 +722,7 @@
   // force：回答者2人のとき、もう1人が「聞く」を押した（持ち主の端末で代わりに聞く）
   let waitQ = false;
   function submit(force) {
+    if (G.mirror && toNext() && On.myTurn()) return View3D.enter();   // 回答者2人：2人目も自分の番なら隣の部屋へ入る
     if (G.mirror) return On.bTry();
     if (!force && !myT()) return;
     if (toNext()) return View3D.enter();

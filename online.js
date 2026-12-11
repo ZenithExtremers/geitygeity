@@ -20,7 +20,7 @@ window.Online = function (X) {
     if (M.cfg.cpu) return { s: -1, a: r % 2 === 1 ? [0, 1] : [1, 0] };
     const s = (r - 1) % 3; return { s, a: [(s + 1) % 3, (s + 2) % 3] };
   }
-  const myTurn = () => { const g = G(); return !g || !g.trio || g.trio.ids[g.trio.turn] === M.me && (!g.phase || g.phase === 'play') && !g.asking; };
+  const myTurn = () => { const g = G(); return !g || !g.trio || g.trio.ids[g.trio.turn] === M.me && (!g.phase || g.phase === 'play' || g.phase === 'go') && !g.asking; };
   const turnId = () => { const g = G(); return g && g.trio ? g.trio.ids[g.trio.turn] : M ? M.ans[0] : 0; };
   const url = c => location.origin + location.pathname + '?room=' + c;
   const ok = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY, id);
@@ -207,7 +207,7 @@ window.Online = function (X) {
   function begin(d) {
     const n = LEVELS[M.cfg.lv].n; if (G() && G().ans || M.over) return;
     const trio = M.cfg.mode === 'trio';
-    if (!Array.isArray(d.ans) || d.ans.length !== n || !d.ans.every(ok) || (!trio && !ok(d.last)) || (d.last != null && !ok(d.last))) return;
+    if (!Array.isArray(d.ans) || d.ans.length !== n || !d.ans.every(ok) || (d.last != null && !ok(d.last))) return;
     const av = d.ans.map((_, i) => Number.isInteger(d.av && d.av[i]) ? Math.abs(d.av[i]) % VARIANTS : 0), g = X.newGame(3, M.cfg.lv, d.ans.slice(), av);
     if (ok(d.last)) g.last = d.last; if (Array.isArray(d.ans2) && d.ans2.length === n && d.ans2.every(x => x === null || ok(x)) && d.ans2.some(Boolean)) { g.ans2 = d.ans2.slice(); g.av2 = d.ans2.map((_, i) => Number.isInteger(d.av2 && d.av2[i]) ? Math.abs(d.av2[i]) % VARIANTS : 0); }
     setup(g);
@@ -322,7 +322,7 @@ window.Online = function (X) {
     if (typeof k !== 'string') return null; const has = o => Object.prototype.hasOwnProperty.call(o, k);
     if (k === 'not' || k === 'there') return ok(id) ? [talk({ key: k }, BY[base(id)].name), `q.${k}.${base(id)}`] : null;
     if (k === 'cnt') return Number.isInteger(id) && id > 1 && id < 9 ? [`${id}個正解！`, 'q.cnt.' + id] : null;
-    if (k === 'right' || k === 'eat') return [talk({ key: k }), 'q.' + k];
+    if (k === 'right' || k === 'eat' || k === 'thatok' || k === 'chigau') return [talk({ key: k }), 'q.' + k];
     return has(N) ? [N[k], 'q.' + k] : has(EXTRA) ? [EXTRA[k], 'q.' + k] : has(LINES) ? [LINES[k], 'q.' + k] : null;
   }
   const TAB = [['r', '返事'], ['z', 'あおり'], ['e', 'リアクション']];
@@ -335,7 +335,7 @@ window.Online = function (X) {
   function lines() {
     const h = honest(), a = []; const add = (k, id) => { if (!a.some(x => x.k === k && x.id === id)) a.push({ k, id }); };
     if (tabL === 'r') { if (h) add(h.k, h.id); Q.asked.slice(0, 3).forEach(id => { add('not', id); add('there', id); }); ['zero', 'one', 'some', 'almost', 'right', 'semi', 'all', 'ok', 'eat', 'but', 'more', 'come', 'iya', 'dan2'].forEach(k => add(k)); } else Object.keys(N).filter(k => k[0] === (tabL === 'z' ? 'z' : 'r')).forEach(k => add(k));
-    return a.map(x => `<button class="b ${h && h.k === x.k && h.id === x.id ? 'main' : ''}" data-a="onSay" data-k="${x.k}" ${x.id ? `data-id="${x.id}"` : ''}>${text(x.k, x.id)[0]}</button>`).join('');
+    return a.filter(x => text(x.k, x.id)).map(x => `<button class="b ${h && h.k === x.k && h.id === x.id ? 'main' : ''}" data-a="onSay" data-k="${x.k}" ${x.id ? `data-id="${x.id}"` : ''}>${text(x.k, x.id)[0]}</button>`).join('');
   }
   const slotQ = i => `<button class="slot" data-a="onHit" data-i="${i}" aria-label="${i + 1}マス目"></button>`;
   function qScreen(fresh) {
