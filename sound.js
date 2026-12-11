@@ -57,7 +57,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0, c: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=30').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=31').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -79,7 +79,8 @@
       if (Voice.onSay) Voice.onSay(k, rate);
       const w = k[0]; if (!von) return; hush(w); const id = seq[w], at = Date.now();
       try {
-        if (!ac()) return; await load(); if (!toc || !toc[k]) return;
+        if (!ac()) return; await load(); if (Voice.obes && k.startsWith('a.') && toc && toc['ao.' + k.slice(2)]) k = 'ao.' + k.slice(2);   // ダイエット回：回答者の声をオベシティに
+        if (!toc || !toc[k]) return;
         const b = await buf(k);
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;

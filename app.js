@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.24.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.25.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -64,6 +64,7 @@
 
   /* ---------- タイトル・設定・図鑑 ---------- */
   function title() {
+    Voice.obes = false;
     stop(); On.end(); G = T = null;
     const g = S.game;
     show('title', `<div class="top"><h1>ゲイティ<br>ゲイティ</h1><div class="hero">${svg(STAR)}</div><div class="ledge"></div></div>
@@ -629,6 +630,7 @@
     return `<div class="row ${isNew ? 'new' : ''}"><span class="no">${i + 1}</span><div class="cells">${cells}</div>${res}</div>`;
   }
   function game(isNew) {
+    Voice.obes = !!(G && G.rule === 'diet');   // ダイエット回は回答者の声もオベシティ
     if (G.fin) return boss();
     if (movie()) return stage(isNew);
     const L = LEVELS[G.lv], left = L.turns - G.rows.length;

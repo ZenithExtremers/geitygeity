@@ -10,6 +10,7 @@ chars = json.loads(subprocess.check_output(['node', '-e', 'const C=require(proce
 eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()), 'h': HTSEngine(sys.argv[3].encode()), 'o': HTSEngine(sys.argv[4].encode())}
 
 def say(who, text, speed=1.15, tone=0.0, ask=False):
+    global LAST; LAST = (who, text, speed, ask)
     e = eng[who]; e.set_speed(speed); e.add_half_tone(tone)
     x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
     sr = e.get_sampling_frequency()
@@ -27,9 +28,16 @@ def say(who, text, speed=1.15, tone=0.0, ask=False):
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
-HE, OB = -3, -5   # 助っ人とオベシティを低くする量（半音）
 UP = 0   # 出題者の声を全体に上げる量（半音）
-clips = {}
+HE, OB = -3, -5   # 助っ人とオベシティを低くする量（半音）
+# 回答者（a.）の声は、ダイエット回でオベシティの声に替えるため、同じ言葉をオベシティの声（ao.）でも作る
+LAST = None
+class Clips(dict):
+    def __setitem__(self, k, v):
+        super().__setitem__(k, v)
+        if k.startswith('a.') and LAST and LAST[0] == 'a':
+            w, t, sp, ask = LAST; super().__setitem__('ao.' + k[2:], say('o', t, sp * .92, OB, ask))
+clips = Clips()
 for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', 'きみの勝ち、完全勝利だ！', 1.6, 2), ('win2', 'きみの勝ち完全勝利だおめでとう！', 1.75, 2),
                     ('right', '全部正解してるじゃん！', 1.1, 1), ('semi', '惜しい！ほぼ正解だね。', 1.1, 1), ('ok', '正解だよ！', 1.1, 1), ('eat', 'それ食えないって！', 1.1, 2), ('but', 'でも、勝ちじゃないんだよ。', 1.5, 0), ('more', 'この先、まだまだあるからな。', 1.5, 0), ('sugoi', 'すごい！', 1.3, 2), ('sugoi2', 'すごいけど、まだ終わってないんだよ。', 1.4, 0), ('owari', 'でも、まだ終わりじゃないんだよ。', 1.5, 0), ('come', 'こっちに来てみな！', 1.1, 1), ('dan', '全部正解でも、まだ勝ってないよ。', 1.15, .5), ('dan3', '2段目があるんだよ。', 1.15, .5)]:
     clips['q.' + k] = say('q', t, sp, tn + UP)
