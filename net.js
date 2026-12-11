@@ -20,9 +20,9 @@
   const opt = () => Object.assign({ debug: 0, config: { iceServers: ICE } }, window.PEER_OPT || {});
 
   /* 中継（Firebase）：同じWi-Fiでも、学校やお店のWi-Fiは端末どうしを直接つながせないことがある。
-     直接つながらないときは、ちんちん侍と同じFirebaseの geity/<部屋番号>/m に手紙を置いて受け渡す。
+     直接つながらないときは、専用のFirebase（geitygeity）の geity/<部屋番号>/m に手紙を置いて受け渡す。
      手紙は { f:差出人, to:あて先, d:中身(JSON), t:時刻 }。あて先は部屋を作った端末が 'h'、入った端末は自分の合言葉。読んだ手紙は受け取った側が消す */
-  const FB = window.GEITY_FB || { apiKey: 'AIzaSyAGx8ONya4o1xEmoYJit6FavwPQwS4KyI8', authDomain: 'chinchin-samurai.firebaseapp.com', databaseURL: 'https://chinchin-samurai-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'chinchin-samurai', appId: '1:1086001222920:web:2814a81cb7ba523a9848bd' };
+  const FB = window.GEITY_FB || { apiKey: 'AIzaSyDJZbZIUnVjbJcCBK0Xmd2PB4jV5eFmp1w', authDomain: 'geitygeity.firebaseapp.com', databaseURL: 'https://geitygeity-default-rtdb.asia-southeast1.firebasedatabase.app', projectId: 'geitygeity', storageBucket: 'geitygeity.firebasestorage.app', messagingSenderId: '806142018019', appId: '1:806142018019:web:7e809710d3075762c7a0d6' };   // ゲイティゲイティ専用の Firebase（公開してよい値。守りはルール）
   const FBV = 'https://www.gstatic.com/firebasejs/12.19.0/';
   let fb = null, inbox = null, relayOn = false, rc = {};   // rc：差出人 → 中継のつながり
   const fbInit = () => fb || (fb = (window.RELAY_MOCK ? Promise.resolve(window.RELAY_MOCK) : Promise.all(['app', 'auth', 'database'].map(n => import(FBV + 'firebase-' + n + '.js'))).then(async ([A, Au, D]) => {

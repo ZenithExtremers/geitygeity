@@ -1,8 +1,8 @@
 # オンラインの中継（Firebase）のルール
 
-ゲイティゲイティは、端末どうしが直接つながらないとき（学校・お店のWi-Fiなど）、ちんちん侍と同じ Firebase（chinchin-samurai）の Realtime Database の `geity/<部屋番号>/m` を使って手紙を受け渡す。
+ゲイティゲイティは、端末どうしが直接つながらないとき（学校・お店のWi-Fiなど）、専用の Firebase プロジェクト `geitygeity`（シンガポール、匿名ログイン有効）の Realtime Database の `geity/<部屋番号>/m` を使って手紙を受け渡す。設定の値は net.js の FB。
 
-Firebase コンソール → Realtime Database → ルール に、いまの `"rooms": {...}` の**となり**へ次の `"geity"` を足して公開する（`rooms` はそのまま残す）。
+ルール（Realtime Database → ルール）は `{ "rules": { ここ } }` の「ここ」に次を入れたもの。
 
 ```json
 "geity": {

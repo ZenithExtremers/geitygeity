@@ -231,3 +231,4 @@
 - v2.26.2：「ロングすっごい動きづらい」（前後に動けない・速さ）→横すべりと自動で寄るのをやめ、ほかの難しさと同じ歩き方・カメラに戻した（歩けば全部のマスが見える）
 - v2.26.3：iPadでオンラインに入ると真っ青な画面のまま→ lib/three.js（r187）が class の static ブロック（Safari 16.4から）を使っていて、古いiOSでは読みこめず止まっていた。three.js と peer.js を esbuild で ES2019 に変換し直した（?v=187c / 156）。ラベルの roundRect も古い端末では四角に
 - v2.27.0：iPadとスマホが同じWi-Fiでも「つないでいます…」で止まる→直接つながらないとき（5秒）は Firebase（ちんちん侍と同じプロジェクト）の geity/<部屋番号>/m で中継するようにした（net.js の relay）。PeerJS のつながりと同じ形の relayConn を作って wire() をそのまま使う。位置は中継のとき1秒に5回まで。Firebase のルールに geity を足す必要あり（FIREBASE_RULES.md）。テストは WebRTC を止めて、中継のまねをするサーバー（work/relay_srv.js、window.RELAY_MOCK）で対面の最後まで確認
+- v2.27.1：中継のFirebaseを専用プロジェクト geitygeity に切り替え（ユーザーが作成・匿名ログイン・RTDBシンガポール・ルール公開済み）
