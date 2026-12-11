@@ -84,7 +84,8 @@
         const b = await buf(k);
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
-        s.buffer = b; if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); Music.duck(b.duration); cur[w] = s; endAt = Math.max(endAt, Date.now() + b.duration / (rate || 1) * 1000); Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
+        s.buffer = b; if (rate && rate.fit) rate = Math.max(1, b.duration / rate.fit);   // fit：この秒数に収まるよう早送り
+        if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); Music.duck(b.duration); cur[w] = s; endAt = Math.max(endAt, Date.now() + b.duration / (rate || 1) * 1000); Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
       } catch (_) { }
     }
   };

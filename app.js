@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.28.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.28.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -180,6 +180,7 @@
     Voice.say(`a.${id}.${k}`);
   }
   // 動画のように「ゲイティ、ゲイティ…」と言いながら、空いているマスに1つずつ置く
+  const CHANT = .4;   // 元ネタ動画の「ゲイティゲイティ…」は1体あたり約0.4秒
   function chant(id) {
     const g = G, name = BY[base(id)].name, said = [], left = () => g.slots.filter((x, k) => !x && !kept(k)).length;
     const few = left() <= 2, first = !g.swelled; g.swelled = true;   // few：少しだけなら最後に「全部〇〇？」。first：「しぃ～」は最初の1回だけ
@@ -189,8 +190,8 @@
       const i = g.slots.findIndex((x, k) => !x && !kept(k));
       if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (few && i < 0) { caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); } } return; }
       const o = first && !said.length; fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', o ? '俺は' + name : said.slice(-2).join(''));
-      if (!up && left() * .42 <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
-      const d = S.sound ? await Voice.say(`a.${base(id)}.${o ? 'o' : 'c'}`) : 0; later(step, Math.max(330, (d || 0) * 900));
+      if (!up && left() * CHANT <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
+      Voice.say(`a.${base(id)}.${o ? 'o' : 'c'}`, { fit: o ? .62 : CHANT * .95 }); later(step, o ? 680 : CHANT * 1000);   // 動画と同じテンポ（1体0.4秒）。名前が長いキャラは早送り
     };
     step();
   }
