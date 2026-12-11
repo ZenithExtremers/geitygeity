@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.25.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.26.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -83,10 +83,9 @@
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
       ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたは強制でオベシティになる。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
-      ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>棚の形（ロング）</h3>${seg('shape', S.rival === true ? 'line' : S.shape, [['', 'おまかせ'], ['line', 'まっすぐ'], ['stairs', '階段'], ['tower', '縦タワー']])}<p class="note">${S.rival === true ? 'CPUと同じ棚のときは、まっすぐだけ。' : '難しさ「ロング」の棚の形。'}</p></div>` : ''}
       <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).filter(([k, l]) => !l.long || !duo && S.judge === 'movie' && S.rival !== 'duel').map(([k, l]) => {
       const s = S.stat[statKey(k, S.judge, S.genre.length)];
-      return `<button class="b lv" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${l.long ? '形とジャンルが変わる・' : ''}${net && S.onmode === 'trio' ? '手数無制限' : l.turns + '手まで'}</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
+      return `<button class="b lv" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${l.long ? '横に長い1段・ジャンルが変わる・' : ''}${net && S.onmode === 'trio' ? '手数無制限' : l.turns + '手まで'}</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
     }).join('')}</div></div>`);
     $('.scroll').scrollTop = y;
   }
@@ -225,7 +224,7 @@
     if (ru === 'opp') { g.rule = 'opp'; g.odai = makeAnswer(Object.keys(OPP), g.ans.length).map(base).map(x => OPP[x] ? x : 'verity'); g.ans = g.odai.map(x => OPP[x]); }
     else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); }
     if (L.long && movie()) {
-      g.shape = S.rival === true ? 'line' : S.shape || pick(['line', 'stairs', 'tower']);   // CPUと同じ棚のときはまっすぐだけ
+      g.shape = 'line';   // 元ネタの長い棚は横一列・1段（階段・縦タワーは別の形式なので使わない）
       if (!ru) {   // 区間ごとにジャンルが変わる（4マスずつ）
         const cats = [...new Set(g.pool.map(x => BY[x].cat))].filter(c => g.pool.filter(x => BY[x].cat === c && x !== 'hamster').length >= 2);
         if (cats.length >= 2) { const cs = cats.sort(() => Math.random() - .5).slice(0, 3), k = Math.ceil(g.ans.length / cs.length); g.segs = cs.map((c, i) => ({ from: i * k, to: Math.min(g.ans.length, (i + 1) * k) - 1, cat: c, name: CATS.find(x => x[0] === c)[1] })); g.segs.forEach(sg => { const a = makeAnswer(g.pool.filter(x => BY[x].cat === sg.cat), sg.to - sg.from + 1); a.forEach((x, j) => { g.ans[sg.from + j] = x; }); }); }
