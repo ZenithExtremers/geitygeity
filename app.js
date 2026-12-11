@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.32.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.33.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -68,10 +68,34 @@
     Voice.obes = false;
     stop(); On.end(); G = T = null;
     const g = S.game;
-    show('title', `<div class="top"><h1>ゲイティ<br>ゲイティ</h1><div class="hero">${svg(STAR)}</div><div class="ledge"></div></div>
-      <div class="col">${g ? `<button class="b main" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
-      <button class="b main" data-a="solo">1人で遊ぶ</button><div class="two"><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button></div>
-      <div class="two"><button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></div></div><p class="ver">v${VERSION}</p>`, 'title');
+    show('title', `<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+      <h1 class="logo" aria-label="ゲイティゲイティ"><span>ゲイティ</span><span>ゲイティ</span><span class="sub">大集合！</span></h1>
+      <div class="kv" id="kv"><div class="burst"></div><div class="burst b2"></div><div class="glow"></div>${KV_FX}<div class="kshelf"></div>
+        ${KV.map(([x, y, sz, rot], k) => { const id = KV_IDS[k], big = id === 'obesity' ? 1.14 : 1; return `<button class="kc" data-a="kvPick" data-k="${id}" aria-label="${BY[id].name}" style="left:${x}%;top:${y}%;--sz:${Math.round(sz * big)}px;--rot:${rot}deg;z-index:${sz >= 76 ? 33 : y > 60 ? (sz <= 52 ? 31 : 28) : 12 + Math.round(y / 8)};--amp:${Math.round(3 + sz / 16)}px;--tilt:${(1.4 + ((k * 37) % 18) / 10).toFixed(1)}deg;--bobdur:${2900 + (k * 137) % 1700}ms;--bobdelay:${-(k * 173) % 2900}ms" data-x="${x}" data-y="${y}" data-i="${k}"><span class="pop"><span class="cshadow"></span><span class="bob">${svg(id)}</span></span></button>`; }).join('')}
+        <button class="kg" data-a="kvBurst" aria-label="ゲイティ（タップでみんな飛び出す）"><span class="cshadow"></span><span class="gbob">${svg(STAR)}</span></button><div class="flash"></div></div>
+      <div class="bubble" id="bubble" aria-live="polite"><div class="bh"><span class="bn">気になるティをタップ！</span></div><p class="bl">ゲイティをタップすると、もう一度みんなが飛び出すよ。</p></div>
+      <nav class="menu">${g ? `<button class="b main wide" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
+      <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button>
+      <button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></nav><p class="ver">v${VERSION}</p>`, 'title');
+    kvPlay();
+  }
+  // ホームの飛び出す絵：ゲイティのまわりに定番・TikTok系・動画の25体（奥は小さく、手前は大きく）
+  const KV = [[9, 11, 42, -14], [21, 6, 46, 9], [33, 9, 40, -7], [42, 15, 50, -10], [58, 15, 50, 10], [67, 9, 40, 7], [79, 6, 46, -9], [91, 11, 42, 14], [10, 27, 64, -11], [24, 22, 54, 8], [76, 22, 56, -8], [90, 28, 66, 12], [7, 47, 72, 10], [19, 42, 52, -13], [81, 42, 54, 13], [93, 48, 74, -9], [13, 65, 68, -8], [25, 74, 50, 11], [75, 74, 52, -12], [87, 65, 70, 9], [16, 86, 88, -10], [36, 91, 78, 6], [50, 84, 56, 0], [64, 91, 80, -6], [84, 86, 90, 11]];
+  const KV_IDS = (() => { const o = CHARS.slice(0, 26).map(c => c.id).filter(x => x !== 'gaiety'); return [4, 13, 11, 7, 12, 17, 5, 6, 1, 19, 22, 10, 14, 9, 23, 16, 8, 24, 20, 21, 2, 0, 18, 15, 3].map(i => o[i]); })();
+  const KV_FX = [[4, 24, 36, 8.5, -2], [14, 58, 22, 6.8, -4], [24, 14, 18, 7.6, -1], [33, 80, 28, 9.2, -5], [44, 6, 16, 6.4, -3], [57, 88, 20, 7.9, -.5], [66, 12, 26, 8.8, -6], [76, 64, 17, 6.6, -2.5], [85, 30, 34, 9.6, -4.5], [92, 82, 21, 7.3, -1.5]].map(([x, y, w, d, dl]) => `<span class="puff" style="left:${x}%;top:${y}%;width:${w}px;height:${w}px;--pd:${d}s;animation-delay:${dl}s"></span>`).join('')
+    + [[6, 16, 17, 0], [17, 33, 12, -.5], [29, 10, 14, -1], [71, 9, 16, -.3], [85, 21, 13, -.8], [93, 39, 18, -1.2], [3, 57, 13, -.6], [22, 53, 11, -.2], [77, 55, 12, -1.1], [94, 71, 14, -.4], [9, 77, 15, -.9], [39, 19, 10, -.7], [61, 21, 11, -.1]].map(([x, y, w, dl]) => `<span class="spark" style="left:${x}%;top:${y}%;width:${w}px;height:${w}px;animation-delay:${dl}s"></span>`).join('');
+  const KV_TAG = { base: ['定番', 'teiban'], tok: ['TikTok系', 'tiktok'], movie: ['動画', 'douga'] };
+  function kvPlay() {
+    const kv = $('#kv'); if (!kv) return; const r = kv.getBoundingClientRect();
+    kv.querySelectorAll('.kc').forEach(el => { const p = el.querySelector('.pop'), i = +el.dataset.i; p.style.setProperty('--dx', (50 - el.dataset.x) / 100 * r.width + 'px'); p.style.setProperty('--dy', (47 - el.dataset.y) / 100 * r.height + 'px'); p.style.setProperty('--delay', ((i * 7) % 25) * 18 + 'ms'); p.style.setProperty('--spin', (i % 2 ? 130 : -130) + 'deg'); });
+    kv.classList.remove('playing'); void kv.offsetWidth; kv.classList.add('playing');
+  }
+  function kvPick(id) {
+    const c = BY[id], t = KV_TAG[c.cat] || [CATS.find(x => x[0] === c.cat)[1], 'etc'], b = $('#bubble'); if (!b) return;
+    document.querySelectorAll('.kc,.kg').forEach(el => el.classList.toggle('on', el.dataset.k === id || (id === STAR && el.classList.contains('kg'))));
+    const el = id === STAR ? $('.kg') : document.querySelector(`.kc[data-k="${id}"]`); if (el) { el.classList.remove('squish'); void el.offsetWidth; el.classList.add('squish'); }
+    b.innerHTML = `<div class="bh"><span class="bn">${c.name}</span><span class="btag ${t[1]}">${t[0]}</span><span class="bm">意味：${c.mean}</span></div><p class="bl">${c.desc}</p>`;
+    b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); Voice.say(`a.${id}.f`);
   }
   // duo：false＝1人用、true＝1台で2人、'on'＝オンラインの部屋
   function levels(duo) {
@@ -948,6 +972,7 @@
     shape(d) { if (S.rival === true) return; S.shape = ['line', 'stairs', 'tower'].includes(d.k) ? d.k : ''; save(); levels(false); },
     lvPre(d) { if (LEVELS[d.k]) { S.lvc = { ...lvOf(d.k), g: S.lvc.g }; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); } },
     lvN(d) { S.lvc.n = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvP(d) { if (d.k === 'g') S.lvc.g = true; else { S.lvc.p = +d.k; S.lvc.g = false; } save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvT(d) { S.lvc.t = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
+    kvPick(d) { kvPick(d.k); }, kvBurst() { kvPick(STAR); kvPlay(); },
     rule(d) { S.rule = ['diet', 'opp'].includes(d.k) ? d.k : ''; save(); levels(false); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
