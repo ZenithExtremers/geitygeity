@@ -325,7 +325,7 @@
     // 勝ったとき：自分の姿を前から見る
     hand.visible = !win && !close && !rv;
     if (close) {   // 最後の1体の顔に寄る
-      const p = bossItem.g.position, s = bossItem.s, k = Math.min(1, (clock - close.t) / 1.1), e = still() ? 1 : k * k * (3 - 2 * k); cam.position.set(close.f[0] + (p.x - close.f[0]) * e, close.f[1] + (p.y + s * .5 - close.f[1]) * e, close.f[2] + (p.z + 1.75 - close.f[2]) * e); cam.lookAt(p.x, p.y + s * .5, p.z);
+      const p = bossItem.g.position, s = bossItem.s, k = Math.min(1, (clock - close.t) / 1.1), e = still() ? 1 : k * k * (3 - 2 * k); cam.position.set(close.f[0] + (p.x - close.f[0]) * e, close.f[1] + (p.y + s * .5 + .35 - close.f[1]) * e, close.f[2] + (p.z + 3.1 - close.f[2]) * e); cam.lookAt(p.x, p.y + s * .5, p.z);   // 寄りすぎないように半歩引く
     }
     if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
     // 結果：出題者の位置から、棚と回答者を見る

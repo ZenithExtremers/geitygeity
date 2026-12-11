@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.36.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.36.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -211,8 +211,10 @@
     snd('put'); goBtn(); keep();
   }
   const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : 'えらび中：' + BY[sel].name;
+  let mutT = 0, mutId = '';
   function mutter(id) {
-    id = base(id); const k = rand(3), t = BY[id].name + ['？', 'か？', 'だろ'][k];
+    id = base(id); if (id === mutId && Date.now() - mutT < 3000) return; mutId = id; mutT = Date.now();   // 同じ名前を続けて言わない（くどくならないように）
+    const k = G && G.fin ? 1 : rand(3), t = BY[id].name + ['？', 'か？', 'だろ'][k];
     if ($('#cap')) caption('a', t); else $('#mut').textContent = '「' + t + '」';
     Voice.say(`a.${id}.${k}`);
   }
@@ -321,7 +323,7 @@
   function hammer() {
     if (!G || !G.bot) return On.hammer();
     if (!hamLeft() || View3D.flat) return; const k = botKey(); if (G.bot.hk !== k) { G.bot.hk = k; G.bot.hn = 0; }
-    if (!View3D.hammer(2500)) return; G.bot.hn++; snd('brk'); cap1('a', '黙れ！'); Voice.say('a.t.dama');
+    if (!View3D.hammer(2500)) return; G.bot.hn++; snd('brk'); cap1('a', '＊ハンマー＊<br>黙れ！'); Voice.say('a.t.dama');
   }
   // 前の答えから、マスごとに置くキャラを考える（はずれた場所には置かない。「あるけどそこじゃない」は別のマスへ）
   function botGuess(rows = G.rows, slots = G.slots) {
@@ -341,6 +343,7 @@
     if (View3D.botHit < 4 && !View3D.flat && b.hk2 !== botKey()) { b.hk2 = botKey(); View3D.squash(2500); snd('brk'); botSays('dama'); await sleep(900); }   // じゃまされていたら、ハンマーでつぶし返す
     if (G.fin) {
       const f = G.fin; View3D.botGo('boss'); await sleep(1200); await free(); if (!alive()) return;
+      if (!f.cur && !f.semi) { const o = f.out.map(x => BY[x].name); cap1('c', 'CPU「' + (o.length ? `${o.slice(-2).join('と')}じゃないなら…` : pick(['これっぽいな…', 'においでわかるぜ…', '勘だけど…'])) + '」'); await sleep(900); if (!alive()) return; }   // CPUが当てる理由っぽい一言
       if (f.semi || !f.cur) { const c = f.cand.filter(x => !f.out.includes(base(x)) && x !== 'hamster'); botNow = true; put(0, f.semi ? f.cur : pick(c.length ? c : f.cand)); botNow = false; if (G !== g || G.done) return; }
       await sleep(800); if (!alive()) return; botNow = true; submit(true); botNow = false; View3D.botGo(null); return;
     }
@@ -676,7 +679,7 @@
     later(() => {
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (me) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
-      subtitle(t, 1); const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
+      subtitle(G.fin && G.fin.id ? `${BY[base(G.fin.id)].name}！<br>${t}` : t, 1);   // 最後の1体：当たった名前も字幕に const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
       Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => G === g && me && $('.stage.fp') && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp')) { View3D.wide(); return sleep(2300); } }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
