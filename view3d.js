@@ -366,7 +366,7 @@
       const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); }
     }
     if (help) help.o.position.y = jumpT && clock - jumpT < 1.6 && !still() ? Math.abs(Math.sin((clock - jumpT) * 7)) * .3 : 0;
-    [setter, riv && riv.o].forEach(o => { if (o && o.spr && o.spr.material) { const m = o.spr.material, d = o.position.distanceTo(cam.position), op = Math.max(.22, Math.min(1, (d - 1) / 1.4)); m.transparent = op < 1; m.opacity = op; } });   // ダイエット回の絵の人：目の前に来たら透ける（棚が見えるように）
+    [setter, riv && riv.o].forEach(o => { if (!o || !o.visible) return; const d = Math.hypot(o.position.x - cam.position.x, o.position.z - cam.position.z), op = Math.max(.15, Math.min(1, (d - .7) / 1.2)); if (o.fadeOp === op) return; o.fadeOp = op; o.traverse(m => { if (m.material && !m.material.isLineBasicMaterial) { m.material.transparent = op < 1 || !!m.material.map && m.isSprite; m.material.opacity = op; } }); });   // 目の前に立った人は透ける（棚や部屋が見えるように）
     cam.updateMatrixWorld(); R.render(scene, cam); overlay();
     if (!raf && (now < awake || bits.length || jobs.length || dash.length || move || win || rv && clock - rv.t < 3.4 || close && clock - close.t < 1.4)) raf = requestAnimationFrame(loop);
   }
