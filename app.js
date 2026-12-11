@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.28.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.28.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -191,7 +191,7 @@
       if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (few && i < 0) { caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); } } return; }
       const o = first && !said.length; fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', o ? '俺は' + name : said.slice(-2).join(''));
       if (!up && left() * CHANT <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
-      Voice.say(`a.${base(id)}.${o ? 'o' : 'c'}`, { fit: o ? .62 : CHANT * .95 }); later(step, o ? 680 : CHANT * 1000);   // 動画と同じテンポ（1体0.4秒）。名前が長いキャラは早送り
+      Voice.say(`a.${base(id)}.${o ? 'of' : 'f'}`); later(step, o ? 680 : CHANT * 1000);   // 動画と同じテンポ（1体0.4秒）。声は高さそのままの早口版
     };
     step();
   }
@@ -298,6 +298,8 @@
       if (f.semi || !f.cur) { const c = f.cand.filter(x => !f.out.includes(base(x)) && x !== 'hamster'); botNow = true; put(0, f.semi ? f.cur : pick(c.length ? c : f.cand)); botNow = false; if (G !== g || G.done) return; }
       await sleep(800); if (!alive()) return; botNow = true; submit(true); botNow = false; View3D.botGo(null); return;
     }
+    const fs = G.slots.map((x, i) => i).filter(i => semi(i) && base(G.slots[i]) === 'subscribity');   // 登録忘れ：先に全部登録して番を終える
+    if (fs.length) { for (const i of fs) { await free(); if (G !== g || G.done) return; View3D.botGo(i); await sleep(700); if (G !== g || G.done) return; botNow = true; put(i, G.slots[i]); botNow = false; await sleep(400); while (busy && G === g) await sleep(200); } View3D.botGo(null); return; }
     const want = botGuess();
     for (let i = 0; i < G.slots.length; i++) {
       if (kept(i)) continue; await free(); if (!alive()) return;
@@ -520,6 +522,7 @@
     const win = G.kept.every(Boolean), two = win && !!G.ans2 && !G.top, more = win && !two && hasLast(); const rest = G.semi.some(Boolean); G.say = two || more || rest ? '' : win ? LINES.all : '正解だよ！';
     if (two) keep(); else if (more) { makeBoss(); keep(); } else if (win) finish(true); else keep();
     walk(i); repaint(i, G.slots[i]); Voice.stop(); if (base(G.slots[i]) === 'subscribity') dokkan(i); else subCall(G.slots[i]); snd('put'); busy = true; goBtn();
+    if (G.bot && !win && base(G.slots[i]) === 'subscribity' && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) { G.bot.last = G.bot.turn; G.bot.turn ^= 1; }   // 同じ棚：置いた本人がサブスクライビティを全部登録したら交代
     if (G.duel && !win && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) { G.duel.turn = 1; if (G.duel.on) On.duelSend({ t: 'dpass', i }); }   // 対面：サブスクライビティを全部登録したら相手の番
     later(() => { busy = false; stage(); if (two || more) return rowDone(two); if (rest && !win) return; snd(win ? 'win' : 'almost'); if (G.duel && !win) { cap1('c', `${G.duel.on ? '相手' : 'CPU'}「正解だよ！」`); Voice.say('c.ok'); } else Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, false); }, 900);
   }

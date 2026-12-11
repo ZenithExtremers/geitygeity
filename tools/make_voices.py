@@ -9,10 +9,10 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 chars = json.loads(subprocess.check_output(['node', '-e', 'const C=require(process.argv[1]);console.log(JSON.stringify(C.CHARS.map(c=>[c.id,c.name,c.cat])))', os.path.join(ROOT, 'chars.js')]))
 eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()), 'h': HTSEngine(sys.argv[3].encode()), 'o': HTSEngine(sys.argv[4].encode())}
 
-def say(who, text, speed=1.15, tone=0.0, ask=False):
-    global LAST; LAST = (who, text, speed, ask)
+def say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
+    global LAST; LAST = (who, text, speed, ask, fixed)
     # オベシティ（o）：元ネタ（Pie日本語）に合わせて、中心230〜260Hzの高くて明るい声。速め、抑揚を広げ、叫ぶと上がり、「？」は語尾上げ
-    if who == 'o': speed, tone, ask = 1.3, OB, ask or '？' in text or '?' in text
+    if who == 'o': speed, tone, ask = speed if fixed else 1.3, OB, ask or '？' in text or '?' in text
     e = eng[who]; e.set_speed(speed); e.add_half_tone(tone)
     x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
     sr = e.get_sampling_frequency()
@@ -39,13 +39,21 @@ HE, OB = -3, -4   # 助っ人を低くする量、オベシティ（mei_angry）
 # 回答者（a.）の声は、ダイエット回でオベシティの声に替えるため、同じ言葉をオベシティの声（ao.）でも作る
 LAST = None
 CID = {c for c, n, cat in chars}; FOOD = {c for c, n, cat in chars if cat == 'food'}
+def fast(who, text, goal):
+    # 早口：声の高さは変えずに話す速さだけ上げて、goal秒に収める（動画の「ゲイティゲイティ…」のテンポ）
+    sp = 1.7
+    while True:
+        r = say(who, text, sp, OB if who == 'o' else 0.0, fixed=goal)
+        if r[1] <= goal or sp >= 3.4: return r
+        sp = min(3.4, sp * max(1.06, r[1] / goal))
+
 class Clips(dict):
     def __setitem__(self, k, v):
         super().__setitem__(k, v)
         p = k.split('.'); cid = p[3] if p[1] == 'rep' and len(p) > 3 else p[1]
         if cid in CID and cid not in FOOD: return   # ダイエット回は食べ物しか出ないので、ほかのキャラの名前のセリフはオベシティ版を作らない
         if k.startswith('a.') and LAST and LAST[0] == 'a':
-            w, t, sp, ask = LAST; super().__setitem__('ao.' + k[2:], say('o', t, sp * .92, OB, ask))
+            w, t, sp, ask, fx = LAST; super().__setitem__('ao.' + k[2:], fast('o', t, fx) if fx else say('o', t, sp * .92, OB, ask))
 clips = Clips()
 for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 'そこじゃない。', 1.1, 0), ('one', '一個だけ正解。', 1.1, 0), ('some', 'まだ。', .95, 0), ('almost', 'ほぼ正解！', 1.1, 1.5), ('all', '全部！正解！', 1.1, 2.5), ('end', 'そこまで！', 1.1, 1), ('win', 'きみの勝ち、完全勝利だ！', 1.6, 2), ('win2', 'きみの勝ち完全勝利だおめでとう！', 1.75, 2),
                     ('right', '全部正解してるじゃん！', 1.1, 1), ('semi', '惜しい！ほぼ正解だね。', 1.1, 1), ('ok', '正解だよ！', 1.1, 1), ('eat', 'それ食えないって！', 1.1, 2), ('but', 'でも、勝ちじゃないんだよ。', 1.5, 0), ('more', 'この先、まだまだあるからな。', 1.5, 0), ('sugoi', 'すごい！', 1.3, 2), ('sugoi2', 'すごいけど、まだ終わってないんだよ。', 1.4, 0), ('owari', 'でも、まだ終わりじゃないんだよ。', 1.5, 0), ('come', 'こっちに来てみな！', 1.1, 1), ('dan', '全部正解でも、まだ勝ってないよ。', 1.15, .5), ('dan3', '2段目があるんだよ。', 1.15, .5)]:
@@ -79,6 +87,8 @@ for cid, name, cat in chars:
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
     clips[f'a.{cid}.c'] = say('a', name, 1.7)   # 1つずつ置きながら言う
     clips[f'a.{cid}.o'] = say('a', 'おれは' + name, 1.5)   # 最初にまとめて置くとき「俺は〇〇」
+    clips[f'a.{cid}.f'] = fast('a', name, .38)   # 早口版（1体0.4秒で置いていく）
+    clips[f'a.{cid}.of'] = fast('a', 'おれは' + name, .6)
     clips[f'a.{cid}.z'] = say('a', '全部' + name + '。', 1.25, ask=True)   # 少しだけまとめて置くとき
     clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
     clips[f'q.there.{cid}'] = say('q', name + 'は、あるけど、そこじゃない。', 1.2, UP)
