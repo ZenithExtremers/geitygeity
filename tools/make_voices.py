@@ -147,7 +147,7 @@ for k, t in CLOSE.items():
 # 部分一致の言い回し、特別ルールとロングの始まり、勝ちの締め
 for k, t in [('hantai', '反対だね！'), ('chikai', '近い！'), ('niteru', '似てるけど、違う。'), ('chotto', 'ちょっと正解！')]:
     clips['q.' + k] = say('q', t, 1.15, UP); clips['a.rep.' + k] = say('a', t, 1.15); clips['c.rep.' + k] = say('a', t, 1.15, 4)
-clips['q.diet'] = say('q', 'ダイエットの時間だ。食べ物だけ当ててみな。', 1.15, UP)
+clips['q.diet'] = say('q', 'ダイエットの時間だ。', 1.15, UP)
 clips['q.opp'] = say('q', '上のお題の、反対のやつを並べてね。', 1.15, UP)
 clips['q.long'] = say('q', '長いぞ。途中でジャンルが変わるからな。', 1.15, UP)
 clips['q.long2'] = say('q', '長いぞ。全部当てられるかな？', 1.15, UP)
