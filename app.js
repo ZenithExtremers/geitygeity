@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.31.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.32.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -88,14 +88,14 @@
   }
   // 難しさ：おすすめから選ぶか、長さ・種類・手数を別々に選ぶ
   function lvUI(duo, net) {
-    const longOk = !duo && S.judge === 'movie' && S.rival !== 'duel', c = S.lvc; if (c.n === 12 && !longOk) c.n = 8;
+    const longOk = !duo && S.judge === 'movie' && S.rival !== 'duel', c = S.lvc, rl = duo || net ? '' : rule1();   // 対面のときは特別ルールなし if (c.n === 12 && !longOk) c.n = 8;
     const k = lvKey(c.n, c.p, c.t), L = LEVELS[k], free = net && S.onmode === 'trio' || !duo && S.judge === 'movie' && S.rival === true, st = S.stat[statKey(k, S.judge, genre().length)];
     const row = (a, h, list, cur, note) => `<div class="lvrow"><h4>${h}</h4>${seg(a, String(cur), list.map(([x, t]) => [String(x), t]))}${note ? `<p class="note">${note}</p>` : ''}</div>`;
     return `<div class="opt lvbox"><h3>難しさ</h3><h4>おすすめ</h4>${seg('lvPre', k, Object.entries(LEVELS).filter(([, l]) => !l.long || longOk).map(([x, l]) => [x, l.name]))}
       ${row('lvN', '長さ（マス）', LVOPT.n.filter(([x]) => x < 10 || longOk), c.n, L.long ? '横に長い1段。4マスごとにジャンルが変わる。' : '')}
-      ${row('lvP', '種類（出てくるキャラ）', [...LVOPT.p, ['g', 'ジャンル']], c.g ? 'g' : c.p, S.rule ? `今は特別ルールで決まる（${poolOf(k).length}体）。` : c.g ? '' : `${poolOf(k).length}体から出る。`)}${c.g && !S.rule ? `<div class="chips gen">${CATS.map(x => `<button data-a="genre" data-k="${x[0]}" aria-pressed="${S.genre.includes(x[0])}">${x[1]}</button>`).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf(k).length}体）。ゲイティとサブスクライビティはいつも入る。` : 'ジャンルを選んでね（いくつでも）。選ぶまでは上の数で出る。'}</p>` : ''}
+      ${row('lvP', '種類（出てくるキャラ）', [...LVOPT.p, ['g', 'ジャンル']], c.g ? 'g' : c.p, rl ? `今は特別ルールで決まる（${poolOf(k, rl).length}体）。` : c.g ? '' : `${poolOf(k, rl).length}体から出る。`)}${c.g && !rl ? `<div class="chips gen">${CATS.map(x => `<button data-a="genre" data-k="${x[0]}" aria-pressed="${S.genre.includes(x[0])}">${x[1]}</button>`).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf(k, rl).length}体）。ゲイティとサブスクライビティはいつも入る。` : 'ジャンルを選んでね（いくつでも）。選ぶまでは上の数で出る。'}</p>` : ''}
       ${row('lvT', '手数', LVOPT.t, c.t, free ? 'この遊び方は手数無制限。' : '')}</div>
-      <button class="b main lv lvgo" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${L.name}ではじめる</b><span>${L.n}マス・${poolOf(k).length}体・${free || L.turns === Infinity ? '手数無制限' : L.turns + '手まで'}</span>${duo ? '' : `<em>${st ? `${st.w}勝 / ${st.p}回${st.b ? `・最短 ${st.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
+      <button class="b main lv lvgo" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${L.name}ではじめる</b><span>${L.n}マス・${poolOf(k, rl).length}体・${free || L.turns === Infinity ? '手数無制限' : L.turns + '手まで'}</span>${duo ? '' : `<em>${st ? `${st.w}勝 / ${st.p}回${st.b ? `・最短 ${st.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
   }
   function conf() {
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
@@ -306,7 +306,7 @@
   async function botPlay(b) {
     const g = G, alive = () => G === g && !G.done && scr === 'game' && b.turn === 1 && !busy;
     const free = async () => { while (G === g && View3D.botFlat) await sleep(300); };
-    await sleep(500 + rand(400)); await free(); while (G === g && View3D.busy) await sleep(200); if (!alive()) return;   // 出題者が壊し終わるまで待つ
+    await sleep(500 + rand(400)); await free(); while (G === g && (View3D.busy || Voice.left() > 100)) await sleep(200); if (!alive()) return;   // 出題者が壊し終わって、話し終わるまで待つ
     if (View3D.botHit < 4 && !View3D.flat && b.hk2 !== botKey()) { b.hk2 = botKey(); View3D.squash(2500); snd('brk'); botSays('dama'); await sleep(900); }   // じゃまされていたら、ハンマーでつぶし返す
     if (G.fin) {
       const f = G.fin; View3D.botGo('boss'); await sleep(1200); await free(); if (!alive()) return;
@@ -321,7 +321,7 @@
       View3D.botGo(i); await sleep(380); if (!alive()) return;
       botNow = true; put(i, semi(i) ? G.slots[i] : want[i]); botNow = false; await sleep(110);
     }
-    View3D.botGo(null); await sleep(350); if (!alive()) return; botNow = true; submit(true); botNow = false;
+    View3D.botGo(null); await sleep(350); while (G === g && Voice.left() > 100) await sleep(150); if (!alive()) return; botNow = true; submit(true); botNow = false;
   }
   /* ---------- 対面（CPUと、お互いに出題して当て合う。交代で聞く。相手の聞いたものは自分で壊して返す） ---------- */
   function duelSet(lv, on) {
@@ -449,7 +449,7 @@
     if (D.swap) Object.assign(G, D.save); D.save = null; stage(); if (subMiss) { caption('h', 'サブスクライビティ「登録、忘れてるよ！」'); const fg = G; Promise.resolve(Voice.say('h.forgot')).then(d => sleep(Math.max(700, (d || 1) * 1000) + 300)).then(() => { if (G !== fg || D.on) return; g.forEach((x, i) => { if (x && r.marks[i] === 'semi' && base(x) === 'subscribity') o.kept[i] = true; }); View3D.oppHit(); const b = Math.random() < .5; cap1('c', `CPU「${b ? 'バーン！！' : 'ドッカーン！！'}」`); Voice.say(b ? 'c.ban' : 'c.dokkan'); snd('brk'); D.turn = 0; stage(); }); } else { cap1('a', `あなた「${t}」`); const rg = G; Promise.resolve(Voice.say('a.rep.' + rep.key + (rep.id ? '.' + rep.id : rep.n ? '.' + rep.n : ''))).then(d => sleep(Math.max(500, (d || .6) * 1000) + 350)).then(() => { if (G !== rg || D.on) return; const rk = pick(r.hit > o.rows.length - 1 && rep.key !== 'zero' ? ['yoshi', 'kita'] : ['maji', 'e', 'nande']); cap1('c', `CPU「${CR[rk]}」`); Voice.say('c.r.' + rk); }); }   // 返事は壊した自分が言う。CPUがひとこと
   }
   setInterval(() => {
-    if (G && G.duel && !G.duel.on && scr === 'game' && G.duel.turn === 1 && !G.duel.view && !busy && !botBusy && !G.done) { botBusy = true; const g = G; later(() => { botBusy = false; if (G === g && G.duel.turn === 1 && !G.duel.view && !busy && !G.done) { if (G.duel.op.rows.length > 1 && Math.random() < .15 && !G.duel.asked) { G.duel.asked = 1; cap1('c', 'CPU「ヒントちょうだい」'); Voice.say('c.t.hint'); return later(duelHintBy, 900); } G.duel.asked = 0; duelAsk(); } }, 1400); }
+    if (G && G.duel && !G.duel.on && scr === 'game' && G.duel.turn === 1 && !G.duel.view && !busy && !botBusy && !G.done) { botBusy = true; const g = G; const go = () => { if (G === g && Voice.left() > 100) return later(go, Voice.left() + 250); botBusy = false; if (G === g && G.duel.turn === 1 && !G.duel.view && !busy && !G.done) { if (G.duel.op.rows.length > 1 && Math.random() < .15 && !G.duel.asked) { G.duel.asked = 1; cap1('c', 'CPU「ヒントちょうだい」'); Voice.say('c.t.hint'); return later(duelHintBy, 900); } G.duel.asked = 0; duelAsk(); } }; later(go, 1400); }   // 相手（出題者）が話し終わってから聞く
   }, 400);
   setInterval(() => {
     if (!G || !G.bot || scr !== 'game') return; const b = G.bot;
@@ -665,10 +665,12 @@
     $('#fx').innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rand(100)}%;background:${pick(col)};--x:${rand(160) - 80}px;--r:${rand(1440) - 720}deg;animation-duration:${1.8 + Math.random() * 2}s;animation-delay:${Math.random() * .7}s"></i>`).join('');
   }
   // force：回答者2人のとき、もう1人が「聞く」を押した（持ち主の端末で代わりに聞く）
+  let waitQ = false;
   function submit(force) {
     if (G.mirror) return On.bTry();
     if (!force && !myT()) return;
     if (toNext()) return View3D.enter();
+    if (!force && Voice.left() > 150) { const g = G; if (!waitQ) { waitQ = true; later(() => { waitQ = false; if (G === g) submit(); }, Voice.left() + 200); } return; }   // 出題者が話し終わってから聞く
     if (G.fin) return bossAsk();
     if (G.duel && G.duel.on && !botNow) { if (busy || G.duel.wait || !G.slots.some((x, i) => x && !kept(i) && !semi(i))) return; G.duel.wait = true; On.duelSend({ t: 'dq', g: G.slots, v: G.v }); snd('go'); caption('a', '相手が壊すのを待っています…'); return goBtn(); }
     if (busy || (movie() ? !G.slots.some((x, i) => x && !kept(i) && !semi(i)) : G.slots.includes(null))) return;
