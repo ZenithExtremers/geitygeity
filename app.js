@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.32.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.32.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -250,7 +250,7 @@
   // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
   function opening() {
     const g = G, wait = 0;
-    Promise.race([Voice.load(), sleep(8000)]).then(() => G === g && later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'q.duelgo' : 'q.start'); const x = G.rule === 'diet' ? ['ダイエットの時間だ。<br>食べ物だけ当ててみな', 'q.diet'] : G.rule === 'opp' ? ['上のお題の、<br>反対のやつを並べてね', 'q.opp'] : G.segs || G.shape ? ['長いぞ。<br>全部当てられるかな？', 'q.long2'] : null; if (x) later(() => { if (G === g && !G.rows.length) { caption('q', x[0]); Voice.say(x[1]); } }, 1500); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000));   // 声を読みこみ終わってから話しはじめる（前は読みこみ中のセリフが消えていた）   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
+    Promise.race([Voice.load(), sleep(2500)]).then(() => G === g && later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'q.duelgo' : 'q.start'); const x = G.rule === 'diet' ? ['ダイエットの時間だ。<br>食べ物だけ当ててみな', 'q.diet'] : G.rule === 'opp' ? ['上のお題の、<br>反対のやつを並べてね', 'q.opp'] : G.segs || G.shape ? ['長いぞ。<br>全部当てられるかな？', 'q.long2'] : null; if (x) later(() => { if (G === g && !G.rows.length) { caption('q', x[0]); Voice.say(x[1]); } }, 1500); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000));   // 声を読みこみ終わってから話しはじめる（前は読みこみ中のセリフが消えていた）   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
   }
   /* ---------- 動画モードの舞台 ---------- */
   let pos = 0;   // 回答者が立っているマス
