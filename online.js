@@ -85,6 +85,9 @@ window.Online = function (X) {
     if (d.t === 'hi') return hi(d, fr);
     if (d.t === 'roster') { if (fr === 0) { roster(d.skins); if (!M.started && M.me >= 0) wait0(); } return; }
     if (d.t === 'begin') { if (fr === 0 && !M.started && M.me >= 0) { roster(d.skins); M.started = true; awake(); snd('go'); start(); } return; }
+    if (d.t === 'lobby') { if (M.started) lobby(); return; }
+    if (d.t === 'cfg') { if (fr === 0 && !M.host) { const n = cfgOf(d.cfg); if (n) { M.cfg = n; M.n = need(n); if (M.lobby) lobby(); } } return; }
+    if (d.t === 'lgo') { if (fr === 0 && !M.host && M.lobby) { const n = cfgOf(d.cfg); if (!n || !Number.isInteger(d.round)) return; M.cfg = n; M.n = need(n); M.round = d.round; M.lobby = false; snd('go'); start(); } return; }
     if (!M.role) return;
     if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
@@ -137,15 +140,39 @@ window.Online = function (X) {
       if (d.t === 'end') return finishQ(d);
     }
   }
+  // 決まりごとをそのまま信じず、使える値だけにする
+  const cfgOf = c => !c || !Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || LEVELS[c.lv].long ? null : { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: ['trio', 'face'].includes(c.mode) ? c.mode : 'duel', cpu: !!c.cpu, face: false };
+  /* ---------- 待機場所：部屋を抜けずに、決まりを変えてまた対戦 ---------- */
+  const MODES = [['duel', '1対1'], ['face', '対面'], ['cpu', '回答者2人・出題CPU'], ['trio', '回答者2人・出題は人（3人）']];
+  const modeOf = c => c.mode === 'trio' ? (c.cpu ? 'cpu' : 'trio') : c.mode;
+  function lobby() {
+    if (!M) return; M.lobby = true; M.over = null; M.role = null; stop(); close(); X.setG(null); clearInterval(clockId); clockId = 0;
+    const c = M.cfg, h = M.host, players = Net.ids.length + 1, ids = Array.from({ length: M.n }, (_, i) => i);
+    const opt = (k, v, list) => `<div class="seg${list.length > 3 ? " wrap" : ""}">${list.map(([x, t]) => `<button aria-pressed="${String(v) === String(x)}" ${h ? `data-a="onCfg" data-k="${k}" data-v="${x}"` : 'disabled'}>${t}</button>`).join('')}</div>`;
+    const modes = MODES.filter(([m]) => m === 'trio' ? players >= 3 : players === 2 || M.n === 2);
+    show('onlobby', head('待機場所') + `<div class="scroll"><div class="mid"><p>部屋番号 <b>${Net.code}</b></p><div class="vs">${ids.map(i => `<div class="panel">${who(i)}<b>${M.wins[i] || 0}勝</b></div>`).join('')}</div></div>
+      <div class="opt panel"><h3>遊び方</h3>${opt('mode', modeOf(c), modes)}</div>
+      <div class="opt panel"><h3>難しさ</h3>${opt('lv', c.lv, Object.entries(LEVELS).filter(([, l]) => !l.long).map(([k, l]) => [k, l.name]))}</div>
+      <div class="opt panel"><h3>返事の時間</h3>${opt('limit', c.limit, LIM)}</div>
+      <p class="note">${h ? '決まりを変えたら「この決まりで始める」。' : '部屋を作った人が決まりを変えて始めるのを待っています…'}</p></div>
+      <div class="col">${h ? `<button class="b main" data-a="onLobbyGo" ${modeOf(c) === 'trio' && players < 3 ? 'disabled' : ''}>この決まりで始める</button>` : ''}<button class="b" data-a="onQuit">部屋を出る</button></div>`);
+  }
+  function toLobby() { if (!M || M.lobby) return; tx({ t: 'lobby', r: M.round }); lobby(); }
+  function setCfg(k, v) {
+    if (!M || !M.host || !M.lobby) return; const c = Object.assign({}, M.cfg);
+    if (k === 'mode') { c.mode = v === 'cpu' || v === 'trio' ? 'trio' : v; c.cpu = v === 'cpu'; } else if (k === 'lv') c.lv = v; else if (k === 'limit') c.limit = +v;
+    const n = cfgOf(c); if (!n) return; M.cfg = n; tx({ t: 'cfg', cfg: n }); lobby();
+  }
+  function lobbyGo() { if (!M || !M.host || !M.lobby) return; const n = need(M.cfg); if (Net.ids.length + 1 < n) return; M.n = n; M.lobby = false; M.round++; tx({ t: 'lgo', cfg: M.cfg, round: M.round }); snd('go'); start(); }
   function roster(k) { if (!k || typeof k !== 'object') return; for (let id = 0; id < 3; id++) if (k[id]) M.skins[id] = skinOf(k[id]); }
   function hi(d, fr) {
     if (d.p !== PROTO) { Net.close(); return bad('ver'); }
     if (M.host) {   // 入ってきた人から
-      M.skins[fr] = skinOf(d.skin); hiTo(fr); tx({ t: 'roster', skins: M.skins });
+      M.skins[fr] = skinOf(d.skin); hiTo(fr); tx({ t: 'roster', skins: M.skins }); if (M.lobby) { tx({ t: 'cfg', cfg: M.cfg }, fr); tx({ t: 'lobby' }, fr); }
       if (!M.started) { room(Net.code); if (Net.ids.length >= M.n - 1) { M.started = true; tx({ t: 'begin', skins: M.skins }); awake(); snd('go'); start(); } return; }
     } else {
       if (fr !== 0) return; const c = d.cfg || {};
-      if (!M.cfg) { if (!Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: ['trio', 'face'].includes(c.mode) ? c.mode : 'duel', cpu: !!c.cpu, face: false }; M.n = need(M.cfg); }
+      if (!M.cfg) { if (!cfgOf(c) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = cfgOf(c); M.n = need(M.cfg); }
       roster(d.skins); if (!M.started) return wait0();
     }
     // つなぎ直したとき：足りないものを送り合う
@@ -367,7 +394,7 @@ window.Online = function (X) {
     const line1 = trio ? `${who(o.by)}が${o.n}手目で最後のマスを当てた` : `${who(M.owner)}が${o.win ? `${o.n}手で全部当てた` : '当てられなかった'}`, mine = M.next.has(M.me), left = M.n - M.next.size;
     show('onres', `<div class="mid"><p class="big">${o.mine ? 'あなたの勝ち！' : `${who(o.w)}の勝ち！`}</p><p>${line1}</p><div class="vs">${ids.map(i => `<div class="panel ${(M.wins[i] || 0) === top && top ? 'w' : ''}">${who(i)}<b>${M.wins[i] || 0}勝</b></div>`).join('')}</div>
       <div><p>答え</p>${o.rows.map(([r, v]) => `<div class="ans">${r.map((x, i) => `<div>${x ? svg(x, v[i]) : ''}</div>`).join('')}</div>`).join('')}</div>${o.last ? `<div><p>最後の1体</p><div class="last">${svg(o.last, o.v)}</div><p class="note">${BY[o.last].name}</p></div>` : ''}${o.fresh ? `<p class="note">図鑑に${o.fresh}体ふえた</p>` : ''}</div>
-      <div class="col"><p class="note" role="status">${mine ? `あと${left}人が押すのを待っています…` : M.next.size ? 'ほかの人は続ける気まんまん！' : nx.s < 0 ? `次は${who(nx.a[0])}から聞く` : `次は${who(nx.s)}が出題`}</p><button class="b main" data-a="onNext" ${mine ? 'disabled' : ''}>${trio && M.cfg.cpu ? '続ける' : '交代して続ける'}</button><button class="b" data-a="onQuit">やめる</button></div>`);
+      <div class="col"><p class="note" role="status">${mine ? `あと${left}人が押すのを待っています…` : M.next.size ? 'ほかの人は続ける気まんまん！' : nx.s < 0 ? `次は${who(nx.a[0])}から聞く` : `次は${who(nx.s)}が出題`}</p><button class="b main" data-a="onNext" ${mine ? 'disabled' : ''}>${trio && M.cfg.cpu ? '続ける' : '交代して続ける'}</button><button class="b" data-a="onLobby">待機場所へ（決まりを変える）</button><button class="b" data-a="onQuit">やめる</button></div>`);
   }
   function next() { if (!M || !M.over || M.next.has(M.me)) return; M.next.add(M.me); tx({ t: 'next', r: M.round }); go2(); }
   function go2() { if (!M.over) return; if (M.next.size >= M.n) { M.round++; start(); } else if (M.role === 'd') { const p = $('#dnote'); if (p) p.textContent = M.next.has(M.me) ? '相手を待っています…' : '相手はもう一回やる気まんまん！'; } else board(); }
@@ -399,7 +426,7 @@ window.Online = function (X) {
     cap(w, t) { if (!mute && isA() && !M.over) tx({ t: 'cap', r: M.round, w, x: t }); },
     snd(k) { if (isA()) tx({ t: 'snd', r: M.round, k, by: G().lastBy }); },
     A: {
-      on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onSay: say, onHit: hit, onWall: hitWall,
+      on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onLobby: toLobby, onLobbyGo: lobbyGo, onCfg: d => setCfg(d.k, d.v), onSay: say, onHit: hit, onWall: hitWall,
       onQuit() { open('<p>オンライン対戦をやめますか？</p><div class="two"><button class="b" data-a="close">もどる</button><button class="b warn" data-a="quit">やめる</button></div>'); },
       onAuto() { if (Q && !M.over && tx({ t: 'auto', r: M.round }, M.owner) && Q.ph === 'wall') Q.walling = true; },
       onTab(d) { tabL = d.k; document.querySelectorAll('[data-a=onTab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tabL)); $('#sy').innerHTML = lines(); $('#sy').scrollTop = 0; },
