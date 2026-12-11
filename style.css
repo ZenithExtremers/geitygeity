@@ -260,3 +260,4 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 .lvgo{width:100%;margin:6px 0 14px;position:sticky;bottom:8px;z-index:2;box-shadow:0 4px 0 var(--ink)}.lvgo b{font-size:19px}
 .lvbox .chips.gen{margin-top:8px}
 .lvbox .seg button{white-space:nowrap;font-size:13px}
+.stage .hint.in{display:none}

@@ -129,7 +129,7 @@
     const at = i => cfg.shape === 'stairs' ? [i - (n - 1) / 2, -.36 + i * .34] : cfg.shape === 'tower' ? [(i % 2) - .5, -.36 + Math.floor(i / 2) * 1.02] : [i - (n - 1) / 2, -.36 + up];
     for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
     if (cfg.shape === 'tower') { const h = Math.ceil(n / 2) * 1.02; box(2.3, h + .2, .12, B, 0, -.36 + h / 2, z0 - 1.12); for (let k = 1; k < Math.ceil(n / 2); k++) box(2.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55); }
-    if (cfg.segs) cfg.segs.forEach(sg => { const p = items[sg.from].g.position, tw = cfg.shape === 'tower'; label(sg.name, tw ? -2.2 : p.x + (Math.min(sg.to, n - 1) - sg.from) / 2, tw ? p.y + .5 : p.y + 1.5, z0 - .55); });   // ジャンルが変わるところに札
+    if (false && cfg.segs) cfg.segs.forEach(sg => { const p = items[sg.from].g.position, tw = cfg.shape === 'tower'; label(sg.name, tw ? -2.2 : p.x + (Math.min(sg.to, n - 1) - sg.from) / 2, tw ? p.y + .5 : p.y + 1.5, z0 - .55); });   // ジャンルが変わるところに札
     bossItem = cell(bx, 2.3, -.7, z0 - 1.2);
     // 先にシェーダーを作っておく（あとで初めて出る半透明の見本・箱のキャラで止まらないように）。床の下に置く
     { const w = new T.Group(); w.position.set(0, -40, 0); ['gaiety', 'potato'].forEach(id => { if (!Chars.BY[id]) return; const a = figure(id, 0, 1), b = figure(id, 0, 1); b.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity *= .42; m.material.alphaTest = .02; m.material.depthWrite = false; } }); w.add(a, b); }); world.add(w); }
@@ -333,10 +333,10 @@
       cam.position.set(0, .7 + d * .34, zc - d); cam.lookAt(0, .05, zc + .35);
       self.position.set(0, j ? Math.abs(Math.sin(a * 6)) * .45 : 0, -.45); self.rotation.y = Math.PI; self.arms.forEach((m, i) => { m.rotation.x = rv.w ? -2.9 : 0; m.rotation.z = rv.w ? (i ? 1 : -1) * (.25 + (j ? Math.sin(a * 12) * .2 : 0)) : 0; });
     }
-    if (wideS) {   // 完成ショット：棚の全体を上から引きで見る
+    if (wideS) {   // 完成ショット：棚の全体を、出題者がわから引きで見る
       const xs = items.map(i => i.g.position.x), ys = items.map(i => i.g.position.y), x0 = Math.min(...xs) - .7, x1 = Math.max(...xs) + .7, y0 = Math.min(...ys), y1 = Math.max(...ys) + 1.2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       const d = Math.max((x1 - x0) / 2 / (Math.tan(FOV * RAD / 2) * cam.aspect), (y1 - y0) / 2 / Math.tan(FOV * RAD / 2)) * 1.15 + 1.5, k = Math.min(1, (clock - wideS.t) / 1.6), e = still() ? 1 : k * k * (3 - 2 * k), f = wideS.f;
-      const tx = cx, ty = cy + d * .55, tz = cfg.z + d * .83; cam.position.set(f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (tz - f[2]) * e); cam.lookAt(cx, cy, cfg.z); hand.visible = false; if (k < 1) awake = Math.max(awake, now + 60);
+      const tz = Math.max(cfg.z - d * .83, -10.6), tx = cx, ty = cy + Math.max(d * .55, (cfg.z - tz) * .66);; cam.position.set(f[0] + (tx - f[0]) * e, f[1] + (ty - f[1]) * e, f[2] + (tz - f[2]) * e); cam.lookAt(cx, cy, cfg.z); hand.visible = false; if (k < 1) awake = Math.max(awake, now + 60);
     }
     if (fallS) { const a = Math.min(clock - fallS.t, 1.7), h = Math.max(0, 8 * a - 4.7 * a * a); cam.position.y += h; cam.rotation.set(Math.min(1.1, me.pitch + a * .9) - (a > .85 ? (a - .85) * 1.6 : 0), me.yaw + a * 1.4, Math.sin(a * 5) * .25); hand.visible = false; if (clock - fallS.t < 2) awake = Math.max(awake, now + 60); }   // 飛び上がって、くるくる落ちてくる   // 勝ちの締め：落ちながら「勝ちぃぃ！」
     // 手

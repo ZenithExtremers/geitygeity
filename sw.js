@@ -1,6 +1,6 @@
 // 毎回サーバーの新しい版を確かめ、つながらないときだけ保存分を使う
-const VERSION = '2.30.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
-const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'sound.js', 'voices.bin?v=34', 'bgm.bin?v=1', 'lib/three.js?v=187c', 'skin.js', 'view3d.js', 'net.js', 'online.js', 'lib/peer.js?v=156', 'lib/qr.js?v=204', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+const VERSION = '2.31.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
+const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'sound.js', 'voices.bin?v=35', 'bgm.bin?v=1', 'lib/three.js?v=187c', 'skin.js', 'view3d.js', 'net.js', 'online.js', 'lib/peer.js?v=156', 'lib/qr.js?v=204', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 // 更新を速く：大きくて ?v= で版が決まるもの（声・3Dの部品）は、前の版の保存分をそのまま移す。ダウンロードするのは変わった小さいファイルだけ
 const BIG = /voices\.bin|\/lib\//;
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(async f => {
