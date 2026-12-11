@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.29.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.29.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -19,7 +19,7 @@
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
     if (!['own', 'idk'].includes(d.menuBgm)) d.menuBgm = 'own'; if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
-    { const v = d.lvc || {}, ok = (k, x) => LVOPT[k].some(o => o[0] === x); d.lvc = { n: ok('n', v.n) ? v.n : 5, p: ok('p', v.p) ? v.p : 8, t: ok('t', v.t) ? v.t : 10 }; }
+    { const v = d.lvc || {}, ok = (k, x) => LVOPT[k].some(o => o[0] === x); d.lvc = { n: ok('n', v.n) ? v.n : 5, p: ok('p', v.p) ? v.p : 8, t: ok('t', v.t) ? v.t : 10, g: v.g === undefined ? Array.isArray(d.genre) && d.genre.length > 0 : !!v.g }; }
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
@@ -40,7 +40,7 @@
   const stop = () => { Voice.stop(); timers.forEach(clearTimeout); timers = []; busy = false; $('#sub').textContent = ''; $('#fx').textContent = ''; };
   const snd = k => Sound.play(k);
   let gen1 = null;   // オンラインでは、部屋を作った人のジャンルを使う
-  const genre = () => gen1 || S.genre;
+  const genre = () => gen1 || (S.lvc && S.lvc.g ? S.genre : []);   // ジャンルは「種類：ジャンル」を選んだときだけ使う
   // 反対ギミック：答えは、マスの上に出る「お題」の反対
   const OPP = {}; [['verity', 'falsity'], ['humility', 'vanity'], ['felicity', 'anxiety'], ['timidity', 'brutality'], ['solidity', 'fluidity'], ['visibility', 'invisibility'], ['minority', 'majority'], ['reality', 'virtuality'], ['density', 'porosity'], ['cruelty', 'lovity'], ['obesity', 'salad'], ['maturity', 'babyty'], ['zombity', 'vitality'], ['nerdity', 'gymity'], ['brevity', 'infinity'], ['civility', 'atrocity'], ['popularity', 'notoriety']].forEach(([a, b]) => { if (BY[a] && BY[b]) { OPP[a] = b; OPP[b] = a; } });
   // ダイエット回は、回答者が強制でオベシティ（黄色い体に赤いしましまのナプキン）
@@ -82,7 +82,6 @@
       ${S.onmode === 'trio' && S.oncpu ? '' : `<div class="opt"><h3>出題者の返事の時間</h3>${seg('limit', String(S.limit), On.LIM.map(([k, n]) => [String(k), n]))}<p class="note">${S.limit ? '時間が過ぎたら、アプリが代わりに壊して返事する。' : 'いつまでも待つ。'}</p></div>`}` : `<div class="opt"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>`}
       ${!duo && S.judge === 'movie' ? `<div class="opt"><h3>ライバル</h3>${seg('rival', S.rival === 'duel' ? 'duel' : S.rival ? '1' : '0', [['0', 'なし'], ['1', 'CPUと同じ棚'], ['duel', 'CPUと対面']])}<p class="note">${S.rival === 'duel' ? 'お互いに答えを並べて、交代で相手の答えを当て合う。CPUが聞いてきたら、ちがうのを自分で壊す。先に全部当てたほうの勝ち。' : S.rival ? 'CPUと交代で同じ棚に置く。手数は無制限で、最後に当てたほうの勝ち。相手をタップで殴れる。' : '1人で当てる。'}</p></div>${S.rival === true ? `<div class="opt"><h3>CPUが殴ってくる</h3>${seg('botHit', S.botHit === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}</div>` : ''}` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
-      <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
       ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたは強制でオベシティになる。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
       ${lvUI(duo, net)}</div>`);
     $('.scroll').scrollTop = y;
@@ -90,11 +89,11 @@
   // 難しさ：おすすめから選ぶか、長さ・種類・手数を別々に選ぶ
   function lvUI(duo, net) {
     const longOk = !duo && S.judge === 'movie' && S.rival !== 'duel', c = S.lvc; if (c.n === 12 && !longOk) c.n = 8;
-    const k = lvKey(c.n, c.p, c.t), L = LEVELS[k], free = net && S.onmode === 'trio' || !duo && S.judge === 'movie' && S.rival === true, st = S.stat[statKey(k, S.judge, S.genre.length)];
+    const k = lvKey(c.n, c.p, c.t), L = LEVELS[k], free = net && S.onmode === 'trio' || !duo && S.judge === 'movie' && S.rival === true, st = S.stat[statKey(k, S.judge, genre().length)];
     const row = (a, h, list, cur, note) => `<div class="lvrow"><h4>${h}</h4>${seg(a, String(cur), list.map(([x, t]) => [String(x), t]))}${note ? `<p class="note">${note}</p>` : ''}</div>`;
     return `<div class="opt lvbox"><h3>難しさ</h3><h4>おすすめ</h4>${seg('lvPre', k, Object.entries(LEVELS).filter(([, l]) => !l.long || longOk).map(([x, l]) => [x, l.name]))}
       ${row('lvN', '長さ（マス）', LVOPT.n.filter(([x]) => x < 10 || longOk), c.n, L.long ? '横に長い1段。4マスごとにジャンルが変わる。' : '')}
-      ${row('lvP', '種類（出てくるキャラ）', LVOPT.p, c.p, S.genre.length || S.rule ? `今は${S.rule ? '特別ルール' : 'ジャンル'}で決まる（${poolOf(k).length}体）。` : `${poolOf(k).length}体から出る。`)}
+      ${row('lvP', '種類（出てくるキャラ）', [...LVOPT.p, ['g', 'ジャンル']], c.g ? 'g' : c.p, S.rule ? `今は特別ルールで決まる（${poolOf(k).length}体）。` : c.g ? '' : `${poolOf(k).length}体から出る。`)}${c.g && !S.rule ? `<div class="chips gen">${CATS.map(x => `<button data-a="genre" data-k="${x[0]}" aria-pressed="${S.genre.includes(x[0])}">${x[1]}</button>`).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf(k).length}体）。ゲイティとサブスクライビティはいつも入る。` : 'ジャンルを選んでね（いくつでも）。選ぶまでは上の数で出る。'}</p>` : ''}
       ${row('lvT', '手数', LVOPT.t, c.t, free ? 'この遊び方は手数無制限。' : '')}</div>
       <button class="b main lv lvgo" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${L.name}ではじめる</b><span>${L.n}マス・${poolOf(k).length}体・${free || L.turns === Infinity ? '手数無制限' : L.turns + '手まで'}</span>${duo ? '' : `<em>${st ? `${st.w}勝 / ${st.p}回${st.b ? `・最短 ${st.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
   }
@@ -938,8 +937,8 @@
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     shape(d) { if (S.rival === true) return; S.shape = ['line', 'stairs', 'tower'].includes(d.k) ? d.k : ''; save(); levels(false); },
-    lvPre(d) { if (LEVELS[d.k]) { S.lvc = lvOf(d.k); save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); } },
-    lvN(d) { S.lvc.n = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvP(d) { S.lvc.p = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvT(d) { S.lvc.t = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
+    lvPre(d) { if (LEVELS[d.k]) { S.lvc = { ...lvOf(d.k), g: S.lvc.g }; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); } },
+    lvN(d) { S.lvc.n = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvP(d) { if (d.k === 'g') S.lvc.g = true; else { S.lvc.p = +d.k; S.lvc.g = false; } save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvT(d) { S.lvc.t = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     rule(d) { S.rule = ['diet', 'opp'].includes(d.k) ? d.k : ''; save(); levels(false); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },
