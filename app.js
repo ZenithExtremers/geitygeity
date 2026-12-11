@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.33.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.33.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -77,7 +77,7 @@
       <nav class="menu">${g ? `<button class="b main wide" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
       <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button>
       <button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></nav><p class="ver">v${VERSION}</p>`, 'title');
-    kvPlay();
+    kvSub = false; kvPlay();
   }
   // ホームの飛び出す絵：ゲイティのまわりに定番・TikTok系・動画の25体（奥は小さく、手前は大きく）
   const KV = [[9, 11, 42, -14], [21, 6, 46, 9], [33, 9, 40, -7], [42, 15, 50, -10], [58, 15, 50, 10], [67, 9, 40, 7], [79, 6, 46, -9], [91, 11, 42, 14], [10, 27, 64, -11], [24, 22, 54, 8], [76, 22, 56, -8], [90, 28, 66, 12], [7, 47, 72, 10], [19, 42, 52, -13], [81, 42, 54, 13], [93, 48, 74, -9], [13, 65, 68, -8], [25, 74, 50, 11], [75, 74, 52, -12], [87, 65, 70, 9], [16, 86, 88, -10], [36, 91, 78, 6], [50, 84, 56, 0], [64, 91, 80, -6], [84, 86, 90, 11]];
@@ -90,12 +90,14 @@
     kv.querySelectorAll('.kc').forEach(el => { const p = el.querySelector('.pop'), i = +el.dataset.i; p.style.setProperty('--dx', (50 - el.dataset.x) / 100 * r.width + 'px'); p.style.setProperty('--dy', (47 - el.dataset.y) / 100 * r.height + 'px'); p.style.setProperty('--delay', ((i * 7) % 25) * 18 + 'ms'); p.style.setProperty('--spin', (i % 2 ? 130 : -130) + 'deg'); });
     kv.classList.remove('playing'); void kv.offsetWidth; kv.classList.add('playing');
   }
+  let kvSub = false;   // ホームのサブスクライビティ：タッチで登録（白）と切りかえ
   function kvPick(id) {
-    const c = BY[id], t = KV_TAG[c.cat] || [CATS.find(x => x[0] === c.cat)[1], 'etc'], b = $('#bubble'); if (!b) return;
+    if (id === 'subscribity') { kvSub = !kvSub; const el = document.querySelector('.kc[data-k="subscribity"] .bob'); if (el) el.innerHTML = svg(kvSub ? 'subscribed' : 'subscribity'); }
+    const c = BY[id === 'subscribity' && kvSub ? 'subscribed' : id], t = KV_TAG[c.cat] || [CATS.find(x => x[0] === c.cat)[1], 'etc'], b = $('#bubble'); if (!b) return;
     document.querySelectorAll('.kc,.kg').forEach(el => el.classList.toggle('on', el.dataset.k === id || (id === STAR && el.classList.contains('kg'))));
     const el = id === STAR ? $('.kg') : document.querySelector(`.kc[data-k="${id}"]`); if (el) { el.classList.remove('squish'); void el.offsetWidth; el.classList.add('squish'); }
     b.innerHTML = `<div class="bh"><span class="bn">${c.name}</span><span class="btag ${t[1]}">${t[0]}</span><span class="bm">意味：${c.mean}</span></div><p class="bl">${c.desc}</p>`;
-    b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); Voice.say(`a.${id}.f`);
+    b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); Voice.say(id === 'subscribity' ? (kvSub ? (Math.random() < .5 ? 'a.r.ban' : 'a.dokkan') : `a.${id}.c`) : `a.${id}.c`);   // 名前はふつうの速さで
   }
   // duo：false＝1人用、true＝1台で2人、'on'＝オンラインの部屋
   function levels(duo) {
