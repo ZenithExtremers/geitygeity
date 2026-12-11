@@ -149,7 +149,8 @@
     get on() { return !!src; }, get track() { return track; }, get pick() { return pick1; }
   };
   // 音は最初にさわってからしか鳴らせないので、さわったら流しはじめる
-  addEventListener('pointerdown', () => { if (!want) return; if (src) ac(); else Music.play(); }, { passive: true });
+  // スマホは「指を離したとき」でないと音を許さないので、pointerdown だけでなく pointerup・touchend・キーでも試す
+  { const kick = () => { if (!want || document.hidden) return; if (src) ac(); else Music.play(); }; ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(e => addEventListener(e, kick, { capture: true, passive: true })); }
   document.addEventListener('visibilitychange', () => { if (ctx && document.hidden) ctx.suspend().catch(() => { }); else if (ctx) ctx.resume().catch(() => { }); });
   window.Sound = { SWELL, swell, set(v) { on = v; }, play(k) { if (!on || !S[k]) return; try { if (ac()) S[k](); } catch (_) { } } };
 })();
