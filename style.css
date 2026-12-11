@@ -355,3 +355,7 @@ h1{-webkit-text-stroke:0}
 .seg button[aria-pressed=true]{background:var(--y);color:var(--ink);box-shadow:inset 0 -4px 0 #0000001f,inset 0 3px 0 #ffffffa6}
 .lv[data-lv=hell]{background:#ff8d80;color:var(--ink)}
 .tabs button[aria-pressed=true],.chips button[aria-pressed=true]:not(.sw){background:var(--y);color:var(--ink)}.chips button{background:#fff}
+/* v2.33.3：「大集合！」なし。その分、絵を上へ。吹き出しは説明2行がちゃんと入る高さに */
+.title .kv{margin-top:-6px}
+.bubble{height:auto;min-height:0}
+.bubble .bl{min-height:2.84em}

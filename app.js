@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.33.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.33.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -69,7 +69,7 @@
     stop(); On.end(); G = T = null;
     const g = S.game;
     show('title', `<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
-      <h1 class="logo" aria-label="ゲイティゲイティ"><span>ゲイティ</span><span>ゲイティ</span><span class="sub">大集合！</span></h1>
+      <h1 class="logo" aria-label="ゲイティゲイティ"><span>ゲイティ</span><span>ゲイティ</span></h1>
       <div class="kv" id="kv"><div class="burst"></div><div class="burst b2"></div><div class="glow"></div>${KV_FX}<div class="kshelf"></div>
         ${KV.map(([x, y, sz, rot], k) => { const id = KV_IDS[k], big = id === 'obesity' ? 1.14 : 1; return `<button class="kc" data-a="kvPick" data-k="${id}" aria-label="${BY[id].name}" style="left:${x}%;top:${y}%;--sz:${Math.round(sz * big)}px;--rot:${rot}deg;z-index:${sz >= 76 ? 33 : y > 60 ? (sz <= 52 ? 31 : 28) : 12 + Math.round(y / 8)};--amp:${Math.round(3 + sz / 16)}px;--tilt:${(1.4 + ((k * 37) % 18) / 10).toFixed(1)}deg;--bobdur:${2900 + (k * 137) % 1700}ms;--bobdelay:${-(k * 173) % 2900}ms" data-x="${x}" data-y="${y}" data-i="${k}"><span class="pop"><span class="cshadow"></span><span class="bob">${svg(id)}</span></span></button>`; }).join('')}
         <button class="kg" data-a="kvBurst" aria-label="ゲイティ（タップでみんな飛び出す）"><span class="cshadow"></span><span class="gbob">${svg(STAR)}</span></button><div class="flash"></div></div>
