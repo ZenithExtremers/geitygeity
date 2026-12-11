@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.37.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.37.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -406,6 +406,8 @@
     }
     snd('go'); stage(); caption('a', who + '「' + put.map(i => BY[base(g[i])].name).slice(0, 3).join('、') + '…？」');
     if (!D.bad.length) later(duelDone, 900);
+    const lim = On.M && On.M.cfg && On.M.cfg.limit, gg = G, row = o.rows.length;   // 対面：返事の時間が過ぎたら代わりに壊す
+    if (lim && D.bad.length) later(() => { if (G !== gg || !D.view || o.rows.length !== row || !D.bad.length) return; D.lock = false; busy = false; D.bad.slice().forEach(i => duelHit(i)); }, lim * 1000);
   }
   // ヒント：聞かれた人が「教える／教えない」を選ぶ。CPUは気まぐれ
   // 定番と TikTok系は、言われてすぐ思いうかぶヒント。ほかは説明の最初の文か意味から
