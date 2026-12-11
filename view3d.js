@@ -82,6 +82,7 @@
     return new T.Mesh(geo, new T.MeshLambertMaterial({ map: skinMap(c), alphaTest: up ? .5 : 0 }));
   }
   function person(c) {
+    if (c && c.sprite) { const g = figure(c.sprite, 0, 1.75), d = () => { const j = new T.Group(); g.add(j); return j; }; g.legs = [d(), d()]; g.arms = [d(), d()]; g.head = d(); g.skin = c; return g; }   // ダイエット回：図鑑と同じ絵
     const g = new T.Group(), w = Skin.slim(c) ? 3 : 4, u = 1 / 16;
     const part = (k, x, y, len, pw) => { const j = new T.Group(); j.position.set(x * u, y * u, 0); [0, 1].forEach(up => { const m = limb(c, k, up, pw); m.position.y = -len * u; j.add(m); }); g.add(j); return j; };
     g.legs = [part('legR', -2, 12, 6), part('legL', 2, 12, 6)]; part('body', 0, 24, 6); g.arms = [part('armR', -4 - w / 2, 23.5, 5.5, w), part('armL', 4 + w / 2, 23.5, 5.5, w)]; g.head = part('head', 0, 24, -4); g.skin = c; return g;

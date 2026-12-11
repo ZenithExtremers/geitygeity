@@ -1,5 +1,5 @@
 // 保存分ですぐ開き、新しい版は裏で取りこむ（sw.js が変わると install で全部取り直して画面を読みなおす）
-const VERSION = '2.35.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
+const VERSION = '2.36.0', PREFIX = 'geitygeity-', CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'chars.js', 'judge.js', 'hints.js', 'sound.js', 'voices.bin?v=36', 'bgm.bin?v=1', 'lib/three.js?v=187c', 'skin.js', 'view3d.js', 'net.js', 'online.js', 'lib/peer.js?v=156', 'lib/qr.js?v=204', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
 // 更新を速く：大きくて ?v= で版が決まるもの（声・3Dの部品）は、前の版の保存分をそのまま移す。ダウンロードするのは変わった小さいファイルだけ
 const BIG = /voices\.bin|bgm\.bin|\/lib\//;

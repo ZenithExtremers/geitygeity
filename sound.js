@@ -76,6 +76,7 @@
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); endAt = 0; },
     onSay: null,
     async say(k, rate) {
+      if (Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2);   // 回答者2人の2人目は高い声
       if (Voice.onSay) Voice.onSay(k, rate);
       const w = k[0]; if (!von) return; hush(w); const id = seq[w], at = Date.now();
       try {

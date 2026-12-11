@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.35.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.36.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -45,7 +45,10 @@
   const OPP = {}; [['verity', 'falsity'], ['humility', 'vanity'], ['felicity', 'anxiety'], ['timidity', 'brutality'], ['solidity', 'fluidity'], ['visibility', 'invisibility'], ['minority', 'majority'], ['reality', 'virtuality'], ['density', 'porosity'], ['cruelty', 'lovity'], ['obesity', 'salad'], ['maturity', 'babyty'], ['zombity', 'vitality'], ['nerdity', 'gymity'], ['brevity', 'infinity'], ['civility', 'atrocity'], ['popularity', 'notoriety']].forEach(([a, b]) => { if (BY[a] && BY[b]) { OPP[a] = b; OPP[b] = a; } });
   // ダイエット回は、回答者が強制でオベシティ（黄色い体に赤いしましまのナプキン）
   const OBES = { kind: 'parts', p: { skin: '#ffd60a', hair: 0, hairC: '#ffd60a', eye: 0, mouth: 1, hat: 0, hatC: '#ffd60a', top: 1, topC: '#f4f5f8', topC2: '#e8322b', legC: '#ffd60a', shoeC: '#e8a800' } };
-  const askin = () => G && G.rule === 'diet' ? Skin.get(OBES, 'a') : Skin.get(S.skin.a, 'a');
+  const diet = () => !!(G && G.rule === 'diet');
+  const obesSkin = () => { const c = Skin.get(OBES, 'a'); c.sprite = 'obesity'; return c; };   // ダイエット回：みんな図鑑と同じオベシティの絵（キューブではない）。手だけはこの色のキューブ
+  const askin = () => diet() ? obesSkin() : Skin.get(S.skin.a, 'a');
+  const qskin = () => diet() ? obesSkin() : Skin.get(S.skin.q, 'q');
   const rule1 = () => S.judge === 'movie' && S.rival !== 'duel' ? S.rule : '';   // 特別ルール（1人用・動画。対面のときはなし）
   const rulePool = r => r === 'diet' ? CHARS.filter(c => c.cat === 'food').map(c => c.id) : Object.keys(OPP);
   const poolOf = (lv, ru = rule1()) => ru ? rulePool(ru) : genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
@@ -289,11 +292,12 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: Skin.get(S.skin.q, 'q') }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); }); tried(); goBtn(); }
   // 回答者2人：殴る・ハンマー
+  const sniffBtn = () => G && G.rule === 'diet' && G.mode === 1 && !G.duel && !G.sniffed && !G.fin ? `<button class="round sniff1" data-a="sniff">においを<b>かぐ</b></button>` : '';
   const fight = () => G && (G.trio && On.rival || G.bot) ? `<button class="round ham1" data-a="ham1">ハンマー<b>${hamLeft()}</b></button>` : '';
   // 「話す」：答え教えてよ など。殴り合いのモードでは、あおりも出す
   const talkBtn = () => `<button class="round tau1" data-a="tau1">話す</button><div class="taunts" hidden>${Object.entries(G && (G.trio || G.bot) ? { ...ASK, ...TAUNT } : ASK).map(([k, t]) => `<button data-a="tau" data-k="${k}"${TAUNT[k] ? ' class="bad"' : ''}>${t}</button>`).join('')}</div>`;
@@ -488,14 +492,14 @@
   }, 400);
   setInterval(() => {
     if (!G || !G.bot || scr !== 'game') return; const b = G.bot;
-    if (on3()) { if (!botSkin) botSkin = Skin.get({ kind: 'set', n: S.skin.a && S.skin.a.kind === 'set' && S.skin.a.n === 3 ? 4 : 3 }, 'a'); View3D.bot(botSkin, b.far); View3D.botAggro = b.hit !== false && !b.turn && !busy && !G.done && !toNext(); }
+    if (on3()) { if (!botSkin) botSkin = Skin.get({ kind: 'set', n: S.skin.a && S.skin.a.kind === 'set' && S.skin.a.n === 3 ? 4 : 3 }, 'a'); View3D.bot(diet() ? obesSkin() : botSkin, b.far); View3D.botAggro = b.hit !== false && !b.turn && !busy && !G.done && !toNext(); }
     hamBtn(); if (b.turn !== 1 || busy || G.done || botBusy || G.chant) return;
     if (toNext()) { if (!b.go) { b.go = 1; later(() => { if (G && G.bot === b && toNext()) View3D.enter(); }, 1500); } return; }   // CPUの番：隣の部屋へ入る
     botBusy = true; botPlay(b).finally(() => { botBusy = false; botNow = false; });
   }, 350);
   View3D.onBotPunch = () => { if (Math.random() < .35) botSays(pick(['doke', 'osoi', 'heta', 'baka'])); };
   const toNext = () => !!(G.fin && scr === 'game' && !$('.stage.boss'));   // 全部当てて、隣の部屋へ向かうところ
-  const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button>${fight()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
+  const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
   function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
   function caption(who, t) { if (G && G.mode === 3) On.cap(who, t); if ($('.stage.fp') && (G && G.duel ? who === 'c' : who === 'q')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = `<span class="${who}">${t}</span>`; capOff(); } }
   // 字幕はしばらくしたら消す（新しい字幕が出たら、その分だけ延びる）
@@ -621,6 +625,7 @@
     const hd = head('最後の1体', `<button class="log" data-a="log">りれき</button>${G.free ? `${f.out.length + 1}回目` : `のこり${TRY - f.out.length}回`}`), el = $('.stage.fp');
     if (soft && fp && el && !el.classList.contains('boss')) {   // 歩いて入ったとき：画面を作り直さず、そのまま続ける（カクつかない）
       const h = el.getBoundingClientRect().height; el.style.flex = `0 0 ${h}px`;   // 大きさを変えない（変えると3Dの画面が作り直したように見える）
+      el.querySelectorAll('.sniff1').forEach(b => b.remove());
       el.classList.add('boss'); el.style.setProperty('--n', 1); el.querySelectorAll('.slot').forEach((x, k) => { if (k) x.remove(); else x.outerHTML = slot; });
       el.insertAdjacentHTML('beforeend', `<p class="hint in">${hint()}</p>`);
       $('.hd').outerHTML = hd; while (el.nextSibling) el.nextSibling.remove();
@@ -817,7 +822,7 @@
   function see() {
     const el = $('#rv'); if (!el) return; const sh = shelves(), [lo, hi] = sh.length > 1 ? sh : [null, sh[0]], m = ([a, av]) => a.map((id, i) => ({ id, v: av[i], off: !id }));
     View3D.calm(); View3D.mount(el);
-    View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: m(hi), boss: null, hold: hi[0][0], helper: null, skins: G.mode === 3 ? On.skins() : { a: askin(), q: Skin.get(S.skin.q, 'q') }, top: lo && m(lo), role: 'a', live: false, canPut: false, first: true, fresh: true });
+    View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: m(hi), boss: null, hold: hi[0][0], helper: null, skins: G.mode === 3 ? On.skins() : { a: askin(), q: qskin() }, top: lo && m(lo), role: 'a', live: false, canPut: false, first: true, fresh: true });
     View3D.result(G.win);
   }
   const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
@@ -983,6 +988,13 @@
     shape(d) { if (S.rival === true) return; S.shape = ['line', 'stairs', 'tower'].includes(d.k) ? d.k : ''; save(); levels(false); },
     lvPre(d) { if (LEVELS[d.k]) { S.lvc = { ...lvOf(d.k), g: S.lvc.g }; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); } },
     lvN(d) { S.lvc.n = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvP(d) { if (d.k === 'g') S.lvc.g = true; else { S.lvc.p = +d.k; S.lvc.g = false; } save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvT(d) { S.lvc.t = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
+    sniff() {   // ダイエット回の能力：1ゲームに1回、においでまだ当てていないマスの食べ物と、同じ食べ物のマスが全部わかる（隣の部屋では使えない）
+      if (busy || !G || G.sniffed || G.fin || G.rule !== 'diet' || !myT()) return;
+      const left = G.ans.map((x, i) => i).filter(i => G.ans[i] && !kept(i)); if (!left.length) return;
+      const id = base(G.ans[pick(left)]), at = left.filter(i => base(G.ans[i]) === id); G.sniffed = { id, at }; keep();
+      const t = `クンクン…<br>${at.map(i => i + 1).join('・')}マス目は${BY[id].name}だ！`; caption('a', t); Voice.say('o.smell'); later(() => Voice.say('o.x.' + id), 1300);
+      document.querySelectorAll('.sniff1').forEach(b => b.remove()); const m = $('#mut'); if (m) m.textContent = `におい：${at.map(i => i + 1).join('・')}マス目は${BY[id].name}`;
+    },
     kvPick(d) { kvPick(d.k); }, kvBurst() { kvPick(STAR); kvPlay(); },
     rule(d) { S.rule = ['diet', 'opp'].includes(d.k) ? d.k : ''; save(); levels(false); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
@@ -1002,6 +1014,7 @@
   const QUIET = ['ham1', 'tau1', 'tau', 'help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
+  Voice.alt = () => !!(G && G.trio && G.trio.turn === 1);   // 回答者2人：2人目の番は高い声
   View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) { caption('q', 'これはだれだ？'); Voice.say('q.dare'); } }, Voice.left()); } };   // 声は切らない（言い終わってから「これはだれだ？」）
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
