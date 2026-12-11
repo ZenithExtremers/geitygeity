@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.29.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.30.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -189,17 +189,24 @@
   }
   // 動画のように「ゲイティ、ゲイティ…」と言いながら、空いているマスに1つずつ置く
   const CHANT = .4;   // 元ネタ動画の「ゲイティゲイティ…」は1体あたり約0.4秒
+  const SMALL = 'ァィゥェォャュョヮぁぃぅぇぉゃゅょゎ', chantLen = n => { const m = [...n].filter(c => !SMALL.includes(c)).length; return m <= 4 ? .4 : m <= 6 ? .6 : .8; };   // make_voices.py の chantLen と同じ
   function chant(id) {
     const g = G, name = BY[base(id)].name, said = [], left = () => g.slots.filter((x, k) => !x && !kept(k)).length;
     const few = left() <= 2, first = !g.swelled; g.swelled = true;   // few：少しだけなら最後に「全部〇〇？」。first：「しぃ～」は最初の1回だけ
     g.chant = true; goBtn(); let up = !first || few;
+    const T = chantLen(name) + (Voice.obes ? .2 : 0);   // 1体の長さ：文字数で0.4／0.6／0.8秒（オベシティの声はこれ以上縮まないので少し長め）
+    if (!first && !few && left() >= 3 && Math.random() < .3) {   // たまに「全部〇〇だ！」で一気に置く
+      caption('a', `全部${name}だ！`); Voice.say(`a.${base(id)}.zd`);
+      const rush = () => { if (G !== g || !g.chant) return; const i = g.slots.findIndex((x, k) => !x && !kept(k)); if (i < 0 || busy) { g.chant = false; if (G === g) goBtn(); return; } fill(g.slots.map((x, k) => k === i ? id : null)); later(rush, 90); };
+      later(rush, 650); return;
+    }
     const step = async () => {
       if (G !== g || !g.chant) return;
       const i = g.slots.findIndex((x, k) => !x && !kept(k));
       if (i < 0 || busy) { g.chant = false; if (G === g) { goBtn(); if (few && i < 0) { caption('a', `全部${name}？`); Voice.say(`a.${base(id)}.z`); } } return; }
       const o = first && !said.length; fill(g.slots.map((x, k) => k === i ? id : null)); said.push(name); caption('a', o ? '俺は' + name : said.slice(-2).join(''));
-      if (!up && left() * CHANT <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
-      Voice.say(`a.${base(id)}.${o ? 'of' : 'f'}`); later(step, o ? 680 : CHANT * 1000);   // 動画と同じテンポ（1体0.4秒）。声は高さそのままの早口版
+      if (!up && left() * T <= Sound.SWELL) { up = true; snd('swell'); }   // 最後の方で「しぃ～」
+      Voice.say(`a.${base(id)}.${o ? 'of' : 'f'}`); later(step, (o ? T + .28 : T) * 1000);   // 声は高さそのままの早口版
     };
     step();
   }

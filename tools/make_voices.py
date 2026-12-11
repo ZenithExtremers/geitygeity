@@ -39,13 +39,22 @@ HE, OB = -3, -4   # 助っ人を低くする量、オベシティ（mei_angry）
 # 回答者（a.）の声は、ダイエット回でオベシティの声に替えるため、同じ言葉をオベシティの声（ao.）でも作る
 LAST = None
 CID = {c for c, n, cat in chars}; FOOD = {c for c, n, cat in chars if cat == 'food'}
+SMALL = set('ァィゥェォャュョヮぁぃぅぇぉゃゅょゎ')
+def chantLen(name):
+    # 置くときの1体の長さ：文字数で 0.4／0.6／0.8秒（小さいィ・ュなどは数えない、ッとーは1文字）。app.js の chantLen と同じ
+    m = sum(1 for c in name if c not in SMALL)
+    return .4 if m <= 4 else .6 if m <= 6 else .8
 def fast(who, text, goal):
-    # 早口：声の高さは変えずに話す速さだけ上げて、goal秒に収める（動画の「ゲイティゲイティ…」のテンポ）
-    sp = 1.7
+    global LAST; r = fast1(who, text, goal); LAST = (who, text, 0, False, goal); return r   # ao.（オベシティ版）も同じ長さで作る
+def fast1(who, text, goal):
+    # 早口：声の高さは変えずに話す速さだけ上げて、goal秒に収める（ちょうどgoal秒に近い長さ）
+    sp = 1.0; r = say(who, text, sp, OB if who == 'o' else 0.0, fixed=sp)
+    if r[1] <= goal: return r
+    sp = sp * r[1] / goal
     while True:
-        r = say(who, text, sp, OB if who == 'o' else 0.0, fixed=goal)
+        r = say(who, text, sp, OB if who == 'o' else 0.0, fixed=sp)
         if r[1] <= goal or sp >= 3.4: return r
-        sp = min(3.4, sp * max(1.06, r[1] / goal))
+        sp = min(3.4, sp * 1.04)
 
 class Clips(dict):
     def __setitem__(self, k, v):
@@ -87,8 +96,9 @@ for cid, name, cat in chars:
     clips[f'a.{cid}.2'] = say('a', name + 'だろ。')
     clips[f'a.{cid}.c'] = say('a', name, 1.7)   # 1つずつ置きながら言う
     clips[f'a.{cid}.o'] = say('a', 'おれは' + name, 1.5)   # 最初にまとめて置くとき「俺は〇〇」
-    clips[f'a.{cid}.f'] = fast('a', name, .38)   # 早口版（1体0.4秒で置いていく）
-    clips[f'a.{cid}.of'] = fast('a', 'おれは' + name, .6)
+    clips[f'a.{cid}.f'] = fast('a', name, chantLen(name) - .02)   # 早口版（文字数で1体0.4／0.6／0.8秒）
+    clips[f'a.{cid}.of'] = fast('a', 'おれは' + name, chantLen(name) + .25)
+    clips[f'a.{cid}.zd'] = say('a', '全部' + name + 'だ！', 1.35)   # たまに「全部〇〇だ！」で一気に置く
     clips[f'a.{cid}.z'] = say('a', '全部' + name + '。', 1.25, ask=True)   # 少しだけまとめて置くとき
     clips[f'q.not.{cid}'] = say('q', name + 'じゃない。', 1.2, UP)
     clips[f'q.there.{cid}'] = say('q', name + 'は、あるけど、そこじゃない。', 1.2, UP)
