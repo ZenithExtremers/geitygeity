@@ -157,6 +157,10 @@ clips['c.ban'] = say('a', 'バーン！', 1.1, 4); clips['c.dokkan'] = say('a', 
 clips['c.t.nope'] = say('a', 'やだね！', 1.2, 4); clips['c.t.hintok'] = say('a', 'しかたないなあ。', 1.2, 4)
 for k, t in [('you', 'あなたの勝ち！'), ('cpu', 'シーピーユーの勝ち！'), ('opp', '相手の勝ち！')]: clips['q.winby.' + k] = say('q', t, 1.15, UP)
 for cid, name, cat in chars: clips[f'c.n.{cid}'] = say('a', name, 1.5, 4)   # 対面のCPUが置きながら言う
+# ヒントのセリフ（hints.js）：出題者（q）とCPU（c）
+HINTS = json.loads(open(os.path.join(ROOT, 'hints.js'), encoding='utf-8').read().split('=', 1)[1].strip().rstrip(';'))
+for cid, L in HINTS.items():
+    for n, (col, t) in enumerate(L): clips[f'q.hint.{cid}.{n}'] = say('q', t, 1.1, 1 + UP); clips[f'c.hint.{cid}.{n}'] = say('a', t, 1.2, 4)
 clips['q.noans'] = say('q', '教えるわけないでしょ。', 1.15, UP)
 clips['q.norich'] = say('q', 'お金じゃ教えないよ。', 1.15, UP)
 toc, body, pos = {}, b'', 0

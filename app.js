@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.33.3', KEY = 'geitygeity.v1';
+  const VERSION = '2.34.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -421,16 +421,23 @@
   }
   const PART = { hantai: '反対だね！', chikai: '近い！', niteru: '似てるけど、違う', chotto: 'ちょっと正解！' };
   const closeText = k => '違うけど、' + (TRAIT[k] ? TRAIT[k][0] : CATW[k]);
-  function hintsFor(ans, kept) { const ids = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))]; return ids.slice(0, 3).map(id => { const c = BY[id]; return HINT[id] ? pick(HINT[id]) : Math.random() < .5 ? c.desc.split('。')[0] : `意味は「${c.mean}」`; }); }
+  // ヒントのセリフ：半分は色のヒント（色のヒントがないキャラはほかから）。声つき
+  function hintLine(id) {
+    const L = (window.HINTS || {})[id] || [], col = L.map((x, n) => n).filter(n => L[n][0]), etc = L.map((x, n) => n).filter(n => !L[n][0]);
+    if (!L.length) { const c = BY[id]; return { t: Math.random() < .5 ? c.desc.split('。')[0] : `意味は「${c.mean}」`, id, n: -1 }; }
+    const n = col.length && (!etc.length || Math.random() < .5) ? pick(col) : pick(etc); return { t: L[n][1], id, n };
+  }
+  const hintKey = (h, who) => h.n < 0 ? '' : `${who}.hint.${h.id}.${h.n}`;
+  function hintsFor(ans, kept) { const ids = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))]; return ids.slice(0, 3).map(hintLine); }
   function duelHintAsk() {
     const D = G.duel, g = G; if (D.on) return On.duelSend({ t: 'dh' });
-    later(() => { if (G !== g) return; if (Math.random() < .5) { const z = Math.random() < .5; cap1('c', z ? 'CPU「ズルすんな！！」' : 'CPU「やだね！」'); Voice.say(z ? 'c.zurusuna' : 'c.t.nope'); return; } const h = hintPick(G.ans, G.kept, 'c'); if (h.pre) talks([['c', 'CPU「しかたないなあ」', 'c.t.hintok'], ['c', `CPU「${h.t}」`, '']], g); else { cap1('c', `CPU「${h.t}」`); Voice.say(h.v); } }, Voice.left() + 600);
+    later(() => { if (G !== g) return; if (Math.random() < .5) { const z = Math.random() < .5; cap1('c', z ? 'CPU「ズルすんな！！」' : 'CPU「やだね！」'); Voice.say(z ? 'c.zurusuna' : 'c.t.nope'); return; } const h = hintPick(G.ans, G.kept, 'c'); if (h.pre) talks([['c', 'CPU「しかたないなあ」', 'c.t.hintok'], ['c', `CPU「${h.t}」`, h.k]], g); else { cap1('c', `CPU「${h.t}」`); Voice.say(h.v); } }, Voice.left() + 600);
   }
   // ひとり・CPUライバル：出題者にヒントを頼む。型5（素直にはくれない）か、型1・型2のヒント。1段で1回まで
   function hintPick(ans, kept, who) {
     const left = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))], self = left.filter(x => SELF[x]);
     if (self.length && Math.random() < .5) { const id = pick(self); return { t: SELF[id], v: who + '.self.' + id }; }
-    return { t: pick(hintsFor(ans, kept)), v: who === 'q' ? 'q.shikata' : 'c.t.hintok', pre: true };
+    const h = pick(hintsFor(ans, kept)); return { t: h.t, v: who === 'q' ? 'q.shikata' : 'c.t.hintok', k: hintKey(h, who), pre: true };
   }
   function soloHintAsk(k) {
     const g = G, row = G.rows.length + (G.top ? 100 : 0), sub = who1() === 'subscribity' && !G.hint && !G.bot;
@@ -438,17 +445,17 @@
     later(() => {
       if (G !== g) return; if (lines) return talks(lines, g);
       G.hinted = row; const h = hintPick(G.ans, G.kept, 'q'); keep();
-      talks(h.pre ? [['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, '']] : [['q', h.t, h.v]], g).then(() => { if (G === g && $('#mut')) $('#mut').textContent = 'ヒント：' + h.t; });
+      talks(h.pre ? [['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, h.k]] : [['q', h.t, h.v]], g).then(() => { if (G === g && $('#mut')) $('#mut').textContent = 'ヒント：' + h.t; });
     }, Voice.left() + 700);
   }
   // 相手（CPUやオンラインの相手）にヒントを頼まれた：自分の答えから選んで教えるか、教えない
   function duelHintBy() {
     const D = G && G.duel; if (!D) return; const hs = hintsFor(D.mine, D.op.kept);
-    open(`<h2>${D.on ? '相手' : 'CPU'}がヒントをほしがっています</h2><p class="note">あなたの答えのヒント。教えるかどうか選んでね</p><div class="col">${hs.map((h, i) => `<button class="b" data-a="hintGive" data-k="${i}">${h}</button>`).join('')}<button class="b warn" data-a="hintGive" data-k="no">教えない</button></div>`);
+    open(`<h2>${D.on ? '相手' : 'CPU'}がヒントをほしがっています</h2><p class="note">あなたの答えのヒント。教えるかどうか選んでね</p><div class="col">${hs.map((h, i) => `<button class="b" data-a="hintGive" data-k="${i}">${h.t}</button>`).join('')}<button class="b warn" data-a="hintGive" data-k="no">教えない</button></div>`);
     D.hs = hs;
   }
   function duelHintGive(k) {
-    const D = G && G.duel; close(); if (!D) return; const h = k === 'no' ? null : D.hs && D.hs[+k];
+    const D = G && G.duel; close(); if (!D) return; const h = k === 'no' ? null : D.hs && D.hs[+k] && D.hs[+k].t;
     cap1('q', h ? `あなた「${h}」` : 'あなた「教えないよ」'); if (D.on) On.duelSend({ t: 'dht', x: h || '' });
   }
   // 決着：「そこまで！〇〇の勝ち！」
