@@ -91,7 +91,7 @@ window.Online = function (X) {
     if (!M.role) return;
     if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
-      if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -.95 - d.p[2], d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう
+      if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -2.1 - Math.max(0, Math.min(3.05, d.p[2] - 1.15)) * .72, d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう。相手の陣地（1.15〜4.2）を向こうの台（-2.1〜-4.3）に合わせる（前は奥に下がると壁の向こうに消えていた）
       if (fr === rival()) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
       View3D.remote(d.p); return;
@@ -105,6 +105,7 @@ window.Online = function (X) {
       if (d.r !== M.round) return; const n = LEVELS[M.cfg.lv].n, arr = a => Array.isArray(a) && a.length === n;
       if (d.t === 'dset') { if (arr(d.a) && d.a.every(ok)) X.duelSetBy(d.a.slice(), arr(d.v) ? d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0) : Array(n).fill(0)); return; }
       if (d.t === 'dq') { if (arr(d.g) && d.g.every(x => x === null || ok(x))) X.duelAskBy(d.g, arr(d.v) ? d.v : null); return; }
+      if (d.t === 'dlive') { if (arr(d.s) && d.s.every(x => x === null || ok(x))) X.duelLive(d.s, arr(d.v) ? d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0) : null); return; }   // 相手が置いている途中
       if (d.t === 'dr') return X.duelReplyBy();
       if (d.t === 'dpass') return X.duelPass(d.i);
       if (d.t === 'dh') return X.duelHintBy();
