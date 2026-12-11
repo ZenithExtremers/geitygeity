@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.26.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.26.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -914,7 +914,7 @@
     took() { if (T.next === 'judge') return manual(); const r = T.row; if (!(r && r.say)) { opening(); return game(); } game(); T.row = null; G.rows.push(r); answer(r); },
     reply(d) { T.row.say = LINES[d.k]; pass(guesser(), '回答者', '判定が決まりました。', 'game'); },
     go: () => submit(),
-    slot(d) { if (G && G.duel && G.duel.view) return duelHit(+d.i); put(+d.i, sel); if (G && G.shape && on3()) View3D.focus(+d.i); },
+    slot(d) { if (G && G.duel && G.duel.view) return duelHit(+d.i); put(+d.i, sel); },
  ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && G.mode !== 3 && !G.done && !G.fin) return soloHintAsk(d.k); if (G && G.mode === 3) On.taunt(d.k); if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
