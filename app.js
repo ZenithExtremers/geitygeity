@@ -1,9 +1,9 @@
 (() => {
   'use strict';
-  const VERSION = '2.28.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.29.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
-  const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
+  const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
   const JN = { movie: '動画', easy: 'やさしい', normal: 'ふつう' };
   const JD = { easy: 'マスごとに色で教える。緑✓＝正解、黄↔＝別のマスにいる、灰×＝いない。', normal: '●＝位置も正解の数、○＝いるけど位置ちがいの数。どのマスかは教えない。', movie: '好きなマスに置いて聞くと、出題者がセリフで返す。正解は残り、ちがうのは消える。' };
@@ -19,6 +19,7 @@
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
     if (!['own', 'idk'].includes(d.menuBgm)) d.menuBgm = 'own'; if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
+    { const v = d.lvc || {}, ok = (k, x) => LVOPT[k].some(o => o[0] === x); d.lvc = { n: ok('n', v.n) ? v.n : 5, p: ok('p', v.p) ? v.p : 8, t: ok('t', v.t) ? v.t : 10 }; }
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
     if (!d.dex || typeof d.dex !== 'object') d.dex = {};
@@ -83,11 +84,19 @@
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
       ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたは強制でオベシティになる。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
-      <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).filter(([k, l]) => !l.long || !duo && S.judge === 'movie' && S.rival !== 'duel').map(([k, l]) => {
-      const s = S.stat[statKey(k, S.judge, S.genre.length)];
-      return `<button class="b lv" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${l.long ? '横に長い1段・ジャンルが変わる・' : ''}${net && S.onmode === 'trio' ? '手数無制限' : l.turns + '手まで'}</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
-    }).join('')}</div></div>`);
+      ${lvUI(duo, net)}</div>`);
     $('.scroll').scrollTop = y;
+  }
+  // 難しさ：おすすめから選ぶか、長さ・種類・手数を別々に選ぶ
+  function lvUI(duo, net) {
+    const longOk = !duo && S.judge === 'movie' && S.rival !== 'duel', c = S.lvc; if (c.n === 12 && !longOk) c.n = 8;
+    const k = lvKey(c.n, c.p, c.t), L = LEVELS[k], free = net && S.onmode === 'trio' || !duo && S.judge === 'movie' && S.rival === true, st = S.stat[statKey(k, S.judge, S.genre.length)];
+    const row = (a, h, list, cur, note) => `<div class="lvrow"><h4>${h}</h4>${seg(a, String(cur), list.map(([x, t]) => [String(x), t]))}${note ? `<p class="note">${note}</p>` : ''}</div>`;
+    return `<div class="opt lvbox"><h3>難しさ</h3><h4>おすすめ</h4>${seg('lvPre', k, Object.entries(LEVELS).filter(([, l]) => !l.long || longOk).map(([x, l]) => [x, l.name]))}
+      ${row('lvN', '長さ（マス）', LVOPT.n.filter(([x]) => x < 10 || longOk), c.n, L.long ? '横に長い1段。4マスごとにジャンルが変わる。' : '')}
+      ${row('lvP', '種類（出てくるキャラ）', LVOPT.p, c.p, S.genre.length || S.rule ? `今は${S.rule ? '特別ルール' : 'ジャンル'}で決まる（${poolOf(k).length}体）。` : `${poolOf(k).length}体から出る。`)}
+      ${row('lvT', '手数', LVOPT.t, c.t, free ? 'この遊び方は手数無制限。' : '')}</div>
+      <button class="b main lv lvgo" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${L.name}ではじめる</b><span>${L.n}マス・${poolOf(k).length}体・${free || L.turns === Infinity ? '手数無制限' : L.turns + '手まで'}</span>${duo ? '' : `<em>${st ? `${st.w}勝 / ${st.p}回${st.b ? `・最短 ${st.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
   }
   function conf() {
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
@@ -522,6 +531,7 @@
     const win = G.kept.every(Boolean), two = win && !!G.ans2 && !G.top, more = win && !two && hasLast(); const rest = G.semi.some(Boolean); G.say = two || more || rest ? '' : win ? LINES.all : '正解だよ！';
     if (two) keep(); else if (more) { makeBoss(); keep(); } else if (win) finish(true); else keep();
     walk(i); repaint(i, G.slots[i]); Voice.stop(); if (base(G.slots[i]) === 'subscribity') dokkan(i); else subCall(G.slots[i]); snd('put'); busy = true; goBtn();
+    if (G.trio && !win && base(G.slots[i]) === 'subscribity' && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) G.trio.turn ^= 1;   // 回答者2人も、全部登録したら交代
     if (G.bot && !win && base(G.slots[i]) === 'subscribity' && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) { G.bot.last = G.bot.turn; G.bot.turn ^= 1; }   // 同じ棚：置いた本人がサブスクライビティを全部登録したら交代
     if (G.duel && !win && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) { G.duel.turn = 1; if (G.duel.on) On.duelSend({ t: 'dpass', i }); }   // 対面：サブスクライビティを全部登録したら相手の番
     later(() => { busy = false; stage(); if (two || more) return rowDone(two); if (rest && !win) return; snd(win ? 'win' : 'almost'); if (G.duel && !win) { cap1('c', `${G.duel.on ? '相手' : 'CPU'}「正解だよ！」`); Voice.say('c.ok'); } else Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, false); }, 900);
@@ -541,7 +551,7 @@
     const L = LEVELS[G.lv], n = G.slots.length, last = G.rows[G.rows.length - 1], old = isNew && last, was = G.rows.length > 1 ? G.rows[G.rows.length - 2].r.marks : [];
     if (pos >= n) pos = 0;
     const fp = on3(), slots = G.slots.map((x, i) => slotHtml(x, G.v[i], i, old)).join('');
-    show('game', head(G.trio ? `${On.turnName()}の番` : G.bot ? `${G.bot.turn ? 'CPU' : 'あなた'}の番` : G.duel ? (G.duel.view ? '聞かれた！ちがうのを壊そう' : `${G.duel.turn ? (G.duel.on ? '相手' : 'CPU') : 'あなた'}の番`) : G.mode === 3 ? '回答者' : G.mode === 2 ? `${guesser()}の番` : L.name, `<button class="log" data-a="log">りれき</button>${G.free ? `${G.rows.length + 1}手目` : `のこり${L.turns - G.rows.length}手`}`) +
+    show('game', head(G.trio ? `${On.turnName()}の番` : G.bot ? `${G.bot.turn ? 'CPU' : 'あなた'}の番` : G.duel ? (G.duel.view ? '聞かれた！ちがうのを壊そう' : `${G.duel.turn ? (G.duel.on ? '相手' : 'CPU') : 'あなた'}の番`) : G.mode === 3 ? '回答者' : G.mode === 2 ? `${guesser()}の番` : L.name, `<button class="log" data-a="log">りれき</button>${G.free ? `${G.rows.length + 1}手目` : `${L.turns === Infinity ? '手数無制限' : `のこり${L.turns - G.rows.length}手`}`}`) +
       (fp ? FP(n, '', slots, G.mode > 1 ? setter() : '出題者') : `<div class="stage ${old && last.r.marks.some((m, i) => last.g[i] && m !== 'hit' && m !== 'semi') ? 'swing' : ''}" id="stage" style="--n:${n}">${SCENE}
       <div class="man" id="man" style="--p:${pos}"><b>${G.mode === 2 ? guesser() : 'あなた'}</b>${MAN}<div id="hand">${svg(sel, 0)}</div></div>
       ${helper()}<div class="up">${slots}</div>
@@ -638,7 +648,7 @@
     if (movie()) return stage(isNew);
     const L = LEVELS[G.lv], left = L.turns - G.rows.length;
     const who = G.mode === 2 ? `${guesser()}の番` : L.name;
-    show('game', head(who, `${G.mode === 2 && T.manual ? '出題者判定' : '判定：' + JN[G.judge]}<br>のこり${left}手`) +
+    show('game', head(who, `${G.mode === 2 && T.manual ? '出題者判定' : '判定：' + JN[G.judge]}<br>${left === Infinity ? '手数無制限' : `のこり${left}手`}`) +
       `<div class="say"><div class="who">${SHELF}</div><p id="say">${G.say}</p>${helper()}</div>
       <div class="shelf" id="shelf">${G.rows.length ? G.rows.map((r, i) => rowHtml(r, i, isNew && i === G.rows.length - 1)).join('') : `<p class="empty">${L.n}マスの並びを当てよう<br>予想はこの棚にたまっていく</p>`}</div>` + comp('これで！', 'go', '全部<br>ゲイティ', 'reset', isNew && G.rows[G.rows.length - 1]), 'game');
     const s = $('#shelf'); s.scrollTop = s.scrollHeight; goBtn();
@@ -680,7 +690,7 @@
     const say = row.say || row.txt || (newSemi ? LINES.semi : line(row.r.hit, n)), more = win && mv && hasLast() && !two;   // more：最後の1体へ続く
     G.say = two || more ? '' : say + (!row.say && G.judge === 'normal' && !win ? `（●${row.r.hit} ○${row.r.near}）` : '');   // 段が終わってもまだ最後でないときは、返事を言わない
     if (mv) { G.kept = row.r.marks.map(m => m === 'hit'); G.semi = row.r.marks.map(m => m === 'semi'); G.slots = G.slots.map((x, i) => G.kept[i] || G.semi[i] ? x : null); }
-    if (G.trio) { G.lastBy = G.trio.ids[G.trio.turn]; if (!win || two) G.trio.turn ^= 1; }
+    if (G.trio) { G.lastBy = G.trio.ids[G.trio.turn]; if ((!win || two) && !row.g.some((x, i) => x && row.r.marks[i] === 'semi' && base(x) === 'subscribity')) G.trio.turn ^= 1; }   // 登録忘れは番を移さない
     if (G.bot) { G.bot.last = G.bot.turn; if ((!win || two) && !row.g.some((x, i) => x && row.r.marks[i] === 'semi' && base(x) === 'subscribity')) G.bot.turn ^= 1; }   // CPUのライバル
     const subMiss = row.g.some((x, i) => x && row.r.marks[i] === 'semi' && base(x) === 'subscribity');   // 登録忘れなら番は移らない
     if (G.duel && !win && !subMiss) G.duel.turn = 1;   // 対面：次は相手がこちらの答えを当てに来る   // 回答者2人：聞いた人を覚えて、番を交代
@@ -890,7 +900,7 @@
 
   /* ---------- オンライン（online.js） ---------- */
   const On = Online({
-    $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
+    $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, other, fixAt(i) { if (G && !busy && G.semi && G.semi[i]) fix(i); }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
     get TAUNT() { return TALKS; },
     get S() { return S; }, get G() { return G; }, get sel() { return sel; }, get busy() { return busy; }, set busy(x) { busy = x; }, setG(g) { G = g; }, setT(t) { T = t; }, genre(g) { gen1 = g; }
   });
@@ -928,6 +938,8 @@
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
     shape(d) { if (S.rival === true) return; S.shape = ['line', 'stairs', 'tower'].includes(d.k) ? d.k : ''; save(); levels(false); },
+    lvPre(d) { if (LEVELS[d.k]) { S.lvc = lvOf(d.k); save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); } },
+    lvN(d) { S.lvc.n = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvP(d) { S.lvc.p = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvT(d) { S.lvc.t = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     rule(d) { S.rule = ['diet', 'opp'].includes(d.k) ? d.k : ''; save(); levels(false); },
     genre(d) { S.genre = !d.k ? [] : S.genre.includes(d.k) ? S.genre.filter(x => x !== d.k) : [...S.genre, d.k]; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     manual(d) { S.manual = d.k === '1'; save(); levels(true); },

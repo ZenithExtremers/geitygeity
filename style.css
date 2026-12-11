@@ -256,3 +256,5 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 .slot.off{visibility:hidden;pointer-events:none}.hole.off{visibility:hidden}
 .opt h4{margin:10px 0 4px;font-size:13px}
 .seg.wrap{flex-wrap:wrap}.seg.wrap button{flex:1 1 45%;border-top:3px solid var(--ink);margin-top:-3px}
+.lvbox h4{margin:12px 0 6px;font-size:14px}.lvbox .seg button{min-height:42px;font-size:14px;padding:2px}.lvbox .note{margin:4px 0 0}
+.lvgo{width:100%;margin:6px 0 14px;position:sticky;bottom:8px;z-index:2;box-shadow:0 4px 0 var(--ink)}.lvgo b{font-size:19px}

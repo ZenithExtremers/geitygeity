@@ -4,7 +4,7 @@
 window.Online = function (X) {
   'use strict';
   const { $, show, head, seg, svg, later, stop, open, close, snd, BY, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand } = X;
-  const PROTO = 2, LIM = [[30, '30秒'], [60, '60秒'], [0, '制限なし']];
+  const PROTO = 3, LIM = [[30, '30秒'], [60, '60秒'], [0, '制限なし']];
   // M：対戦 { host, me:自分の id, n:人数, cfg:{lv,genre,limit,mode:'duel'|'trio',cpu}, round, wins:{id:勝ち数}, next:Set, skins:{id:スキン},
   //        role:'q'出題者|'a'持ち主の回答者|'b'もう1人の回答者, setter:出題者の id（CPUは −1）, ans:[回答者の id…], owner, over }
   let M = null;
@@ -141,7 +141,7 @@ window.Online = function (X) {
     }
   }
   // 決まりごとをそのまま信じず、使える値だけにする
-  const cfgOf = c => !c || !Object.prototype.hasOwnProperty.call(LEVELS, c.lv) || LEVELS[c.lv].long ? null : { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: ['trio', 'face'].includes(c.mode) ? c.mode : 'duel', cpu: !!c.cpu, face: false };
+  const cfgOf = c => !c || !LEVELS[c.lv] || LEVELS[c.lv].long ? null : { lv: c.lv, genre: (Array.isArray(c.genre) ? c.genre : []).filter(g => X.CATS.some(x => x[0] === g)), limit: LIM.some(x => x[0] === c.limit) ? c.limit : 0, mode: ['trio', 'face'].includes(c.mode) ? c.mode : 'duel', cpu: !!c.cpu, face: false };
   /* ---------- 待機場所：部屋を抜けずに、決まりを変えてまた対戦 ---------- */
   const MODES = [['duel', '1対1'], ['face', '対面'], ['cpu', '回答者2人・出題CPU'], ['trio', '回答者2人・出題は人（3人）']];
   const modeOf = c => c.mode === 'trio' ? (c.cpu ? 'cpu' : 'trio') : c.mode;
@@ -152,7 +152,7 @@ window.Online = function (X) {
     const modes = MODES.filter(([m]) => m === 'trio' ? players >= 3 : players === 2 || M.n === 2);
     show('onlobby', head('待機場所') + `<div class="scroll"><div class="mid"><p>部屋番号 <b>${Net.code}</b></p><div class="vs">${ids.map(i => `<div class="panel">${who(i)}<b>${M.wins[i] || 0}勝</b></div>`).join('')}</div></div>
       <div class="opt panel"><h3>遊び方</h3>${opt('mode', modeOf(c), modes)}</div>
-      <div class="opt panel"><h3>難しさ</h3>${opt('lv', c.lv, Object.entries(LEVELS).filter(([, l]) => !l.long).map(([k, l]) => [k, l.name]))}</div>
+      <div class="opt panel"><h3>難しさ</h3>${(() => { const v = Judge.lvOf(c.lv), O = Judge.LVOPT; return `<h4>長さ（マス）</h4>${opt('ln', v.n, O.n.filter(([x]) => x < 10))}<h4>種類</h4>${opt('lp', v.p, O.p)}<h4>手数</h4>${opt('lt', v.t, O.t)}<p class="note">${LEVELS[c.lv].name}</p>`; })()}</div>
       <div class="opt panel"><h3>返事の時間</h3>${opt('limit', c.limit, LIM)}</div>
       <p class="note">${h ? '決まりを変えたら「この決まりで始める」。' : '部屋を作った人が決まりを変えて始めるのを待っています…'}</p></div>
       <div class="col">${h ? `<button class="b main" data-a="onLobbyGo" ${modeOf(c) === 'trio' && players < 3 ? 'disabled' : ''}>この決まりで始める</button>` : ''}<button class="b" data-a="onQuit">部屋を出る</button></div>`);
@@ -160,7 +160,7 @@ window.Online = function (X) {
   function toLobby() { if (!M || M.lobby) return; tx({ t: 'lobby', r: M.round }); lobby(); }
   function setCfg(k, v) {
     if (!M || !M.host || !M.lobby) return; const c = Object.assign({}, M.cfg);
-    if (k === 'mode') { c.mode = v === 'cpu' || v === 'trio' ? 'trio' : v; c.cpu = v === 'cpu'; } else if (k === 'lv') c.lv = v; else if (k === 'limit') c.limit = +v;
+    if (k === 'mode') { c.mode = v === 'cpu' || v === 'trio' ? 'trio' : v; c.cpu = v === 'cpu'; } else if (k === 'lv') c.lv = v; else if (['ln', 'lp', 'lt'].includes(k)) { const o = Judge.lvOf(c.lv); o[k[1]] = +v; c.lv = Judge.lvKey(o.n, o.p, o.t); } else if (k === 'limit') c.limit = +v;
     const n = cfgOf(c); if (!n) return; M.cfg = n; tx({ t: 'cfg', cfg: n }); lobby();
   }
   function lobbyGo() { if (!M || !M.host || !M.lobby) return; const n = need(M.cfg); if (Net.ids.length + 1 < n) return; M.n = n; M.lobby = false; M.round++; tx({ t: 'lgo', cfg: M.cfg, round: M.round }); snd('go'); start(); }
@@ -282,6 +282,7 @@ window.Online = function (X) {
     const g = G(), n = g.slots.length;
     if (d.fin && g.fin && !g.done) { if (!ok(d.fin.cur) || !g.fin.cand.includes(base(d.fin.cur))) return; g.fin.cur = d.fin.cur; if (g.phase === 'go') { g.phase = 'play'; } push(); return; }   // 隣の部屋の1体
     if (g.phase !== 'play' || !Array.isArray(d.slots) || d.slots.length !== n || !d.slots.every(x => x === null || ok(x))) return;
+    if (d.slots.some((x, i) => g.semi && g.semi[i] && g.slots[i] && x === X.other(g.slots[i]))) { const i = d.slots.findIndex((x, i) => g.semi && g.semi[i] && g.slots[i] && x === X.other(g.slots[i])); X.fixAt(i); return; }   // もう1人が登録した（切りかえた）
     d.slots.forEach((x, i) => { if (g.kept && g.kept[i] || g.semi && g.semi[i]) return; g.slots[i] = x; g.v[i] = Number.isInteger(d.v && d.v[i]) ? Math.abs(d.v[i]) % VARIANTS : 0; });
     X.paint(); push();
   }

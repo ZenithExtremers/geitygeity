@@ -1,13 +1,20 @@
 // 判定と出題の計算だけ（画面には触らない）。test.html から単体テストする
 (function (root) {
   'use strict';
-  const LEVELS = {
+  const PRESET = {
     easy: { name: 'かんたん', n: 4, pool: 6, turns: 10 },
     normal: { name: 'ふつう', n: 5, pool: 8, turns: 10 },
     hard: { name: 'むずい', n: 6, pool: 12, turns: 12 },
     hell: { name: '地獄', n: 8, pool: Infinity, turns: 15 },
     long: { name: 'ロング', n: 12, pool: 24, turns: 20, long: true }   // 長い棚：形（まっすぐ・階段・縦タワー）と、区間ごとにジャンルが変わる
   };
+  // 長さ・種類・手数を別々に選んだとき：c<マス>_<種類（0＝全部）>_<手数（0＝無制限）>
+  const CUSTOM = /^c(\d{1,2})_(\d{1,3})_(\d{1,2})$/;
+  const custom = k => { const m = typeof k === 'string' && CUSTOM.exec(k); if (!m) return; const n = +m[1], p = +m[2], t = +m[3]; if (n < 3 || n > 12 || p && p < 4 || t > 50) return; return { name: 'カスタム', n, pool: p || Infinity, turns: t || Infinity, long: n >= 10, custom: true }; };
+  const LEVELS = new Proxy(PRESET, { get: (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : custom(k), has: (o, k) => k in o || !!custom(k) });
+  const LVOPT = { n: [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8'], [12, '12']], p: [[6, '6'], [8, '8'], [12, '12'], [24, '24'], [0, '全部']], t: [[5, '5'], [10, '10'], [15, '15'], [20, '20'], [0, '無制限']] };
+  const lvOf = k => { const l = LEVELS[k] || PRESET.normal; return { n: l.n, p: l.pool === Infinity ? 0 : l.pool, t: l.turns === Infinity ? 0 : l.turns }; };
+  const lvKey = (n, p, t) => Object.keys(PRESET).find(k => { const l = PRESET[k]; return l.n === n && (l.pool === Infinity ? 0 : l.pool) === p && (l.turns === Infinity ? 0 : l.turns) === t; }) || `c${n}_${p}_${t}`;
   const MUST = ['gaiety', 'subscribity'];   // どの難しさでも必ず入れるキャラ
   // 出やすさの重み（ふつうは1）。サブスクライビティは人数が多いほど上げる。ハムスターはハズレ役なので答えには出ない
   const weight = (id, size) => id === 'rarity' ? 0.2 : id === 'hamster' ? 0 : id === 'subscribity' ? Math.max(2, size / 12) : 1;
@@ -79,6 +86,6 @@
   // 2人用：手数の少ない方が勝ち。0=引き分け
   const versus = (a, b) => a === b ? 0 : a < b ? 1 : 2;
 
-  root.Judge = { PAIR, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint, versus };
+  root.Judge = { lvKey, lvOf, LVOPT, PAIR, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint, versus };
   if (typeof module !== 'undefined') module.exports = root.Judge;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
