@@ -99,7 +99,7 @@
   // 文字の札（ジャンルの区切り）
   function label(t, x, y, z) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
-    g.fillStyle = '#16131f'; g.beginPath(); g.roundRect(4, 4, 248, 64, 14); g.fill(); g.fillStyle = '#ffe14d'; g.font = 'bold 38px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 128, 38);
+    g.fillStyle = '#16131f'; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, 248, 64, 14); else g.rect(4, 4, 248, 64); g.fill(); g.fillStyle = '#ffe14d'; g.font = 'bold 38px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 128, 38);
     const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; const sp = new T.Sprite(new T.SpriteMaterial({ map: tx })); sp.scale.set(1.5, .42, 1); sp.position.set(x, y, z); world.add(sp); return sp;
   }
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */

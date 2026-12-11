@@ -13,7 +13,7 @@
   const emit = (k, ...x) => { if (N.on[k]) N.on[k](...x); };
   const script = src => new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); ng(); }; document.head.append(s); });
   let libs = null;
-  const load = () => libs || (libs = Promise.all([window.Peer || script('lib/peer.js?v=155'), window.qrcode || script('lib/qr.js?v=204')]).catch(e => { libs = null; throw e; }));
+  const load = () => libs || (libs = Promise.all([window.Peer || script('lib/peer.js?v=156'), window.qrcode || script('lib/qr.js?v=204')]).catch(e => { libs = null; throw e; }));
   // スマホの回線どうしは直接つながらないことが多いので、中継（TURN）も用意する
   const ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
     { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
