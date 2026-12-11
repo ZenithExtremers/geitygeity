@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.23.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.23.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -42,7 +42,7 @@
   const genre = () => gen1 || S.genre;
   // 反対ギミック：答えは、マスの上に出る「お題」の反対
   const OPP = {}; [['verity', 'falsity'], ['humility', 'vanity'], ['felicity', 'anxiety'], ['timidity', 'brutality'], ['solidity', 'fluidity'], ['visibility', 'invisibility'], ['minority', 'majority'], ['reality', 'virtuality'], ['density', 'porosity'], ['cruelty', 'lovity'], ['obesity', 'salad'], ['maturity', 'babyty'], ['zombity', 'vitality'], ['nerdity', 'gymity'], ['brevity', 'infinity'], ['civility', 'atrocity'], ['popularity', 'notoriety']].forEach(([a, b]) => { if (BY[a] && BY[b]) { OPP[a] = b; OPP[b] = a; } });
-  const rule1 = () => S.judge === 'movie' && !S.rival ? S.rule : '';   // 特別ルール（1人用・動画・ライバルなし）
+  const rule1 = () => S.judge === 'movie' && S.rival !== 'duel' ? S.rule : '';   // 特別ルール（1人用・動画。対面のときはなし）
   const rulePool = r => r === 'diet' ? CHARS.filter(c => c.cat === 'food').map(c => c.id) : Object.keys(OPP);
   const poolOf = (lv, ru = rule1()) => ru ? rulePool(ru) : genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
   const statKey = (lv, j, g) => lv + '.' + j + (g ? '.g' : '');
@@ -78,8 +78,8 @@
       ${!duo && S.judge === 'movie' ? `<div class="opt"><h3>ライバル</h3>${seg('rival', S.rival === 'duel' ? 'duel' : S.rival ? '1' : '0', [['0', 'なし'], ['1', 'CPUと同じ棚'], ['duel', 'CPUと対面']])}<p class="note">${S.rival === 'duel' ? 'お互いに答えを並べて、交代で相手の答えを当て合う。CPUが聞いてきたら、ちがうのを自分で壊す。先に全部当てたほうの勝ち。' : S.rival ? 'CPUと交代で同じ棚に置く。手数は無制限で、最後に当てたほうの勝ち。相手をタップで殴れる。' : '1人で当てる。'}</p></div>${S.rival === true ? `<div class="opt"><h3>CPUが殴ってくる</h3>${seg('botHit', S.botHit === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}</div>` : ''}` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
       <div class="opt"><h3>出てくるジャンル</h3><div class="chips">${ch('', 'おまかせ')}${CATS.map(c => ch(c[0], c[1])).join('')}</div><p class="note">${S.genre.length ? `選んだジャンルの全員が出る（${poolOf('easy').length}体）。ゲイティとサブスクライビティはいつも入る。` : '難しさに合わせて、定番から順に出る。いくつでも選べる。'}</p></div>
-      ${!duo && S.judge === 'movie' && !S.rival ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたはオベシティ。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
-      <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).filter(([k, l]) => !l.long || !duo && S.judge === 'movie' && !S.rival).map(([k, l]) => {
+      ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたはオベシティ。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
+      <h3>難しさ</h3><div class="col">${Object.entries(LEVELS).filter(([k, l]) => !l.long || !duo && S.judge === 'movie' && S.rival !== 'duel').map(([k, l]) => {
       const s = S.stat[statKey(k, S.judge, S.genre.length)];
       return `<button class="b lv" data-a="${net ? 'onMake' : duo ? 'start2' : 'start1'}" data-lv="${k}"><b>${l.name}</b><span>${l.n}マス・${poolOf(k).length}体・${l.long ? '形とジャンルが変わる・' : ''}${net && S.onmode === 'trio' ? '手数無制限' : l.turns + '手まで'}</span>${duo ? '' : `<em>${s ? `${s.w}勝 / ${s.p}回<br>${s.b ? `最短 ${s.b}手` : ''}` : '未プレイ'}</em>`}</button>`;
     }).join('')}</div></div>`);
@@ -220,7 +220,7 @@
     if (ru === 'opp') { g.rule = 'opp'; g.odai = makeAnswer(Object.keys(OPP), g.ans.length).map(base).map(x => OPP[x] ? x : 'verity'); g.ans = g.odai.map(x => OPP[x]); }
     else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); }
     if (L.long && movie()) {
-      g.shape = pick(['line', 'stairs', 'tower']);
+      g.shape = S.rival === true ? 'line' : pick(['line', 'stairs', 'tower']);   // CPUと同じ棚のときはまっすぐだけ
       if (!ru) {   // 区間ごとにジャンルが変わる（4マスずつ）
         const cats = [...new Set(g.pool.map(x => BY[x].cat))].filter(c => g.pool.filter(x => BY[x].cat === c && x !== 'hamster').length >= 2);
         if (cats.length >= 2) { const cs = cats.sort(() => Math.random() - .5).slice(0, 3), k = Math.ceil(g.ans.length / cs.length); g.segs = cs.map((c, i) => ({ from: i * k, to: Math.min(g.ans.length, (i + 1) * k) - 1, cat: c, name: CATS.find(x => x[0] === c)[1] })); g.segs.forEach(sg => { const a = makeAnswer(g.pool.filter(x => BY[x].cat === sg.cat), sg.to - sg.from + 1); a.forEach((x, j) => { g.ans[sg.from + j] = x; }); }); }
@@ -901,7 +901,7 @@
     quit() { close(); title(); },
     resume() { stop(); G = S.game; sel = STAR; tab = 'all'; word = ''; game(); },
     start1(d) { if (S.rival === 'duel' && S.judge === 'movie') return duelSet(d.lv); if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
-    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); special(G); if (movie() && !G.shape && !G.rule) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
+    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); special(G); if (movie()) { if (!G.shape && !G.rule) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); } if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
     auto() { fill(makeAnswer(G.pool, G.slots.length)); },
     reset() { if (!busy && myT()) { if (movie()) { if (G.slots.includes(null) && !G.chant) chant(sel); } else fill(stars(G.slots.length)); } },
