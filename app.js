@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.37.5', KEY = 'geitygeity.v1';
+  const VERSION = '2.38.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -67,6 +67,15 @@
   const dexN = () => IDS.filter(x => S.dex[x]).length;
 
   /* ---------- タイトル・設定・図鑑 ---------- */
+  const APPURL = 'https://zenithextremers.github.io/geitygeity/';   // 共有用（設定に QR とリンク）
+  function appQr() {
+    const fill = () => { const el = $('#appqr'); if (el && window.qrcode) el.innerHTML = Net.qr(APPURL); };
+    if (window.qrcode) return fill(); const sc = document.createElement('script'); sc.src = 'lib/qr.js?v=204'; sc.onload = fill; document.head.appendChild(sc);
+  }
+  function appShare() {
+    const u = APPURL, ok = () => toast('リンクをコピーしました'), copy = () => { if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, () => prompt('このリンクを送ってね', u)); else prompt('このリンクを送ってね', u); };
+    if (navigator.share) navigator.share({ title: 'ゲイティゲイティ', text: 'ゲイティゲイティで遊ぼう！', url: u }).catch(e => { if (e && e.name !== 'AbortError') copy(); }); else copy();
+  }
   function title() {
     Voice.obes = false;
     stop(); On.end(); G = T = null;
@@ -131,7 +140,9 @@
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
       <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
+      <div class="opt panel"><h3>友だちに教える</h3><div class="qr" id="appqr"></div><p class="note url1">${APPURL}</p><button class="b main" data-a="appShare">リンクを送る</button><p class="note">QRコードを読みこむか、リンクを送るとこのゲームを遊べます。</p></div>
       <div class="opt panel"><h3>データ</h3><button class="b warn" data-a="wipe">データを消す</button><p class="note">戦績・図鑑・つづき・設定を全部消します。</p></div></div>`);
+    appQr();
   }
   function dex() {
     show('dex', head('図鑑', `${dexN()} / ${IDS.length}`) + `<div class="scroll"><p class="note">答えに出てきた「〜ティ」がここに並びます。</p>${CATS.map(([k, n]) => `<h3>${n}</h3><div class="dex">${CHARS.filter(c => c.cat === k).map(c => S.dex[c.id]
@@ -1026,6 +1037,7 @@
     voice(d) { S.voice = d.k === '1'; Voice.set(S.voice); save(); conf(); if (S.voice) Voice.say('q.start'); },
     card: d => card(d.id), lock() { open('<h2>？？？</h2><p>まだ会っていません。答えに出てくると登録されます。</p><button class="b" data-a="close">とじる</button>'); },
     poke(d, el) { if (pair(d.id)) { el.innerHTML = svg(el.dataset.on ? d.id : other(d.id)); el.dataset.on = el.dataset.on ? '' : 1; } else if (d.id === 'randomity') el.innerHTML = svg(d.id, rand(VARIANTS)); if (el.animate) el.animate([{ transform: 'none' }, { transform: 'scale(1.1,.88)' }, { transform: 'translateY(-12px)' }, { transform: 'none' }], 320); snd('put'); },
+    appShare: () => appShare(),
     wipe() { ask('戦績・図鑑・つづき・設定を全部消しますか？元にはもどせません。', '消す', 'wipe2'); },
     wipe2() { close(); try { localStorage.removeItem(KEY); } catch (_) { } S = fresh(); Sound.set(S.sound); Voice.set(S.voice); Music.vol(S.bgmVol); Music.song(S.menuBgm); Music.set(S.bgm); drawSprite(); title(); }
   };

@@ -360,3 +360,4 @@ h1{-webkit-text-stroke:0}
 .bubble{height:auto;min-height:0}
 .bubble .bl{min-height:2.84em}
 .sniff1{bottom:158px;background:#e08a1ed0;font-size:11px;line-height:1.1}.sniff1 b{display:block;font-size:13px}@media (max-height:700px){.sniff1{bottom:126px;right:6px}}
+.url1{word-break:break-all;user-select:all;-webkit-user-select:all}#appqr{max-width:200px;margin:4px auto}
