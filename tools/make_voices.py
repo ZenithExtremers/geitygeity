@@ -1,5 +1,5 @@
 # セリフ音声 voices.bin を作り直す。キャラ名を足したときに使う
-# 使い方: python3 tools/make_voices.py <出題者> <回答者> <助っ人> <オベシティ>（どれも .htsvoice）
+# 使い方: python3 tools/make_voices.py <出題者> <回答者> <助っ人> <オベシティ>（どれも .htsvoice。オベシティは mei_angry）
 # 必要なもの: pip install pyopenjtalk pyworld numpy、ffmpeg、node
 # 中身: 先頭4バイト=目次の長さ、目次(JSON: {名前:[開始,長さ]})、そのあとにmp3をつなげたもの
 import sys, os, json, struct, subprocess
@@ -11,11 +11,17 @@ eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()
 
 def say(who, text, speed=1.15, tone=0.0, ask=False):
     global LAST; LAST = (who, text, speed, ask)
+    # オベシティ（o）：元ネタ（Pie日本語）に合わせて、中心230〜260Hzの高くて明るい声。速め、抑揚を広げ、叫ぶと上がり、「？」は語尾上げ
+    if who == 'o': speed, tone, ask = 1.3, OB, ask or '？' in text or '?' in text
     e = eng[who]; e.set_speed(speed); e.add_half_tone(tone)
     x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
     sr = e.get_sampling_frequency()
     loud = np.where(np.abs(x) > .012)[0]
     x = x[max(0, loud[0] - int(sr * .02)):loud[-1] + int(sr * .06)]
+    if who == 'o':
+        f0, t = pyworld.harvest(x, sr); sp = pyworld.cheaptrick(x, f0, t, sr); ap = pyworld.d4c(x, f0, t, sr); v = f0 > 0
+        if v.any(): m = np.median(f0[v]); f0[v] = m * (f0[v] / m) ** 1.3 * (1.12 if '！' in text or '!' in text else 1)
+        x = pyworld.synthesize(f0, sp, ap, sr)
     if ask:   # 「？」は最後を上げる（Open JTalkは語尾が上がらないため）
         f0, t = pyworld.harvest(x, sr); sp = pyworld.cheaptrick(x, f0, t, sr); ap = pyworld.d4c(x, f0, t, sr)
         v = np.where(f0 > 0)[0]; end = v[-1]; s = max(0, end - 40); w = np.linspace(0, 1, end + 1 - s) ** 1.3
@@ -29,12 +35,15 @@ def say(who, text, speed=1.15, tone=0.0, ask=False):
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
 UP = 0   # 出題者の声を全体に上げる量（半音）
-HE, OB = -3, -5   # 助っ人とオベシティを低くする量（半音）
+HE, OB = -3, -4   # 助っ人を低くする量、オベシティ（mei_angry）を下げる量（半音）
 # 回答者（a.）の声は、ダイエット回でオベシティの声に替えるため、同じ言葉をオベシティの声（ao.）でも作る
 LAST = None
+CID = {c for c, n, cat in chars}; FOOD = {c for c, n, cat in chars if cat == 'food'}
 class Clips(dict):
     def __setitem__(self, k, v):
         super().__setitem__(k, v)
+        p = k.split('.'); cid = p[3] if p[1] == 'rep' and len(p) > 3 else p[1]
+        if cid in CID and cid not in FOOD: return   # ダイエット回は食べ物しか出ないので、ほかのキャラの名前のセリフはオベシティ版を作らない
         if k.startswith('a.') and LAST and LAST[0] == 'a':
             w, t, sp, ask = LAST; super().__setitem__('ao.' + k[2:], say('o', t, sp * .92, OB, ask))
 clips = Clips()
