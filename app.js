@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.33.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.33.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -18,7 +18,7 @@
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (d.onmode !== 'trio') d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
-    if (!['own', 'idk'].includes(d.menuBgm) || !d.m2) { d.menuBgm = 'idk'; d.m2 = 1; }   // 初期は「I Don't Know」 if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
+    if (!['own', 'idk'].includes(d.menuBgm) || !d.m2) { d.menuBgm = 'idk'; d.m2 = 1; }   /* 初期は「I Don't Know」 */ if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
     { const v = d.lvc || {}, ok = (k, x) => LVOPT[k].some(o => o[0] === x); d.lvc = { n: ok('n', v.n) ? v.n : 5, p: ok('p', v.p) ? v.p : 8, t: ok('t', v.t) ? v.t : 10, g: v.g === undefined ? Array.isArray(d.genre) && d.genre.length > 0 : !!v.g }; }
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
@@ -96,7 +96,7 @@
     const c = BY[id === 'subscribity' && kvSub ? 'subscribed' : id], t = KV_TAG[c.cat] || [CATS.find(x => x[0] === c.cat)[1], 'etc'], b = $('#bubble'); if (!b) return;
     document.querySelectorAll('.kc,.kg').forEach(el => el.classList.toggle('on', el.dataset.k === id || (id === STAR && el.classList.contains('kg'))));
     const el = id === STAR ? $('.kg') : document.querySelector(`.kc[data-k="${id}"]`); if (el) { el.classList.remove('squish'); void el.offsetWidth; el.classList.add('squish'); }
-    b.innerHTML = `<div class="bh"><span class="bn">${c.name}</span><span class="btag ${t[1]}">${t[0]}</span><span class="bm">意味：${c.mean}</span></div><p class="bl">${c.desc}</p>`;
+    b.innerHTML = `<div class="bh"><span class="bn">${c.name}</span><span class="btag ${t[1]}">${t[0]}</span></div><span class="bm">意味：${c.mean}</span><p class="bl">${c.desc}</p>`;
     b.classList.remove('pulse'); void b.offsetWidth; b.classList.add('pulse'); Voice.say(id === 'subscribity' ? (kvSub ? (Math.random() < .5 ? 'a.r.ban' : 'a.dokkan') : `a.${id}.c`) : `a.${id}.c`);   // 名前はふつうの速さで
   }
   // duo：false＝1人用、true＝1台で2人、'on'＝オンラインの部屋
@@ -114,7 +114,7 @@
   }
   // 難しさ：おすすめから選ぶか、長さ・種類・手数を別々に選ぶ
   function lvUI(duo, net) {
-    const longOk = !duo && S.judge === 'movie' && S.rival !== 'duel', c = S.lvc, rl = duo || net ? '' : rule1();   // 対面のときは特別ルールなし if (c.n === 12 && !longOk) c.n = 8;
+    const longOk = !duo && S.judge === 'movie' && S.rival !== 'duel', c = S.lvc, rl = duo || net ? '' : rule1(); if (c.n === 12 && !longOk) c.n = 8;   // 対面のときは特別ルールなし
     const k = lvKey(c.n, c.p, c.t), L = LEVELS[k], free = net && S.onmode === 'trio' || !duo && S.judge === 'movie' && S.rival === true, st = S.stat[statKey(k, S.judge, genre().length)];
     const row = (a, h, list, cur, note) => `<div class="lvrow"><h4>${h}</h4>${seg(a, String(cur), list.map(([x, t]) => [String(x), t]))}${note ? `<p class="note">${note}</p>` : ''}</div>`;
     return `<div class="opt lvbox"><h3>難しさ</h3><h4>おすすめ</h4>${seg('lvPre', k, Object.entries(LEVELS).filter(([, l]) => !l.long || longOk).map(([x, l]) => [x, l.name]))}

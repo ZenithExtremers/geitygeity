@@ -346,3 +346,12 @@ h1{-webkit-text-stroke:0}
 .bubble .bh{flex-wrap:nowrap;min-width:0}.bubble .bn{white-space:nowrap}.bubble .btag{flex:none}.bubble .bm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bubble .bl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media (max-height:740px){.bubble{height:96px;min-height:0}}
+/* v2.33.2：吹き出しは「名前・ジャンル」「意味」「説明2行」の3段で全部入るように。選んだボタンは黒ではなく黄色で明るく */
+.bubble{height:128px;padding:8px 14px 9px}
+.bubble .bm{display:block;font-size:13px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bubble .bl{font-size:14.5px;line-height:1.42;margin-top:1px}
+@media (max-height:740px){.bubble{height:120px}}
+.seg button{background:#fff;color:#14202e}
+.seg button[aria-pressed=true]{background:var(--y);color:var(--ink);box-shadow:inset 0 -4px 0 #0000001f,inset 0 3px 0 #ffffffa6}
+.lv[data-lv=hell]{background:#ff8d80;color:var(--ink)}
+.tabs button[aria-pressed=true],.chips button[aria-pressed=true]:not(.sw){background:var(--y);color:var(--ink)}.chips button{background:#fff}
