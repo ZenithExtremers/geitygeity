@@ -137,6 +137,7 @@
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     Object.assign(me, { x: 0, y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
     if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
+    if (n >= 10 && cfg.shape === 'line' && !cfg.duel) Object.assign(me, { x: items[0].g.position.x + 1.5, z: Math.min(back - .5, 2.6) });   // ロングは左はしから、棚に沿って横へ
     if (isQ()) Object.assign(me, { z: Math.max(-10.5, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: -.2 });
   }
   const list = () => cfg.inBoss ? [bossItem] : cfg.duel ? (cfg.dv ? items : mItems) : items;   // 対面：ふだんは手前の棚に置く。聞かれたら向こうの棚を壊す
@@ -286,7 +287,7 @@
     return cfg.open && x > 0 && x < cfg.bx1 - r && z > DZ + .25 && z < DZ + DW - .25;
   }
   let turn = null, win = null;
-  let wideS = null, fallS = null;
+  let wideS = null, fallS = null, slide = null;
   function loop(now) {
     raf = 0; if (!stage || !canvas.isConnected) { stage = null; return; }
     const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt; fit();
@@ -301,7 +302,10 @@
       if (k >= 1 && Math.abs(a) < .25 && clock > swing + .24) { dash.shift(); if (d.hit) swing = clock; if (d.run) d.run(); if (!stage) return; } awake = now + 400;
     }
     if (cfg.duel) base = DH0; else if (isQ() || cfg.far) { const h = me.z > cfg.z - (me.x > cfg.bx0 ? 2 : 1.1) && me.z < -.7 ? (me.x > cfg.bx0 ? 1.9 : 1.05) : 0; if (Math.abs(h - base) > .003) { base += (h - base) * (1 - Math.exp(-dt * 12)); awake = Math.max(awake, now + 100); } else base = h; }
-    if (move) {
+    const rail = cfg.n >= 10 && cfg.shape === 'line' && !cfg.duel && !isQ() && !cfg.open && !cfg.inBoss;   // ロング：棚に沿って横すべり
+    if (rail && slide != null && !move) { const d = slide - me.x, k = Math.min(1, dt * 5); me.x += d * k; if (Math.abs(d) < .02) slide = null; awake = Math.max(awake, now + 100); }
+    if (rail && move) { slide = null; const x0 = items[0].g.position.x, x1 = items[cfg.n - 1].g.position.x, nx = Math.max(x0, Math.min(x1, me.x + mx * 4.2 * dt)); if (free(nx, me.z)) me.x = nx; if (Math.abs(mx) > .1) { me.bob += dt * 10 * Math.min(1, l); awake = now + 400; } }
+    else if (move) {
       const k = 3.4 * dt / Math.max(1, l), s = Math.sin(me.yaw), c = Math.cos(me.yaw);
       const nx = me.x + (mx * c + my * s) * k, nz = me.z + (my * c - mx * s) * k; if (free(nx, me.z)) me.x = nx; if (free(me.x, nz)) me.z = nz; me.bob += dt * 10 * Math.min(1, l);
       const n = Math.floor(me.bob / Math.PI); if (n !== me.step) { me.step = n; if (!me.y) bang('step'); } awake = now + 400;
@@ -412,6 +416,7 @@
   const V = window.View3D = {
     ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
+    focus(i) { if (cfg && cfg.n >= 10 && cfg.shape === 'line' && items[i]) { slide = items[i].g.position.x; wake(800); } },   // ロング：置いたマスの前へ寄る
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
