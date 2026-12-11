@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.36.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.37.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -213,7 +213,8 @@
   const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : 'えらび中：' + BY[sel].name;
   let mutT = 0, mutId = '';
   function mutter(id) {
-    id = base(id); if (id === mutId && Date.now() - mutT < 3000) return; mutId = id; mutT = Date.now();   // 同じ名前を続けて言わない（くどくならないように）
+    id = base(id); if (botNow) { cap1('c', `CPU「${BY[id].name}」`); Voice.say('c.n.' + id); return; }   // CPUが置いたときはCPUの字幕と声
+    if (id === mutId && Date.now() - mutT < 3000) return; mutId = id; mutT = Date.now();   // 同じ名前を続けて言わない（くどくならないように）
     const k = G && G.fin ? 1 : rand(3), t = BY[id].name + ['？', 'か？', 'だろ'][k];
     if ($('#cap')) caption('a', t); else $('#mut').textContent = '「' + t + '」';
     Voice.say(`a.${id}.${k}`);
@@ -282,7 +283,8 @@
   // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
   function opening() {
     const g = G, wait = 0;
-    Promise.race([Voice.load(), sleep(2500)]).then(() => G === g && later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { Voice.say(G.duel ? 'q.duelgo' : 'q.start'); const x = G.rule === 'diet' ? ['ダイエットの時間だ。<br>食べ物だけ当ててみな', 'q.diet'] : G.rule === 'opp' ? ['上のお題の、<br>反対のやつを並べてね', 'q.opp'] : G.segs || G.shape ? ['長いぞ。<br>全部当てられるかな？', 'q.long2'] : null; if (x) later(() => { if (G === g && !G.rows.length) { caption('q', x[0]); Voice.say(x[1]); } }, 1500); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000));   // 声を読みこみ終わってから話しはじめる（前は読みこみ中のセリフが消えていた）   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
+    Promise.race([Voice.load(), sleep(2500)]).then(() => G === g && later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { if (G.duel) Voice.say('q.duelgo');   // 1人用の「さあ、当ててみて」はなし
+ const x = G.rule === 'diet' ? ['ダイエットの時間だ。<br>食べ物だけ当ててみな', 'q.diet'] : G.rule === 'opp' ? ['上のお題の、<br>反対のやつを並べてね', 'q.opp'] : G.segs || G.shape ? ['長いぞ。<br>全部当てられるかな？', 'q.long2'] : null; if (x) later(() => { if (G === g && !G.rows.length) { caption('q', x[0]); Voice.say(x[1]); } }, 1500); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000));   // 声を読みこみ終わってから話しはじめる（前は読みこみ中のセリフが消えていた）   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
   }
   /* ---------- 動画モードの舞台 ---------- */
   let pos = 0;   // 回答者が立っているマス
@@ -345,7 +347,8 @@
       const f = G.fin; View3D.botGo('boss'); await sleep(1200); await free(); if (!alive()) return;
       if (!f.cur && !f.semi) { const o = f.out.map(x => BY[x].name); cap1('c', 'CPU「' + (o.length ? `${o.slice(-2).join('と')}じゃないなら…` : pick(['これっぽいな…', 'においでわかるぜ…', '勘だけど…'])) + '」'); await sleep(900); if (!alive()) return; }   // CPUが当てる理由っぽい一言
       if (f.semi || !f.cur) { const c = f.cand.filter(x => !f.out.includes(base(x)) && x !== 'hamster'); botNow = true; put(0, f.semi ? f.cur : pick(c.length ? c : f.cand)); botNow = false; if (G !== g || G.done) return; }
-      await sleep(800); if (!alive()) return; botNow = true; submit(true); botNow = false; View3D.botGo(null); return;
+      await sleep(500); if (!alive()) return; if (f.cur) { cap1('c', `CPU「${BY[base(f.cur)].name}だ！」`); Voice.say('c.n.' + base(f.cur)); await sleep(1300); if (!alive()) return; }   // CPUが何と言ったかをはっきり
+      botNow = true; submit(true); botNow = false; View3D.botGo(null); return;
     }
     const fs = G.slots.map((x, i) => i).filter(i => semi(i) && base(G.slots[i]) === 'subscribity');   // 登録忘れ：先に全部登録して番を終える
     if (fs.length) { for (const i of fs) { await free(); if (G !== g || G.done) return; View3D.botGo(i); await sleep(700); if (G !== g || G.done) return; botNow = true; put(i, G.slots[i]); botNow = false; await sleep(400); while (busy && G === g) await sleep(200); } View3D.botGo(null); return; }
@@ -674,13 +677,21 @@
   // 本家のように「キミの勝ち、完全勝利だ！」→「おめでとう！！」。しぃ～もいっしょに
   function cheer(wait, quick) {
     if (G.duel) return duelEnd(true);
-    const g = G, me = G.bot ? !G.bot.last : !G.trio || On.iWon(), t = me ? 'キミの勝ち<br>完全勝利だ！' : `${G.bot ? 'CPU' : On.winName()}の勝ち<br>完全勝利だ！`;
+    const g = G, me = G.bot ? !G.bot.last : !G.trio || On.iWon();
+    if (G.bot && !me) {   // CPUに先に当てられた：紙吹雪なし。何を当てられたかをはっきり出す
+      busy = true; lock(); const nm = G.fin && G.fin.id ? BY[base(G.fin.id)].name : '';
+      later(() => { if (G !== g) return; snd('lose'); if ($('.stage.fp') && G.fin) View3D.closeup(); subtitle(`CPUが先に当てた！${nm ? `<br>答えは${nm}` : ''}`, 1); Voice.say('q.end'); }, wait || 300);
+      later(() => { if (G === g) result(); }, (wait || 300) + 3600); return;
+    }
+    const t = me ? 'キミの勝ち<br>完全勝利だ！' : `${G.bot ? 'CPU' : On.winName()}の勝ち<br>完全勝利だ！`;
     later(() => { if (G !== g) return; snd('swell'); if (!wait || quick) On.snd('swell'); }, wait);   // 「しぃ～」が鳴り終わってから「完全勝利だ！」
     later(() => {
       if (G !== g) return; if (!wait) snd('win'); if (!wait || quick) { if (!quick) confetti(); On.snd('win'); }
       if ($('.stage.fp')) { if (G.fin) View3D.closeup(); else if (me) View3D.jump(); } document.querySelectorAll('.slot').forEach(x => x.classList.add('jump'));
-      subtitle(G.fin && G.fin.id ? `${BY[base(G.fin.id)].name}！<br>${t}` : t, 1);   // 最後の1体：当たった名前も字幕に const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); 
-      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => G === g && me && $('.stage.fp') && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp')) { View3D.wide(); return sleep(2300); } }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
+      subtitle(G.fin && G.fin.id ? `${BY[base(G.fin.id)].name}！<br>${t}` : t, 1);
+      { const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); }   // 最後の1体：当たった名前も字幕に
+
+      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => G === g && me && $('.stage.fp') && !G.fin && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };

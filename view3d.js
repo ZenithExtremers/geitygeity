@@ -82,7 +82,7 @@
     return new T.Mesh(geo, new T.MeshLambertMaterial({ map: skinMap(c), alphaTest: up ? .5 : 0 }));
   }
   function person(c) {
-    if (c && c.sprite) { const g = figure(c.sprite, 0, 1.75), d = () => { const j = new T.Group(); g.add(j); return j; }; g.legs = [d(), d()]; g.arms = [d(), d()]; g.head = d(); g.skin = c; return g; }   // ダイエット回：図鑑と同じ絵
+    if (c && c.sprite) { const g = figure(c.sprite, 0, 1.5), d = () => { const j = new T.Group(); g.add(j); return j; }; g.spr = g.children[0]; g.legs = [d(), d()]; g.arms = [d(), d()]; g.head = d(); g.skin = c; return g; }   // ダイエット回：図鑑と同じ絵
     const g = new T.Group(), w = Skin.slim(c) ? 3 : 4, u = 1 / 16;
     const part = (k, x, y, len, pw) => { const j = new T.Group(); j.position.set(x * u, y * u, 0); [0, 1].forEach(up => { const m = limb(c, k, up, pw); m.position.y = -len * u; j.add(m); }); g.add(j); return j; };
     g.legs = [part('legR', -2, 12, 6), part('legL', 2, 12, 6)]; part('body', 0, 24, 6); g.arms = [part('armR', -4 - w / 2, 23.5, 5.5, w), part('armL', 4 + w / 2, 23.5, 5.5, w)]; g.head = part('head', 0, 24, -4); g.skin = c; return g;
@@ -366,6 +366,7 @@
       const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); }
     }
     if (help) help.o.position.y = jumpT && clock - jumpT < 1.6 && !still() ? Math.abs(Math.sin((clock - jumpT) * 7)) * .3 : 0;
+    [setter, riv && riv.o].forEach(o => { if (o && o.spr && o.spr.material) { const m = o.spr.material, d = o.position.distanceTo(cam.position), op = Math.max(.22, Math.min(1, (d - 1) / 1.4)); m.transparent = op < 1; m.opacity = op; } });   // ダイエット回の絵の人：目の前に来たら透ける（棚が見えるように）
     cam.updateMatrixWorld(); R.render(scene, cam); overlay();
     if (!raf && (now < awake || bits.length || jobs.length || dash.length || move || win || rv && clock - rv.t < 3.4 || close && clock - close.t < 1.4)) raf = requestAnimationFrame(loop);
   }
