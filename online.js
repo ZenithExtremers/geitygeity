@@ -92,7 +92,9 @@ window.Online = function (X) {
     if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
       if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -2.1 - Math.max(0, Math.min(3.05, d.p[2] - 1.15)) * .72, d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう。相手の陣地（1.15〜4.2）を向こうの台（-2.1〜-4.3）に合わせる（前は奥に下がると壁の向こうに消えていた）
+      (M.lp = M.lp || {})[fr] = d.p;   // 最後の位置（出題者：番が変わったら入れかえて出す）
       if (fr === rival()) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));
+      if (M.role === 'q' && M.cfg.mode === 'trio' && M.ans.includes(fr) && fr !== (Q && Q.who != null ? Q.who : M.owner)) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));   // 出題者：番でないほうの回答者も見える
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
       View3D.remote(d.p); return;
     }
@@ -111,6 +113,12 @@ window.Online = function (X) {
       if (d.t === 'dh') return X.duelHintBy();
       if (d.t === 'dht') return X.duelHintGot(typeof d.x === 'string' ? d.x.slice(0, 60) : '');
       if (d.t === 'next') { if (M.skins[fr]) { M.next.add(fr); go2(); } return; }
+      return;
+    }
+    if ((d.t === 'pun' || d.t === 'ham') && M.role === 'q') {   // 出題者：回答者どうしの殴り合いが見える
+      if (d.r !== M.round || !M.ans.includes(fr)) return; const cur = Q && Q.who != null ? Q.who : M.owner;
+      if (d.t === 'pun') { if (fr === cur) View3D.remoteSwing(); else View3D.rivalPunch(); snd('tap'); }
+      else { if (fr === cur) View3D.hammer(HAM); else View3D.remoteHam(HAM); snd('brk'); }
       return;
     }
     if (d.t === 'pun' || d.t === 'ham') {   // もう1人の回答者に殴られた／ハンマーでつぶされた
@@ -188,7 +196,7 @@ window.Online = function (X) {
   /* ---------- 1回戦の始まり ---------- */
   function start() {
     stop(); close(); const r = roles(M.round); M.setter = r.s; M.ans = r.a; M.owner = r.a[0];
-    M.role = M.me === r.s ? 'q' : M.me === M.owner ? 'a' : r.a.includes(M.me) ? 'b' : 'x'; M.next = new Set(); M.over = null; Q = sentAns = endMsg = null; until = 0; X.genre(M.cfg.genre); X.setG(null);
+    M.role = M.me === r.s ? 'q' : M.me === M.owner ? 'a' : r.a.includes(M.me) ? 'b' : 'x'; M.next = new Set(); M.over = null; Q = sentAns = endMsg = null; until = 0; X.genre(M.cfg.genre); X.setG(null); View3D.side(M.cfg.mode === 'trio' ? (M.role === 'a' ? -1 : M.role === 'b' ? 1 : 0) : 0);   // 回答者2人：棚の前に左右に並んで立つ
     X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.cfg.mode === 'face') { M.role = 'd'; X.duelSet(M.cfg.lv, true); return; }   // 対面：2人とも出題者で回答者
@@ -366,7 +374,7 @@ window.Online = function (X) {
     const was = Q.ph, boss = !!f !== !!Q.fin, key = Q.ph + Q.asked + Q.bad.length;
     Object.assign(Q, { ph: ['play', 'ask', 'set', 'wall', 'go'].includes(d.ph) ? d.ph : 'play', slots: d.slots, v: d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0), kept: d.kept, semi: d.semi, bad: d.bad.filter(i => Number.isInteger(i) && i >= 0 && i < n), asked: d.asked, hold: base(d.hold), helper: d.helper, said: !!d.said, rows: +d.rows || 0, fin: f });
     if (d.two && !Q.top && Q.ans2) { Q.top = { ans: Q.ans, av: Q.av }; Q.ans = Q.ans2; Q.av = Q.av2; View3D.calm(); return qScreen(true); }
-    if (d.trio && Array.isArray(d.trio.ids)) { Q.trio = true; const w = d.trio.ids[d.trio.turn ? 1 : 0]; if ([0, 1, 2].includes(w) && w !== Q.who) { Q.who = w; q3(false); } }
+    if (d.trio && Array.isArray(d.trio.ids)) { Q.trio = true; const w = d.trio.ids[d.trio.turn ? 1 : 0]; if ([0, 1, 2].includes(w) && w !== Q.who) { Q.who = w; q3(false); const lp = M.lp || {}, o = M.ans.find(x => x !== w); if (lp[w]) View3D.remote(lp[w]); if (o != null && lp[o]) View3D.rival(lp[o], Skin.get((M.skins[o] || skinOf()).a, 'a')); } }
     if (Q.ph === 'ask' && was !== 'ask') Q.ask = d.slots.slice(); if (Q.ph !== 'wall') Q.walling = false;
     until = d.left > 0 && (Q.ph === 'ask' || Q.ph === 'wall') ? Date.now() + Math.min(d.left, 6e4) : 0;
     if (d.all && Array.isArray(d.door)) View3D.door.filter(k => !d.door.includes(k)).forEach(k => View3D.chip(k));
@@ -420,10 +428,11 @@ window.Online = function (X) {
     oppSkin: () => Skin.get((M && M.skins[M.me ? 0 : 1] || skinOf()).a, 'a'), get face() { return !!(M && M.cfg && M.cfg.face); },
     taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
-    punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); },
+    punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); if (M.setter >= 0) tx({ t: 'pun', r: M.round, d }, M.setter); },
     // ハンマー：今の番の回答者だけ、1回の番に2回まで。もう1人をぺちゃんこにする
-    hamLeft() { const g = G(); if (rival() < 0 || !g || !g.trio || g.trio.ids[g.trio.turn] !== M.me) return 0; const k = hamKey(g); return hamUse.k === k ? 2 - hamUse.n : 2; },
-    hammer() { const g = G(); if (!this.hamLeft() || g.done || View3D.flat) return false; const k = hamKey(g); if (hamUse.k !== k) hamUse = { k, n: 0 }; if (!View3D.hammer(HAM)) return false; hamUse.n++; snd('brk'); tx({ t: 'ham', r: M.round }, rival()); X.caption('a', '黙れ！'); return true; },
+    hamLeft() { const g = G(); if (rival() < 0 || !g || !g.trio) return 0;   // 自分の番でなくても使える（数は今まで通り）
+      const k = hamKey(g); return hamUse.k === k ? 2 - hamUse.n : 2; },
+    hammer() { const g = G(); if (!this.hamLeft() || g.done || View3D.flat) return false; const k = hamKey(g); if (hamUse.k !== k) hamUse = { k, n: 0 }; if (!View3D.hammer(HAM)) return false; hamUse.n++; snd('brk'); tx({ t: 'ham', r: M.round }, rival()); if (M.setter >= 0) tx({ t: 'ham', r: M.round }, M.setter); X.caption('a', '黙れ！'); return true; },
     get me() { return M ? M.me : 0; }, setterName: () => M ? who(M.setter) : '相手', get live() { return !!M && M.setter >= 0; }, turnName: () => who(turnId()), winName: () => who(G() ? G().lastBy : 0), iWon: () => { const g = G(); return !g || !g.trio || g.lastBy === M.me; },
     get on() { return !!M; }, get playing() { return !!(M && M.role); }, get M() { return M; }, get Q() { return Q; },
     skins: () => ({ a: Skin.get(S().skin.a, 'a'), q: Skin.get(M.setter >= 0 ? (M.skins[M.setter] || skinOf()).q : S().skin.q, 'q') }),

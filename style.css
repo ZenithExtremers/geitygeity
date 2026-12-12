@@ -361,3 +361,5 @@ h1{-webkit-text-stroke:0}
 .bubble .bl{min-height:2.84em}
 .sniff1{bottom:158px;background:#e08a1ed0;font-size:11px;line-height:1.1}.sniff1 b{display:block;font-size:13px}@media (max-height:700px){.sniff1{bottom:126px;right:6px}}
 .url1{word-break:break-all;user-select:all;-webkit-user-select:all}#appqr{max-width:200px;margin:4px auto}
+.rivtag{position:absolute;z-index:62;transform:translate(-50%,-100%);font:800 12px/1 inherit;font-family:inherit;padding:4px 9px;border-radius:999px;border:2px solid #14213d;background:#1e9e57;color:#fff;white-space:nowrap;pointer-events:auto}
+.rivtag[data-side=l],.rivtag[data-side=r]{transform:translate(-50%,-50%);background:#14213d;font-size:13px;padding:6px 10px}
