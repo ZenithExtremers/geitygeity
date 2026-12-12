@@ -430,7 +430,7 @@ window.Online = function (X) {
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
     punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); if (M.setter >= 0) tx({ t: 'pun', r: M.round, d }, M.setter); },
     // ハンマー：今の番の回答者だけ、1回の番に2回まで。もう1人をぺちゃんこにする
-    hamLeft() { const g = G(); if (rival() < 0 || !g || !g.trio) return 0;   // 自分の番でなくても使える（数は今まで通り）
+    hamLeft() { const g = G(); if (rival() < 0 || !g || !g.trio || g.trio.ids[g.trio.turn] !== M.me) return 0;   // ハンマーは今の番の回答者だけ（パンチはいつでも）
       const k = hamKey(g); return hamUse.k === k ? 2 - hamUse.n : 2; },
     hammer() { const g = G(); if (!this.hamLeft() || g.done || View3D.flat) return false; const k = hamKey(g); if (hamUse.k !== k) hamUse = { k, n: 0 }; if (!View3D.hammer(HAM)) return false; hamUse.n++; snd('brk'); tx({ t: 'ham', r: M.round }, rival()); if (M.setter >= 0) tx({ t: 'ham', r: M.round }, M.setter); X.caption('a', '黙れ！'); return true; },
     get me() { return M ? M.me : 0; }, setterName: () => M ? who(M.setter) : '相手', get live() { return !!M && M.setter >= 0; }, turnName: () => who(turnId()), winName: () => who(G() ? G().lastBy : 0), iWon: () => { const g = G(); return !g || !g.trio || g.lastBy === M.me; },
