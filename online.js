@@ -414,6 +414,7 @@ window.Online = function (X) {
   /* ---------- 結果と交代 ---------- */
   // by：当てた人（1対1で当てられなかったら出題者の勝ち）
   function over(win, n, by) {
+    rjClear();   // 決着したら「試合に戻る」は出さない（戻っても続きがないので）
     const w = win ? by : M.setter, g = G(), a = M.role === 'a', mine = w === M.me; M.wins[w] = (M.wins[w] || 0) + 1;
     const rows = a ? (g.top ? [[g.top.ans, g.top.av], [g.ans, g.av]] : [[g.ans, g.av]]) : Q ? (Q.top ? [[Q.top.ans, Q.top.av], [Q.ans, Q.av]] : [[Q.ans, Q.av]]) : g && g.top ? [[g.top.ans, g.top.av], [g.slots, g.v]] : [[g ? g.slots : [], g ? g.v : []]];
     M.over = { win, n, by, w, mine, rows, last: a ? g.last : Q ? Q.last : null, v: g && g.fin ? g.fin.v : 0, fresh: g && g.fresh ? g.fresh.length : 0 }; until = 0; stop(); board(); if (mine) X.confetti();
@@ -429,7 +430,7 @@ window.Online = function (X) {
   function go2() { if (!M.over) return; if (M.next.size >= M.n) { M.round++; start(); } else if (M.role === 'd') { const p = $('#dnote'); if (p) p.textContent = M.next.has(M.me) ? '相手を待っています…' : '相手はもう一回やる気まんまん！'; } else board(); }
 
   function count() {
-    if (M && !M.host && M.started && Date.now() - (M.rjT || 0) > 4000) { M.rjT = Date.now(); rjSave(); }
+    if (M && !M.host && M.started && !M.over && M.role && Date.now() - (M.rjT || 0) > 4000) { M.rjT = Date.now(); rjSave(); }
     if (!M || !until) return;
     if (M.role === 'a') { if (!isA()) return; if (Date.now() >= until) { until = 0; return auto(); } const b = $('[data-a=go]'); if (b) btn(b); } else panel();
   }
