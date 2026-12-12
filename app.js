@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.40.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.40.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -221,7 +221,7 @@
     if (m && scr === 'game') mutter(id);
     snd('put'); goBtn(); keep();
   }
-  const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : 'えらび中：' + BY[sel].name;
+  const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
   let mutT = 0, mutId = '';
   function mutter(id) {
     id = base(id); if (botNow) { cap1('c', `CPU「${BY[id].name}」`); Voice.say('c.n.' + id); return; }   // CPUが置いたときはCPUの字幕と声
@@ -356,7 +356,7 @@
     if (View3D.botHit < 4 && !View3D.flat && b.hk2 !== botKey()) { b.hk2 = botKey(); View3D.squash(2500); snd('brk'); botSays('dama'); await sleep(900); }   // じゃまされていたら、ハンマーでつぶし返す
     if (G.fin) {
       const f = G.fin; View3D.botGo('boss'); await sleep(1200); await free(); if (!alive()) return;
-      if (!f.cur && !f.semi) { const o = f.out.map(x => BY[x].name); cap1('c', 'CPU「' + (o.length ? `${o.slice(-2).join('と')}じゃないなら…` : pick(['これっぽいな…', 'においでわかるぜ…', '勘だけど…'])) + '」'); await sleep(900); if (!alive()) return; }   // CPUが当てる理由っぽい一言
+      // CPUが当てる理由の一言はなし（いらない）
       if (f.semi || !f.cur) { const c = f.cand.filter(x => !f.out.includes(base(x)) && x !== 'hamster'); botNow = true; put(0, f.semi ? f.cur : pick(c.length ? c : f.cand)); botNow = false; if (G !== g || G.done) return; }
       await sleep(500); if (!alive()) return; if (f.cur) { cap1('c', `CPU「${BY[base(f.cur)].name}だ！」`); Voice.say('c.n.' + base(f.cur)); await sleep(1300); if (!alive()) return; }   // CPUが何と言ったかをはっきり
       botNow = true; submit(true); botNow = false; View3D.botGo(null); return;

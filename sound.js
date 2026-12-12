@@ -55,7 +55,7 @@
     lose: () => [392, 370, 349, 262].forEach((f, i) => tone(f, i * .18, i === 3 ? .6 : .18, 'triangle', .15))
   };
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
-  let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0, c: 0 }; const bufs = {}, cur = {};
+  let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0, c: 0, b: 0 }; const bufs = {}, cur = {};
   function load() {
     if (!loading) loading = fetch('voices.bin?v=39').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
@@ -69,13 +69,14 @@
     return bufs[k] = new Promise((ok, ng) => ctx.decodeAudioData(pack.slice(s, s + n), ok, ng)).catch(() => { delete bufs[k]; });
   }
   const hush = w => { seq[w]++; (cur[w] || []).forEach(x => { try { x.stop(); } catch (_) { } }); cur[w] = []; };   // 待っている分も止める
-  let endAt = 0;
+  let endAt = 0, chain = Promise.resolve();
   const Voice = {
     left: () => Math.max(0, endAt - Date.now()),   // 今の声が言い終わるまでのミリ秒
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
-    stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); endAt = 0; },
+    stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); hush('b'); endAt = 0; },
     onSay: null,
-    async say(k, rate) {
+    say(k, rate) { const p = chain.then(() => Voice.say1(k, rate)); chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
+    async say1(k, rate) {
       if (Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2);   // 回答者2人の2人目は高い声
       if (Voice.onSay) Voice.onSay(k, rate);
       const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
