@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.40.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.40.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -693,8 +693,9 @@
     const g = G, me = G.bot ? !G.bot.last : !G.trio || On.iWon();
     if (G.bot && !me) {   // CPUに先に当てられた：紙吹雪なし。何を当てられたかをはっきり出す
       busy = true; lock(); const nm = G.fin && G.fin.id ? BY[base(G.fin.id)].name : '';
-      later(() => { if (G !== g) return; snd('lose'); if ($('.stage.fp') && G.fin) View3D.closeup(); subtitle(`CPUが先に当てた！${nm ? `<br>答えは${nm}` : ''}`, 1); Voice.say('q.end'); }, wait || 300);
-      later(() => { if (G === g) result(); }, (wait || 300) + 3600); return;
+      const w0 = (wait || 300) + Sound.SWELL * 1000 + 100; later(() => { if (G === g) snd('swell'); }, wait || 300);   // CPUが当てたときも「しぃ～」が鳴り終わってから
+      later(() => { if (G !== g) return; snd('lose'); if ($('.stage.fp') && G.fin) View3D.closeup(); subtitle(`CPUが先に当てた！${nm ? `<br>答えは${nm}` : ''}`, 1); Voice.say('q.end'); }, w0);
+      later(() => { if (G === g) result(); }, w0 + 3600); return;
     }
     const t = me ? 'キミの勝ち<br>完全勝利だ！' : `${G.bot ? 'CPU' : On.winName()}の勝ち<br>完全勝利だ！`;
     later(() => { if (G !== g) return; snd('swell'); if (!wait || quick) On.snd('swell'); }, wait);   // 「しぃ～」が鳴り終わってから「完全勝利だ！」
