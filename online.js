@@ -169,7 +169,7 @@ window.Online = function (X) {
       if (d.t === 'ans') return fr === M.setter ? begin(d) : undefined;
       if (!isA() || M.over) return;
       if (fr === M.setter) { if (d.t === 'brk') return hitBy(d.i); if (d.t === 'door') return doorBy(d.k); if (d.t === 'say') return saidBy(d); if (d.t === 'auto') return auto(); }
-      if (G().trio && fr === G().trio.ids[G().trio.turn]) { if (d.t === 'bs') return slotsBy(d); if (d.t === 'bt') return X.submit(true); }
+      if (G().trio && fr === G().trio.ids[G().trio.turn]) { if (d.t === 'bs') return slotsBy(d); if (d.t === 'bt') { const g = G(); if (g.fin && !document.querySelector('.stage.boss')) { if (g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } if (View3D.onEnter) View3D.onEnter(); return setTimeout(() => { if (G() === g && !M.over) X.submit(true); }, 600); } return X.submit(true); } }   // 2人目が先に隣の部屋で聞いた（壁をハンマーで壊した等）：持ち主も隣の部屋へ移ってから聞く
       if (G().trio && fr === rival() && d.t === 'ent') return X.enterToo();   // もう1人が隣の部屋に入った：自分も入る
     } else {
       if (fr !== M.owner) return;
