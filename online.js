@@ -39,6 +39,7 @@ window.Online = function (X) {
   }
   const fresh = host => ({ host, me: host ? 0 : -1, n: 2, cfg: null, round: 1, wins: {}, next: new Set(), skins: {}, started: false });
   function make(lv) {
+    rjClear();
     M = fresh(true); M.cfg = { lv, genre: S().lvc && S().lvc.g ? S().genre.slice() : [], limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: false, rule: S().onrule === 'diet' && S().onmode !== 'face' ? 'diet' : '' }; /* 特別ルール：オンライン用の設定（S.onrule）。1人用のダイエット回は持ちこまない */ M.n = need(M.cfg); M.skins[0] = skinOf(mine());
     room(null); Net.make(M.n - 1);
   }
@@ -55,9 +56,11 @@ window.Online = function (X) {
   }
   // 読み込み直し・アプリが落ちたとき：同じ部屋の同じ席に戻る（10分以内。2人目の回答者だけ途中から戻れる）
   const RJ = 'geitygeity.rejoin';
-  const rjSave = () => { try { if (M && !M.host && M.started && Net.active && Net.code) localStorage.setItem(RJ, JSON.stringify({ c: Net.code, k: Net.key, t: Date.now() })); } catch (_) { } };
-  const rjClear = () => { try { localStorage.removeItem(RJ); localStorage.removeItem(RJ + '.g'); } catch (_) { } };
-  const rjInfo = () => { try { const o = JSON.parse(localStorage.getItem(RJ) || 'null'); return o && Date.now() - o.t < 600000 && /^\d{4}$/.test(o.c) && typeof o.k === 'string' ? o : null; } catch (_) { return null; } };
+  // 戻る合言葉：このタブ（sessionStorage）を先に使う。同じブラウザの別の窓の合言葉と混ざらないように。アプリが落ちたときのために localStorage にも置く
+  const ss = { get: k => { try { return sessionStorage.getItem(k) || localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) { } try { localStorage.setItem(k, v); } catch (_) { } }, del: k => { try { sessionStorage.removeItem(k); } catch (_) { } try { localStorage.removeItem(k); } catch (_) { } } };
+  const rjSave = () => { if (M && !M.host && M.started && Net.active && Net.code) ss.set(RJ, JSON.stringify({ c: Net.code, k: Net.key, t: Date.now() })); };
+  const rjClear = () => { ss.del(RJ); ss.del(RJ + '.g'); };
+  const rjInfo = () => { try { const o = JSON.parse(ss.get(RJ) || 'null'); return o && Date.now() - o.t < 600000 && /^\d{4}$/.test(o.c) && typeof o.k === 'string' ? o : null; } catch (_) { return null; } };
   function rejoin() {
     const o = rjInfo(); if (!o) return; M = fresh(false); M.rejoin = true;
     show('onroom', head('部屋') + `<div class="mid"><p>部屋番号</p><p class="num">${o.c}</p><p class="big">試合に戻っています…</p></div>`); Net.join(o.c, o.k);
@@ -65,7 +68,7 @@ window.Online = function (X) {
   function join(c) {
     c = String(c == null ? ($('#code') || {}).value || '' : c).normalize('NFKC').replace(/\D/g, '');
     if (c.length !== 4) { const i = $('#code'); if (i) i.focus(); return; }
-    M = fresh(false);
+    { const o = rjInfo(); if (o && o.c !== c) rjClear(); } M = fresh(false);   // ちがう部屋に入るときは、前の部屋の合言葉を消す
     show('onroom', head('部屋') + `<div class="mid"><p>部屋番号</p><p class="num">${c}</p><p class="big">つないでいます…</p><p class="note">相手が部屋の画面を開いていると、すぐに入れます</p></div>`); Net.join(c);
   }
   const WHY = { none: 'その番号の部屋が見つかりませんでした。番号と、相手が部屋の画面を開いているかを確かめてね。', full: 'その部屋は、もう満員です。', net: 'つなぐためのサーバーに届きませんでした。電波のいい所で、もう一度ためしてね。', path: '2台を直接つなげませんでした。Wi-Fiとモバイル通信を切りかえると、つながることがあります。', old: 'このブラウザではオンライン対戦ができません。SafariかChromeの新しい版で開いてね。', ver: 'アプリの版がちがいます。みんなアプリを開き直してね。' };
@@ -239,7 +242,7 @@ window.Online = function (X) {
     X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.cfg.mode === 'face') { M.role = 'd'; X.duelSet(M.cfg.lv, true); return; }   // 対面：2人とも出題者で回答者
-    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(localStorage.getItem(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); if (o.g.phase === 'wall') later(() => { const g = G(); if (g && g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } }, 800); else if (o.g.fin) later(() => View3D.door.forEach(k => View3D.chip(k)), 800); return; } /* 壁の途中で戻ったら、壁は開けておく */ }   // 読み込み直した持ち主：保存した続きから
+    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(ss.get(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); if (o.g.phase === 'wall') later(() => { const g = G(); if (g && g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } }, 800); else if (o.g.fin) later(() => View3D.door.forEach(k => View3D.chip(k)), 800); return; } /* 壁の途中で戻ったら、壁は開けておく */ }   // 読み込み直した持ち主：保存した続きから
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();
     else show('onwait', head('回答者', tally()) + `<div class="mid"><div class="pic">${svg('gaiety')}</div><p class="big">${M.cfg.cpu ? 'CPUが答えを<br>並べています' : `${who(M.setter)}が答えを<br>並べています`}</p><p>${M.ans.length > 1 ? `最初に聞くのは${who(M.ans[0])}` : 'ちょっと待ってね'}</p></div>`);
@@ -272,7 +275,7 @@ window.Online = function (X) {
   function push(all) {
     const g = G(); if (M && M.role === 'b' && g && g.mirror && myTurn()) { tx(g.fin && document.querySelector('.stage.boss') ? { t: 'bs', r: M.round, fin: { cur: g.fin.cur } } : { t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); return; }
     if (!isA()) return;
-    if (!M.host && g && Date.now() - (M.rjG || 0) > 800) { M.rjG = Date.now(); try { localStorage.setItem(RJ + '.g', JSON.stringify({ r: M.round, c: Net.code, g })); } catch (_) { } }   // 持ち主（回答者1人目）：読み込み直しても続きから戻れるように
+    if (!M.host && g && Date.now() - (M.rjG || 0) > 800) { M.rjG = Date.now(); ss.set(RJ + '.g', JSON.stringify({ r: M.round, c: Net.code, g })); }   // 持ち主（回答者1人目）：読み込み直しても続きから戻れるように
     const f = g.fin && document.querySelector('.stage.boss') ? g.fin : null;
     const tr = g.trio ? { fb: g.fin ? { cand: g.fin.cand, out: g.fin.out, cur: g.fin.cur, v: g.fin.v, semi: !!g.fin.semi, hint: X.hint() } : null, trio: g.trio, by: g.lastBy, say: g.say, rowsA: g.rows.map(r => ({ g: r.g, v: r.v, m: r.r.marks, s: r.say || r.txt || '', d: !!r.done })), top: g.top ? g.top.ans : null, topv: g.top ? g.top.av : null, topn: g.top ? g.top.rows.length : 0 } : {};
     tx({ ...tr, t: 'st', r: M.round, ph: g.phase, slots: g.slots, v: g.v, kept: g.kept || [], semi: g.semi || [], bad: g.phase === 'ask' ? g.bad : [], asked: g.phase === 'ask' ? g.asked : [], hold: X.sel, helper: X.face(), said: !!g.said, rows: g.rows.length, left: until ? Math.max(0, until - Date.now()) : 0, fin: f ? { cur: f.cur, v: f.v, semi: !!f.semi, out: f.out.length, cand: f.cand } : null, door: View3D.door, two: !!g.top, all: !!all });
