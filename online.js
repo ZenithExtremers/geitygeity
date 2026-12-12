@@ -212,7 +212,7 @@ window.Online = function (X) {
     X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.cfg.mode === 'face') { M.role = 'd'; X.duelSet(M.cfg.lv, true); return; }   // 対面：2人とも出題者で回答者
-    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(localStorage.getItem(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); return; } }   // 読み込み直した持ち主：保存した続きから
+    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(localStorage.getItem(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); if (o.g.phase === 'wall') later(() => { const g = G(); if (g && g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } }, 800); return; } /* 壁の途中で戻ったら、壁は開けておく */ }   // 読み込み直した持ち主：保存した続きから
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();
     else show('onwait', head('回答者', tally()) + `<div class="mid"><div class="pic">${svg('gaiety')}</div><p class="big">${M.cfg.cpu ? 'CPUが答えを<br>並べています' : `${who(M.setter)}が答えを<br>並べています`}</p><p>${M.ans.length > 1 ? `最初に聞くのは${who(M.ans[0])}` : 'ちょっと待ってね'}</p></div>`);
