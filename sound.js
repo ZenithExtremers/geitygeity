@@ -68,7 +68,7 @@
     const [s, n] = toc[k];
     return bufs[k] = new Promise((ok, ng) => ctx.decodeAudioData(pack.slice(s, s + n), ok, ng)).catch(() => { delete bufs[k]; });
   }
-  const hush = w => { seq[w]++; if (cur[w]) { try { cur[w].stop(); } catch (_) { } cur[w] = null; } };
+  const hush = w => { seq[w]++; (cur[w] || []).forEach(x => { try { x.stop(); } catch (_) { } }); cur[w] = []; };   // 待っている分も止める
   let endAt = 0;
   const Voice = {
     left: () => Math.max(0, endAt - Date.now()),   // 今の声が言い終わるまでのミリ秒
@@ -78,7 +78,7 @@
     async say(k, rate) {
       if (Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2);   // 回答者2人の2人目は高い声
       if (Voice.onSay) Voice.onSay(k, rate);
-      const w = k[0]; if (!von) return; hush(w); const id = seq[w], at = Date.now();
+      const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
       try {
         if (!ac()) return; await load(); if (Voice.obes && k.startsWith('a.') && toc && toc['ao.' + k.slice(2)]) k = 'ao.' + k.slice(2);   // ダイエット回：回答者の声をオベシティに
         if (!toc || !toc[k]) return;
@@ -86,7 +86,8 @@
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
         s.buffer = b; if (rate && rate.fit) rate = Math.max(1, b.duration / rate.fit);   // fit：この秒数に収まるよう早送り
-        if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(); Music.duck(b.duration); cur[w] = s; endAt = Math.max(endAt, Date.now() + b.duration / (rate || 1) * 1000); Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
+        let wait = Math.max(0, endAt - Date.now()); if (wait > 3000) { hush(w); wait = 0; endAt = Date.now(); }   // 待ちが長すぎるときだけ、同じ人の前の声を切る
+        if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + wait / 1000); Music.duck(b.duration + wait / 1000); (cur[w] = cur[w] || []).push(s); s.onended = () => { cur[w] = (cur[w] || []).filter(x => x !== s); }; endAt = Date.now() + wait + b.duration / (rate || 1) * 1000; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
       } catch (_) { }
     }
   };
