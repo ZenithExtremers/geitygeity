@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.45.5', KEY = 'geitygeity.v1';
+  const VERSION = '2.45.6', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -750,12 +750,13 @@
     if (G.mirror) return On.bTry();
     if (!force && !myT()) return;
     if (toNext()) return View3D.enter();
+    if (!force && Date.now() - subAt < 1500) return;   // 連打で同じ答えを何手も使わない（声を待つ予約より先に見る）
     if (!waitQ && !force && Date.now() - waitAt > 6000) waitAt = Date.now();
-    if (!force && Voice.left() > 150 && Date.now() - waitAt < 4000) { const g = G; if (!waitQ) { waitQ = true; later(() => { waitQ = false; if (G === g) submit(); }, Voice.left() + 200); } return; }   // 出題者が話し終わってから聞く
+    if (!force && Voice.left() > 150 && Date.now() - waitAt < 4000) { const g = G, rl = G.rows.length; if (!waitQ) { waitQ = true; later(() => { waitQ = false; if (G === g && G.rows.length === rl) submit(); }, Voice.left() + 200); } return; }   // 出題者が話し終わってから聞く
     if (G.fin) return bossAsk();
     if (G.duel && G.duel.on && !botNow) { if (busy || G.duel.wait || !G.slots.some((x, i) => x && !kept(i) && !semi(i))) return; G.duel.wait = true; On.duelSend({ t: 'dq', g: G.slots, v: G.v }); snd('go'); caption('a', '相手が壊すのを待っています…'); return goBtn(); }
     if (busy || (movie() ? !G.slots.some((x, i) => x && !kept(i) && !semi(i)) : G.slots.includes(null))) return;
-    if (!force && Date.now() - subAt < 1500) return; subAt = Date.now();   // 連打で同じ答えを何手も使わない
+    if (!force) subAt = Date.now();
     const r = judge(G.ans, G.slots), row = { g: G.slots.slice(), v: G.v.slice(), r };
     if (G.mode === 2 && T.manual && !r.win) { T.row = row; snd('go'); return pass(setter(), '出題者', '予想が決まりました。判定してもらおう。', 'judge'); }
     if (G.mode === 3 && !G.cpu) return On.ask(row);
