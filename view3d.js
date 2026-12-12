@@ -124,8 +124,8 @@
       col(L, nl, bot, top, zf, z0, B); col(nr, Rr, bot, top, zf, z0, B);             // 左右（内壁）
       col(nl, nr, bot, top, zk, z0, B);                                               // 奥の壁
       col(L, Rr, top, floor + .14, zf, z1, B);                                        // 手前の壁のふち（棚の前）
-      box(nw, .04, dep, 0x22272d, cx, top - .02, zf + dep / 2); box(nw, .03, dep, 0xc9ced3, cx, bot + .015, zf + dep / 2);   // 天井の陰と床
-      box(nw, nh, .03, 0x3a4149, cx, (top + bot) / 2, zk - .015);
+      box(nw, .04, dep, 0x9aa1a8, cx, top - .02, zf + dep / 2); box(nw, .03, dep, 0xc9ced3, cx, bot + .015, zf + dep / 2);   // 天井の陰と床
+      box(nw, nh, .03, 0xb9bfc5, cx, (top + bot) / 2, zk - .015);
       return { z: z1 - .24, bot, mid: zf + dep * .55, nw, zf };
     };
     const ra = room(0, half * 2, 1, -.36, n + .3, 2.6), rb = room(bx, bw, 2.3, -.7, 2.6, 2.3), za = ra.z, zb = rb.z; cfg.nA = ra; cfg.nB = rb;
@@ -202,7 +202,7 @@
       const qr = s.qans && Array.isArray(s.qans[0]) ? s.qans : [s.qans || []], k3 = qr.map(r => r.map(x => x ? x.id + x.v : '-').join()).join('/') + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
       if (k3 !== cfg.qaK) { cfg.qaK = k3; qAns.forEach(drop); qAns = [];
         const two = qr.length > 1, nb = cfg.nA;   // 2段あるときは、掘った空間に板を渡して上に2段目（上の段差の棚）、下に1段目
-        if (two) { qAns.push(box(nb.nw, .16, 1.3, 0xaeb4ba, 0, nb.bot + 1.3, nb.mid - .05)); qAns.push(box(nb.nw, .02, 1.1, 0xc9ced3, 0, nb.bot + 1.39, nb.mid)); qAns.push(box(nb.nw, .02, 1.1, 0x22272d, 0, nb.bot + 1.21, nb.mid)); }   // 掘った空間を上下2つに分ける（間は壁）
+        if (two) { qAns.push(box(nb.nw, .16, 1.3, 0xaeb4ba, 0, nb.bot + 1.3, nb.mid - .05)); qAns.push(box(nb.nw, .02, 1.1, 0xc9ced3, 0, nb.bot + 1.39, nb.mid)); qAns.push(box(nb.nw, .02, 1.1, 0x9aa1a8, 0, nb.bot + 1.21, nb.mid)); }   // 掘った空間を上下2つに分ける（間は壁）
         qr.forEach((row, k) => row.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, two && k === 1 ? nb.bot + 1.4 : nb.bot + .03, nb.zf + .5); world.add(o); qAns.push(o); }));
         if (s.qlast && s.qlast.id) { const o = figure(s.qlast.id, s.qlast.v || 0, 2.1); o.position.set(cfg.bx, cfg.nB.bot + .03, cfg.nB.mid); world.add(o); qAns.push(o); } wake(200); }
     }
