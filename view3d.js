@@ -120,15 +120,15 @@
       const top = floor - .14, bot = top - nh, zf = z1 - .24, dep = Math.min(z0 - zf - .15, 1.25), zk = zf + dep, side = (w - nw) / 2;
       const col = (x0, x1, y0, y1, z0_, z1_, m) => { if (x1 - x0 > .001 && y1 - y0 > .001 && z1_ - z0_ > .001) box(x1 - x0, y1 - y0, z1_ - z0_, m, (x0 + x1) / 2, (y0 + y1) / 2, (z0_ + z1_) / 2); };
       const L = cx - w / 2, Rr = cx + w / 2, nl = cx - nw / 2, nr = cx + nw / 2;
-      col(L, Rr, top, floor, z1, z0, C); col(L, Rr, -3, bot, zf, z0, C);            // 溝の底の板・掘った空間より下
+      col(L, Rr, top, floor, z1, z0, C); col(L, Rr, Math.min(-3, bot - 2), bot, zf, z0, C);            // 溝の底の板・掘った空間より下
       col(L, nl, bot, top, zf, z0, B); col(nr, Rr, bot, top, zf, z0, B);             // 左右（内壁）
       col(nl, nr, bot, top, zk, z0, B);                                               // 奥の壁
       col(L, Rr, top, floor + .14, zf, z1, B);                                        // 手前の壁のふち（棚の前）
       box(nw, .04, dep, 0x22272d, cx, top - .02, zf + dep / 2); box(nw, .03, dep, 0xc9ced3, cx, bot + .015, zf + dep / 2);   // 天井の陰と床
       box(nw, nh, .03, 0x3a4149, cx, (top + bot) / 2, zk - .015);
-      return { z: z1 - .24, bot, mid: zf + dep * .55, nw };
+      return { z: z1 - .24, bot, mid: zf + dep * .55, nw, zf };
     };
-    const ra = room(0, half * 2, 1, -.36, n + .3, 2.2), rb = room(bx, bw, 2.3, -.7, 2.6, 2.3), za = ra.z, zb = rb.z; cfg.nA = ra; cfg.nB = rb;
+    const ra = room(0, half * 2, 1, -.36, n + .3, 2.6), rb = room(bx, bw, 2.3, -.7, 2.6, 2.3), za = ra.z, zb = rb.z; cfg.nA = ra; cfg.nB = rb;
     const wall = (x, a, b, y0, y1) => box(.3, y1 - y0, b - a, B, x, (y0 + y1) / 2, (a + b) / 2);
     wall(-half - .15, za, back, -3, 3); wall(cfg.bx1 + .15, zb, back, -3, 3);
     const wx = half + .15; wall(wx, zb, DZ, -3, 3); wall(wx, DZ + DW, back, -3, 3); wall(wx, DZ, DZ + DW, -3, 0); wall(wx, DZ, DZ + DW, DH, 3);
@@ -152,7 +152,7 @@
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     okPos = null; Object.assign(me, { x: (MIR ? -side : side) * Math.min(1.1, half - 1.2), y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
     if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
-    if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-8.2, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.26 : -.2 }); proj();
+    if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-8.2, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.34 : -.2 }); proj();
     if (keepR) { riv = { o: person(keepR[1]), c: keepR[1], flatT: -9, punch: -9, p: keepR[0] }; world.add(riv.o); riv.o.position.set(keepR[0][0], 0, keepR[0][2]); }
   }
   const list = () => cfg.inBoss ? [bossItem] : cfg.duel ? (cfg.dv ? items : mItems) : items;   // 対面：ふだんは手前の棚に置く。聞かれたら向こうの棚を壊す
@@ -202,8 +202,8 @@
       const qr = s.qans && Array.isArray(s.qans[0]) ? s.qans : [s.qans || []], k3 = qr.map(r => r.map(x => x ? x.id + x.v : '-').join()).join('/') + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
       if (k3 !== cfg.qaK) { cfg.qaK = k3; qAns.forEach(drop); qAns = [];
         const two = qr.length > 1, nb = cfg.nA;   // 2段あるときは、掘った空間に板を渡して上に2段目（上の段差の棚）、下に1段目
-        if (two) qAns.push(box(nb.nw, .05, 1.1, 0xc9ced3, 0, nb.bot + 1.1, nb.mid));
-        qr.forEach((row, k) => row.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, two && k === 1 ? nb.bot + 1.13 : nb.bot + .03, nb.mid); world.add(o); qAns.push(o); }));
+        if (two) { qAns.push(box(nb.nw, .16, 1.3, 0xaeb4ba, 0, nb.bot + 1.3, nb.mid - .05)); qAns.push(box(nb.nw, .02, 1.1, 0xc9ced3, 0, nb.bot + 1.39, nb.mid)); qAns.push(box(nb.nw, .02, 1.1, 0x22272d, 0, nb.bot + 1.21, nb.mid)); }   // 掘った空間を上下2つに分ける（間は壁）
+        qr.forEach((row, k) => row.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, two && k === 1 ? nb.bot + 1.4 : nb.bot + .03, nb.zf + .5); world.add(o); qAns.push(o); }));
         if (s.qlast && s.qlast.id) { const o = figure(s.qlast.id, s.qlast.v || 0, 2.1); o.position.set(cfg.bx, cfg.nB.bot + .03, cfg.nB.mid); world.add(o); qAns.push(o); } wake(200); }
     }
     s.row.forEach((x, i) => set((s.duel ? mItems : items)[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);
