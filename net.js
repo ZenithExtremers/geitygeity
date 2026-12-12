@@ -125,7 +125,7 @@
         d.fr = id; const to = d.to; delete d.to;
         if (to == null) N.ids.filter(x => x !== id).forEach(x => put(x, d)); else if (to !== 0) { put(+to, d); return; }
       } else if (!Number.isInteger(d.fr)) d.fr = 0;
-      try { emit('data', d, d.fr); } catch (e) { console.warn(e); }
+      try { emit('data', d, d.fr); } catch (e) { console.warn(e && e.stack || e); }
     });
     c.on('close', () => { const l = links[id]; if (l && l.c === c) lost(id); }); c.on('error', () => { const l = links[id]; if (l && l.c === c) lost(id); });
   }

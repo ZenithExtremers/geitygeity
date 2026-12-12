@@ -213,7 +213,7 @@ window.Online = function (X) {
     X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.cfg.mode === 'face') { M.role = 'd'; X.duelSet(M.cfg.lv, true); return; }   // 対面：2人とも出題者で回答者
-    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(localStorage.getItem(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); if (o.g.phase === 'wall') later(() => { const g = G(); if (g && g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } }, 800); return; } /* 壁の途中で戻ったら、壁は開けておく */ }   // 読み込み直した持ち主：保存した続きから
+    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(localStorage.getItem(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); if (o.g.phase === 'wall') later(() => { const g = G(); if (g && g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } }, 800); else if (o.g.fin) later(() => View3D.door.forEach(k => View3D.chip(k)), 800); return; } /* 壁の途中で戻ったら、壁は開けておく */ }   // 読み込み直した持ち主：保存した続きから
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();
     else show('onwait', head('回答者', tally()) + `<div class="mid"><div class="pic">${svg('gaiety')}</div><p class="big">${M.cfg.cpu ? 'CPUが答えを<br>並べています' : `${who(M.setter)}が答えを<br>並べています`}</p><p>${M.ans.length > 1 ? `最初に聞くのは${who(M.ans[0])}` : 'ちょっと待ってね'}</p></div>`);
@@ -321,7 +321,7 @@ window.Online = function (X) {
     if (first) { g = X.newGame(3, M.cfg.lv, Array(n).fill('gaiety')); Object.assign(g, { mirror: M.round, judge: 'movie', free: true, rule: M.cfg.rule || undefined }); X.setG(g); }
     const rows = d.rowsA.filter(r => r && arr(r.g) && r.g.every(id0) && arr(r.m)).map(r => ({ g: r.g, v: arr(r.v) ? r.v : Array(n).fill(0), r: { marks: r.m, hit: r.m.filter(m => m === 'hit').length }, say: typeof r.s === 'string' ? r.s.slice(0, 80) : '', done: !!r.d }));
     const two = !!d.top && !g.top, grew = rows.length !== g.rows.length || two, was = myTurn();
-    if (d.ph === 'go' && !View3D.open) View3D.door.forEach(k => View3D.chip(k));   // 壁のかけらの知らせを取りこぼしても、持ち主が開いたなら開ける
+    if ((d.ph === 'go' || d.fin || d.fb) && !View3D.open) View3D.door.forEach(k => View3D.chip(k));   // 壁のかけらの知らせを取りこぼしても、持ち主が開いたなら開ける
     g.trio = { ids: d.trio.ids.filter(x => [0, 1, 2].includes(x)).slice(0, 2), turn: d.trio.turn ? 1 : 0 }; g.phase = ['play', 'ask', 'set'].includes(d.ph) ? d.ph : 'play'; g.lastBy = d.by;
     g.kept = arr(d.kept) ? d.kept.map(Boolean) : []; g.semi = arr(d.semi) ? d.semi.map(Boolean) : []; g.rows = rows; g.say = typeof d.say === 'string' ? d.say.slice(0, 80) : '';
     if (d.top && arr(d.top) && d.top.every(ok)) g.top = { ans: d.top, av: arr(d.topv) ? d.topv : Array(n).fill(0), rows: Array(+d.topn || 0).fill(0) };
