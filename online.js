@@ -69,7 +69,7 @@ window.Online = function (X) {
     show('onroom', head('部屋') + `<div class="mid"><p>部屋番号</p><p class="num">${c}</p><p class="big">つないでいます…</p><p class="note">相手が部屋の画面を開いていると、すぐに入れます</p></div>`); Net.join(c);
   }
   const WHY = { none: 'その番号の部屋が見つかりませんでした。番号と、相手が部屋の画面を開いているかを確かめてね。', full: 'その部屋は、もう満員です。', net: 'つなぐためのサーバーに届きませんでした。電波のいい所で、もう一度ためしてね。', path: '2台を直接つなげませんでした。Wi-Fiとモバイル通信を切りかえると、つながることがあります。', old: 'このブラウザではオンライン対戦ができません。SafariかChromeの新しい版で開いてね。', ver: 'アプリの版がちがいます。みんなアプリを開き直してね。' };
-  function bad(why) { stop(); end(); X.title(); open(`<h2>オンライン対戦</h2><p>${WHY[why]}</p><button class="b" data-a="close">とじる</button>`); }
+  function bad(why) { rjClear(); stop(); end(); X.title(); open(`<h2>オンライン対戦</h2><p>${WHY[why]}</p><button class="b" data-a="close">とじる</button>`); }
   function end() { if (Net.active) Net.close(); M = Q = sentAns = endMsg = null; until = 0; clearInterval(clockId); clockId = 0; clearInterval(pingT); net(''); X.genre(null); try { if (wl) wl.release(); } catch (_) { } wl = null; }
   function net(t) { let n = $('#net'); if (!n) { n = document.createElement('div'); n.id = 'net'; n.setAttribute('role', 'status'); document.body.append(n); } n.innerHTML = t; n.hidden = !t; }
   const awake = () => { try { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(w => { if (M) wl = w; else w.release(); }, () => { }); } catch (_) { } };
@@ -79,7 +79,7 @@ window.Online = function (X) {
   Net.on = {
     room: c => { if (M && !M.started) room(c); },
     fail: bad,
-    bye(id) { rjClear(); const g = !!(M && M.role), w = M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); },
+    bye(id) { rjClear(); const g = !!(M && M.role), host = M && M.host, w = M && M.quitBy != null ? who(M.quitBy) : M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } if (host && g && Net.ids.length) tx({ t: 'quitby', id }); end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); else if (M === null && !host) open('<h2>オンライン対戦</h2><p>部屋を作った人が部屋を閉じました。</p><button class="b" data-a="close">とじる</button>'); },   // quitby：3人のとき、だれがやめたかをほかの人にも伝える
     lost() { if (!M) return; if (!M.started) { if (M.host) room(Net.code); return; } if (until) M.pause = until - Date.now(); until = 0; net('つなぎ直しています…<button data-a="onQuit">やめる</button>'); },
     up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) hiTo(id); else tx({ t: 'hi', p: PROTO, skin: S().skin }, 0); },
     data: got
@@ -94,6 +94,7 @@ window.Online = function (X) {
     if (d.t === 'hi') return hi(d, fr);
     if (d.t === 'roster') { if (fr === 0) { roster(d.skins); if (!M.started && M.me >= 0) wait0(); } return; }
     if (d.t === 'begin') { if (fr === 0 && !M.started && M.me >= 0) { roster(d.skins); M.started = true; awake(); snd('go'); start(); } return; }
+    if (d.t === 'quitby') { if (fr === 0 && [0, 1, 2].includes(d.id)) M.quitBy = d.id; return; }
     if (d.t === 'lobby') { if (M.started) lobby(); return; }
     if (d.t === 'cfg') { if (fr === 0 && !M.host) { const n = cfgOf(d.cfg); if (n) { M.cfg = n; M.n = need(n); if (M.lobby) lobby(); } } return; }
     if (d.t === 'lgo') { if (fr === 0 && !M.host && M.lobby) { const n = cfgOf(d.cfg); if (!n || !Number.isInteger(d.round)) return; M.cfg = n; M.n = need(n); M.round = d.round; M.lobby = false; snd('go'); start(); } return; }
