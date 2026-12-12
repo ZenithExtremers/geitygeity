@@ -267,7 +267,9 @@ window.Online = function (X) {
     if (g.phase === 'ask') {
       const r = g.row, f = g.fin, gone = f ? (g.bad.length ? [{ i: 0, id: f.cur, v: f.v }] : []) : g.bad.map(i => ({ i, id: r.g[i], v: r.v[i] }));
       g.phase = 'play'; until = 0; X.busy = false; Voice.stop(); tx({ t: 'gone', r: M.round, a: gone }, M.setter);
-      if (f) X.bossMiss(g.asked[0], '', gone.length > 0); else { g.rows.push(r); X.answer(r); } push();
+      let l = null; try { const h = f ? { k: g.asked[0] === 'hamster' ? 'eat' : 'not', id: g.asked[0] } : (x => ({ k: x.key, id: x.id || x.n }))(reply(g.ans, r.g, g.ans.map((_, i) => !!((g.kept || [])[i] || (g.semi || [])[i])))); l = text(h.k, h.id); } catch (_) { }   // 時間切れでも、正しい返事を言う（外れ扱いにはしない）
+      if (l) { X.caption('q', '時間切れ！<br>' + l[0]); Voice.say(l[1]); r.say = l[0]; }
+      if (f) X.bossMiss(g.asked[0], l ? l[0] : '', gone.length > 0); else { g.rows.push(r); X.answer(r); } push();
     } else if (g.phase === 'wall' && !g.walling) { g.walling = true; until = 0; tx({ t: 'wall', r: M.round }); View3D.wall(opened); X.goBtn(); push(); }
   }
   // 並びを全部当てた：出題者が壁をこわすのを待つ
