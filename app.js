@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.40.3', KEY = 'geitygeity.v1';
+  const VERSION = '2.40.4', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -364,6 +364,12 @@
     const fs = G.slots.map((x, i) => i).filter(i => semi(i) && base(G.slots[i]) === 'subscribity');   // 登録忘れ：先に全部登録して番を終える
     if (fs.length) { for (const i of fs) { await free(); if (G !== g || G.done) return; View3D.botGo(i); await sleep(700); if (G !== g || G.done) return; botNow = true; put(i, G.slots[i]); botNow = false; await sleep(400); while (busy && G === g) await sleep(200); } View3D.botGo(null); return; }
     const want = botGuess();
+    if (G.rule === 'diet' && !b.sniffed && G.rows.length && Math.random() < .55) {   // ダイエット回：CPUも1ゲームに1回、においで当てる
+      const left = G.ans.map((x, i) => i).filter(i => G.ans[i] && !kept(i));
+      if (left.length) { b.sniffed = true; keep(); const id = base(G.ans[pick(left)]), at = left.filter(i => base(G.ans[i]) === id);
+        cap1('c', `CPU「クンクン…<br>${at.map(i => i + 1).join('・')}マス目は${BY[id].name}だ！」`); Voice.say('o.smell'); Voice.say('o.x.' + id); await sleep(2300); if (!alive()) return;
+        at.forEach(i => { want[i] = G.ans[i]; }); }
+    }
     for (let i = 0; i < G.slots.length; i++) {
       if (kept(i)) continue; await free(); if (!alive()) return;
       View3D.botGo(i); await sleep(380); if (!alive()) return;
