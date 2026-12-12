@@ -300,7 +300,10 @@
       const tg = st.tags; if (t && tg.r) { if (t.textContent !== tg.r[0]) t.textContent = tg.r[0]; t.style.background = tg.r[1]; }
       let t2 = stage.querySelector('.tag2'); if (!t2) { t2 = document.createElement('span'); t2.className = 'tag tag2'; stage.appendChild(t2); }
       const ro = riv && riv.o && riv.o.visible ? riv.o.position : null, q2 = ro && tg.v ? project(ro.x, ro.y + 2.2, ro.z) : null, on2 = !!q2 && !close && q2.d > 0 && q2.x > -40 && q2.x < W + 40;
-      t2.style.visibility = on2 ? 'visible' : 'hidden'; if (on2) { if (t2.textContent !== tg.v[0]) t2.textContent = tg.v[0]; t2.style.background = tg.v[1]; t2.style.transform = `translate(${q2.x.toFixed(1)}px,${q2.y.toFixed(1)}px) translate(-50%,-100%)`; }
+      t2.style.visibility = on2 ? 'visible' : 'hidden'; if (on2) { if (t2.textContent !== tg.v[0]) t2.textContent = tg.v[0]; t2.style.background = tg.v[1];
+        let y2 = q2.y; const p1 = setter.position, q1 = project(p1.x, p1.y + 2.2, p1.z), w = (t.offsetWidth + t2.offsetWidth) / 2 + 4, h = t2.offsetHeight + 3;   // 2枚が重なるときは、奥の人の札を上にずらす
+        if (t.style.visibility === 'visible' && Math.abs(q1.x - q2.x) < w && Math.abs(q1.y - y2) < h) { if (q2.d >= q1.d) y2 = q1.y - h; else t.style.transform = `translate(${q1.x.toFixed(1)}px,${(y2 - h).toFixed(1)}px) translate(-50%,-100%)`; }
+        t2.style.transform = `translate(${q2.x.toFixed(1)}px,${y2.toFixed(1)}px) translate(-50%,-100%)`; }
     }
   }
   // お知らせ枠：見ているマスを光らせ、持っているキャラを半透明で見せる

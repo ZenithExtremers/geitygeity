@@ -133,7 +133,7 @@ window.Online = function (X) {
     }
     if (d.t === 'tau') {   // あおり（だれでも送れる。決まったセリフだけ）
       if (d.r !== M.round || !Object.prototype.hasOwnProperty.call(X.TAUNT, d.k)) return; const c = $('#cap');
-      if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who(fr)}「${X.TAUNT[d.k]}」`; c.append(sp); } Voice.say('c.t.' + d.k); return;
+      if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who(fr)}「${X.TAUNT[d.k]}」`; c.append(sp); X.capOff(); } Voice.say('c.t.' + d.k); return;
     }
     if (M.role === 'd') {   // 対面のやりとり
       if (d.t === 'next' && d.r === M.round && M.skins[fr]) { M.next.add(fr); return go2(); }
@@ -175,7 +175,7 @@ window.Online = function (X) {
       if (fr !== M.owner) return;
       if (d.t === 'st') return M.role === 'b' ? mirror(d) : snap(d);
       if (d.t === 'crk') { if (M.role === 'b' && Number.isInteger(d.i)) View3D.crack(d.i); return; }
-      if (d.t === 'cap') { if ((Q || M.role === 'b') && $('#cap') && typeof d.x === 'string') { const c = $('#cap'), s = document.createElement('span'); s.className = ['a', 'q', 'h'].includes(d.w) ? d.w : 'a'; d.x.slice(0, 80).split('<br>').forEach((x, i) => { if (i) s.append(document.createElement('br')); s.append(x); }); c.replaceChildren(s); } return; }
+      if (d.t === 'cap') { if ((Q || M.role === 'b') && $('#cap') && typeof d.x === 'string') { const c = $('#cap'), s = document.createElement('span'); s.className = ['a', 'q', 'h'].includes(d.w) ? d.w : 'a'; d.x.slice(0, 80).split('<br>').forEach((x, i) => { if (i) s.append(document.createElement('br')); s.append(x); }); c.replaceChildren(s); X.capOff(); } return; }
       if (d.t === 'vo') { if ((Q || M.role === 'b') && /^[aqhob]\.[\w.]+$/.test(d.k)) Voice.say(d.k, d.v && Number.isFinite(d.v.fit) ? { fit: Math.max(.2, Math.min(2, d.v.fit)) } : Number.isFinite(d.v) ? Math.max(.5, Math.min(2, d.v)) : 0); return; }
       if (d.t === 'snd') { if ((Q || M.role === 'b') && ['win', 'lose', 'go', 'almost', 'zero', 'swell', 'pinpon', 'chiin'].includes(d.k)) { snd(d.k); if (d.k === 'win' && (M.role === 'q' || d.by === M.me)) { View3D.jump(); X.confetti(); } } return; }
       if (d.t === 'gone') { if (Q && Array.isArray(d.a)) View3D.breaks(d.a.filter(x => x && Number.isInteger(x.i) && ok(x.id))); return; }
@@ -429,13 +429,13 @@ window.Online = function (X) {
   function hit(d) {
     if (!Q || M.over) return;
     if (Q.ph === 'wall') return hitWall();
-    if (Q.ph !== 'ask' || !Q.bad.length) return; let i = d && d.i != null ? +d.i : View3D.aim; if (!Q.bad.includes(i)) { if (d && d.i != null) { const c = $('#cap'); if (c) c.innerHTML = '<span class="h">それは正解だから壊せない</span>'; return; } i = Q.bad[0]; }
+    if (Q.ph !== 'ask' || !Q.bad.length) return; let i = d && d.i != null ? +d.i : View3D.aim; if (!Q.bad.includes(i)) { if (d && d.i != null) { const c = $('#cap'); if (c) { c.innerHTML = '<span class="h">それは正解だから壊せない</span>'; X.capOff(); } return; } i = Q.bad[0]; }
     View3D.strike(i, () => { if (!Q || !Q.bad.includes(i) || !tx({ t: 'brk', r: M.round, i }, M.owner)) return; View3D.crack(i); Q.bad = Q.bad.filter(x => x !== i); if (Q.fin) Q.fin.cur = null; else Q.slots[i] = null; q3(false); panel(); });
   }
   function hitWall() { if (Q && Q.ph === 'wall' && !Q.walling) View3D.strikeDoor(k => { if (tx({ t: 'door', r: M.round, k }, M.owner)) View3D.chip(k); q3(false); }); }
   function say(d) {
     const l = Q && !M.over && text(d.k, d.id); if (!l || Date.now() - lastSay < 350) return; if (!tx({ t: 'say', r: M.round, k: d.k, id: d.id }, M.owner)) return;
-    lastSay = Date.now(); const c = $('#cap'); if (c) c.innerHTML = `<span class="q">${l[0]}</span>`; Voice.say(l[1]); if (Q.ph === 'ask') { Q.said = true; panel(); }
+    lastSay = Date.now(); const c = $('#cap'); if (c) { c.innerHTML = `<span class="q">${l[0]}</span>`; X.capOff(); } Voice.say(l[1]); if (Q.ph === 'ask') { Q.said = true; panel(); }
   }
   function finishQ(d) { if ((!Q && M.role !== 'b') || M.over) return; over(!!d.win, Math.max(0, Math.min(999, +d.n || 0)), [0, 1, 2].includes(d.by) ? d.by : M.owner); }
 
