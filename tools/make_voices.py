@@ -14,13 +14,13 @@ eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()
 class Lazy:
     def __init__(self, *a): self.a = a
     def key(self): return __import__('hashlib').md5(json.dumps(self.a, ensure_ascii=False).encode()).hexdigest()[:12]
-    def make(self): return _fast1(*self.a[1:]) if self.a[0] == 'fast' else _say(*self.a[1:])
+    def make(self): return _fast1(*self.a[1:4]) if self.a[0] == 'fast' else _say(*self.a[1:7])
 def say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
-    global LAST; LAST = (who, text, speed, ask, fixed, tone); return Lazy('say', who, text, speed, tone, ask, fixed)
+    global LAST; LAST = (who, text, speed, ask, fixed, tone); return Lazy('say', who, text, speed, tone, ask, fixed) if not tone else Lazy('say', who, text, speed, tone, ask, fixed, 'tone')   # 'tone'：声の高さが効いていなかった分を作り直す印
 def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     # オベシティ（o）：元ネタ（Pie日本語）に合わせて、中心230〜260Hzの高くて明るい声。速め、抑揚を広げ、叫ぶと上がり、「？」は語尾上げ
     if who == 'o': speed, tone, ask = speed if fixed else 1.3, OB, ask or '？' in text or '?' in text
-    e = eng['a' if who == 'b' else who]; e.set_speed(speed)   # b：回答者2人の2人目（回答者の声を高く）; e.add_half_tone(tone)
+    e = eng['a' if who == 'b' else who]; e.set_speed(speed); e.add_half_tone(tone)   # b：回答者2人の2人目（回答者の声を高く）
     x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
     sr = e.get_sampling_frequency()
     loud = np.where(np.abs(x) > .012)[0]
@@ -41,7 +41,7 @@ def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
-UP = 0   # 出題者の声を全体に上げる量（半音）
+UP = 4   # 出題者の声を全体に上げる量（半音）。回答者と聞き分けられるように4（2026-12-12）
 HE, OB = -3, -4   # 助っ人を低くする量、オベシティ（mei_angry）を下げる量（半音）
 # 回答者（a.）の声は、ダイエット回でオベシティの声に替えるため、同じ言葉をオベシティの声（ao.）でも作る
 LAST = None
@@ -52,7 +52,7 @@ def chantLen(name):
     m = sum(1 for c in name if c not in SMALL)
     return .4 if m <= 4 else .6 if m <= 6 else .8
 def fast(who, text, goal):
-    global LAST; r = Lazy('fast', who, text, goal); LAST = (who, text, 0, False, goal, 0); return r   # ao.（オベシティ版）も同じ長さで作る
+    global LAST; r = Lazy('fast', who, text, goal, 'tone') if who in ('o', 'b') else Lazy('fast', who, text, goal); LAST = (who, text, 0, False, goal, 0); return r   # ao.（オベシティ版）も同じ長さで作る
 def _fast1(who, text, goal):
     # 早口：声の高さは変えずに話す速さだけ上げて、goal秒に収める（ちょうどgoal秒に近い長さ）
     sp = 1.0; r = _say(who, text, sp, OB if who == 'o' else 5.0 if who == 'b' else 0.0, fixed=sp)
