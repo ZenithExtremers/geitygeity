@@ -53,6 +53,15 @@ window.Online = function (X) {
     const copy = () => { if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, () => prompt('このリンクを送ってね', u)); else prompt('このリンクを送ってね', u); };
     if (navigator.share) navigator.share({ title: 'ゲイティゲイティ', text: t, url: u }).catch(e => { if (e && e.name !== 'AbortError') copy(); }); else copy();
   }
+  // 読み込み直し・アプリが落ちたとき：同じ部屋の同じ席に戻る（10分以内。2人目の回答者だけ途中から戻れる）
+  const RJ = 'geitygeity.rejoin';
+  const rjSave = () => { try { if (M && !M.host && M.started && Net.active && Net.code) localStorage.setItem(RJ, JSON.stringify({ c: Net.code, k: Net.key, t: Date.now() })); } catch (_) { } };
+  const rjClear = () => { try { localStorage.removeItem(RJ); localStorage.removeItem(RJ + '.g'); } catch (_) { } };
+  const rjInfo = () => { try { const o = JSON.parse(localStorage.getItem(RJ) || 'null'); return o && Date.now() - o.t < 600000 && /^\d{4}$/.test(o.c) && typeof o.k === 'string' ? o : null; } catch (_) { return null; } };
+  function rejoin() {
+    const o = rjInfo(); if (!o) return; M = fresh(false); M.rejoin = true;
+    show('onroom', head('部屋') + `<div class="mid"><p>部屋番号</p><p class="num">${o.c}</p><p class="big">試合に戻っています…</p></div>`); Net.join(o.c, o.k);
+  }
   function join(c) {
     c = String(c == null ? ($('#code') || {}).value || '' : c).normalize('NFKC').replace(/\D/g, '');
     if (c.length !== 4) { const i = $('#code'); if (i) i.focus(); return; }
@@ -70,7 +79,7 @@ window.Online = function (X) {
   Net.on = {
     room: c => { if (M && !M.started) room(c); },
     fail: bad,
-    bye(id) { const g = !!(M && M.role), w = M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); },
+    bye(id) { rjClear(); const g = !!(M && M.role), w = M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); },
     lost() { if (!M) return; if (!M.started) { if (M.host) room(Net.code); return; } if (until) M.pause = until - Date.now(); until = 0; net('つなぎ直しています…<button data-a="onQuit">やめる</button>'); },
     up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) hiTo(id); else tx({ t: 'hi', p: PROTO, skin: S().skin }, 0); },
     data: got
@@ -183,7 +192,9 @@ window.Online = function (X) {
     } else {
       if (fr !== 0) return; const c = d.cfg || {};
       if (!M.cfg) { if (!cfgOf(c) || ![0, 1, 2].includes(d.you)) return bad('ver'); M.me = d.you; M.cfg = cfgOf(c); M.n = need(M.cfg); }
-      roster(d.skins); if (!M.started) return wait0();
+      roster(d.skins);
+      if (!M.started && M.rejoin && d.started) { M.started = true; M.round = +d.round || 1; M.wins = d.wins && typeof d.wins === 'object' ? d.wins : {}; start(); if (M.role !== 'b' && !M.rjOk) { rjClear(); end(); open('<p>この役では途中から戻れませんでした。</p><button class="b" data-a="close">OK</button>'); X.title(); return; } }
+      if (!M.started) return wait0();
     }
     // つなぎ直したとき：足りないものを送り合う
     if (!M.role) return;
@@ -201,6 +212,7 @@ window.Online = function (X) {
     X.setT({ lv: M.cfg.lv, on: true, round: M.round, moves: [0, 0], manual: false });
     clearInterval(clockId); clockId = setInterval(count, 500);
     if (M.cfg.mode === 'face') { M.role = 'd'; X.duelSet(M.cfg.lv, true); return; }   // 対面：2人とも出題者で回答者
+    if (M.rejoin && M.role === 'a') { let o = null; try { o = JSON.parse(localStorage.getItem(RJ + '.g') || 'null'); } catch (_) { } if (o && o.r === M.round && o.c === Net.code && o.g && Array.isArray(o.g.slots)) { M.rjOk = true; M.rejoin = false; X.setG(o.g); X.game(); push(true); return; } }   // 読み込み直した持ち主：保存した続きから
     if (M.role === 'q') X.setRound();
     else if (M.cfg.cpu && M.role === 'a') cpuBegin();
     else show('onwait', head('回答者', tally()) + `<div class="mid"><div class="pic">${svg('gaiety')}</div><p class="big">${M.cfg.cpu ? 'CPUが答えを<br>並べています' : `${who(M.setter)}が答えを<br>並べています`}</p><p>${M.ans.length > 1 ? `最初に聞くのは${who(M.ans[0])}` : 'ちょっと待ってね'}</p></div>`);
@@ -233,6 +245,7 @@ window.Online = function (X) {
   function push(all) {
     const g = G(); if (M && M.role === 'b' && g && g.mirror && myTurn()) { tx(g.fin && document.querySelector('.stage.boss') ? { t: 'bs', r: M.round, fin: { cur: g.fin.cur } } : { t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); return; }
     if (!isA()) return;
+    if (!M.host && g && Date.now() - (M.rjG || 0) > 800) { M.rjG = Date.now(); try { localStorage.setItem(RJ + '.g', JSON.stringify({ r: M.round, c: Net.code, g })); } catch (_) { } }   // 持ち主（回答者1人目）：読み込み直しても続きから戻れるように
     const f = g.fin && document.querySelector('.stage.boss') ? g.fin : null;
     const tr = g.trio ? { fb: g.fin ? { cand: g.fin.cand, out: g.fin.out, cur: g.fin.cur, v: g.fin.v, semi: !!g.fin.semi, hint: X.hint() } : null, trio: g.trio, by: g.lastBy, say: g.say, rowsA: g.rows.map(r => ({ g: r.g, v: r.v, m: r.r.marks, s: r.say || r.txt || '', d: !!r.done })), top: g.top ? g.top.ans : null, topv: g.top ? g.top.av : null, topn: g.top ? g.top.rows.length : 0 } : {};
     tx({ ...tr, t: 'st', r: M.round, ph: g.phase, slots: g.slots, v: g.v, kept: g.kept || [], semi: g.semi || [], bad: g.phase === 'ask' ? g.bad : [], asked: g.phase === 'ask' ? g.asked : [], hold: X.sel, helper: X.face(), said: !!g.said, rows: g.rows.length, left: until ? Math.max(0, until - Date.now()) : 0, fin: f ? { cur: f.cur, v: f.v, semi: !!f.semi, out: f.out.length, cand: f.cand } : null, door: View3D.door, two: !!g.top, all: !!all });
@@ -287,6 +300,7 @@ window.Online = function (X) {
   function opened() { const g = G(); if (!isA() || g.phase !== 'wall') return; g.phase = 'go'; until = 0; X.busy = false; X.goBtn(); push(); }
   function entered() { const g = G(); if (!g || g.mode !== 3) return; if (g.trio && rival() >= 0) tx({ t: 'ent', r: M.round }, rival() === M.owner || M.role === 'b' ? M.owner : rival()); if (g.mirror) return; g.phase = 'play'; X.goBtn(); push(); }
   function result() {   // 持ち主の端末で決着
+    if (!isA()) return;   // 2人目の回答者の端末では決着させない（持ち主の知らせを待つ）
     const g = G(), by = g.trio ? g.lastBy : M.owner; endMsg = { t: 'end', r: M.round, win: !!g.win, n: X.moves(), by }; tx(endMsg); over(g.win, X.moves(), by);
   }
   // もう1人の回答者が並べたもの
@@ -306,6 +320,7 @@ window.Online = function (X) {
     if (first) { g = X.newGame(3, M.cfg.lv, Array(n).fill('gaiety')); Object.assign(g, { mirror: M.round, judge: 'movie', free: true, rule: M.cfg.rule || undefined }); X.setG(g); }
     const rows = d.rowsA.filter(r => r && arr(r.g) && r.g.every(id0) && arr(r.m)).map(r => ({ g: r.g, v: arr(r.v) ? r.v : Array(n).fill(0), r: { marks: r.m, hit: r.m.filter(m => m === 'hit').length }, say: typeof r.s === 'string' ? r.s.slice(0, 80) : '', done: !!r.d }));
     const two = !!d.top && !g.top, grew = rows.length !== g.rows.length || two, was = myTurn();
+    if (d.ph === 'go' && !View3D.open) View3D.door.forEach(k => View3D.chip(k));   // 壁のかけらの知らせを取りこぼしても、持ち主が開いたなら開ける
     g.trio = { ids: d.trio.ids.filter(x => [0, 1, 2].includes(x)).slice(0, 2), turn: d.trio.turn ? 1 : 0 }; g.phase = ['play', 'ask', 'set'].includes(d.ph) ? d.ph : 'play'; g.lastBy = d.by;
     g.kept = arr(d.kept) ? d.kept.map(Boolean) : []; g.semi = arr(d.semi) ? d.semi.map(Boolean) : []; g.rows = rows; g.say = typeof d.say === 'string' ? d.say.slice(0, 80) : '';
     if (d.top && arr(d.top) && d.top.every(ok)) g.top = { ans: d.top, av: arr(d.topv) ? d.topv : Array(n).fill(0), rows: Array(+d.topn || 0).fill(0) };
@@ -413,6 +428,7 @@ window.Online = function (X) {
   function go2() { if (!M.over) return; if (M.next.size >= M.n) { M.round++; start(); } else if (M.role === 'd') { const p = $('#dnote'); if (p) p.textContent = M.next.has(M.me) ? '相手を待っています…' : '相手はもう一回やる気まんまん！'; } else board(); }
 
   function count() {
+    if (M && !M.host && M.started && Date.now() - (M.rjT || 0) > 4000) { M.rjT = Date.now(); rjSave(); }
     if (!M || !until) return;
     if (M.role === 'a') { if (!isA()) return; if (Date.now() >= until) { until = 0; return auto(); } const b = $('[data-a=go]'); if (b) btn(b); } else panel();
   }
@@ -421,6 +437,7 @@ window.Online = function (X) {
   Voice.onSay = (k, v) => { if (!mute && isA() && !M.over) tx({ t: 'vo', r: M.round, k, v: v || 0 }); };
 
   return {
+    rejoinInfo: () => rjInfo(), rejoin: () => rejoin(), forget: () => rjClear(),
     menu, join, make, end, ask, wall, btn, push, entered, result, ready, hit, bTry, myTurn, LIM,
     get rival() { return rival() >= 0; },
     duelSend(o) { if (M && M.role === 'd') tx({ ...o, r: M.round }); },
@@ -442,6 +459,7 @@ window.Online = function (X) {
     snd(k) { if (isA()) tx({ t: 'snd', r: M.round, k, by: G().lastBy }); },
     A: {
       on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onLobby: toLobby, onLobbyGo: lobbyGo, onCfg: d => setCfg(d.k, d.v), onSay: say, onHit: hit, onWall: hitWall,
+      onRejoin() { rejoin(); },
       onQuit() { open('<p>オンライン対戦をやめますか？</p><div class="two"><button class="b" data-a="close">もどる</button><button class="b warn" data-a="quit">やめる</button></div>'); },
       onAuto() { if (Q && !M.over && tx({ t: 'auto', r: M.round }, M.owner) && Q.ph === 'wall') Q.walling = true; },
       onTab(d) { tabL = d.k; document.querySelectorAll('[data-a=onTab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tabL)); $('#sy').innerHTML = lines(); $('#sy').scrollTop = 0; },

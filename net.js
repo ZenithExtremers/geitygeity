@@ -61,14 +61,15 @@
     }).catch(() => { relayOn = false; });
   }
   N.relay = () => relayOn;
-  function start(isHost, c, m) {
-    stop(); dead = false; gen++; host = isHost; code = c; max = m || 1; key = Math.random().toString(36).slice(2) + Date.now().toString(36); met = false; since = Date.now(); tries = 0;
+  function start(isHost, c, m, k) {
+    stop(); dead = false; gen++; host = isHost; code = c; max = m || 1; key = k || Math.random().toString(36).slice(2) + Date.now().toString(36);   // k：読み込み直したあと、同じ合言葉で同じ席に戻る met = false; since = Date.now(); tries = 0;
     const g = gen; tick = setInterval(beat, BEAT);
     if (!isHost) setTimeout(() => { if (g === gen && !dead && !up1(0)) relay(); }, 5000);   // 5秒たっても直接つながらなければ中継も使う
     return load().then(() => { if (g === gen && !dead) open(); }).catch(() => { if (g === gen && !dead && !isHost) relay(); else if (g === gen && !dead) fail('net'); });
   }
   N.make = m => start(true, String(1000 + Math.floor(Math.random() * 9000)), m);   // m：入れる人数（自分のほか）
-  N.join = c => start(false, c);
+  N.join = (c, k) => start(false, c, 0, k);
+  Object.defineProperty(N, 'key', { get: () => key });
   const put = (id, o) => { const l = links[id]; if (!l || !l.up || !l.c.open) return false; try { l.c.send(o); return true; } catch (_) { return false; } };
   // to：相手の id。省くと全員へ
   N.send = (o, to) => {

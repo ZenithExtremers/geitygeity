@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.42.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.43.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -86,7 +86,7 @@
         ${KV.map(([x, y, sz, rot], k) => { const id = KV_IDS[k], big = id === 'obesity' ? 1.14 : 1; return `<button class="kc" data-a="kvPick" data-k="${id}" aria-label="${BY[id].name}" style="left:${x}%;top:${y}%;--sz:${Math.round(sz * big)}px;--rot:${rot}deg;z-index:${sz >= 76 ? 33 : y > 60 ? (sz <= 52 ? 31 : 28) : 12 + Math.round(y / 8)};--amp:${Math.round(3 + sz / 16)}px;--tilt:${(1.4 + ((k * 37) % 18) / 10).toFixed(1)}deg;--bobdur:${2900 + (k * 137) % 1700}ms;--bobdelay:${-(k * 173) % 2900}ms" data-x="${x}" data-y="${y}" data-i="${k}"><span class="pop"><span class="cshadow"></span><span class="bob">${svg(id)}</span></span></button>`; }).join('')}
         <button class="kg" data-a="kvBurst" aria-label="ゲイティ（タップでみんな飛び出す）"><span class="cshadow"></span><span class="gbob">${svg(STAR)}</span></button><div class="flash"></div></div>
       <div class="bubble" id="bubble" aria-live="polite"><div class="bh"><span class="bn">気になるティをタップ！</span></div><p class="bl">ゲイティをタップすると、もう一度みんなが飛び出すよ。</p></div>
-      <nav class="menu">${g ? `<button class="b main wide" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
+      <nav class="menu">${On.rejoinInfo() ? `<button class="b main wide" data-a="onRejoin">オンラインの試合に戻る（部屋${On.rejoinInfo().c}）</button>` : ''}${g ? `<button class="b main wide" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
       <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button>
       <button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></nav><p class="ver">v${VERSION}</p>`, 'title');
     kvSub = false; kvPlay();
@@ -209,6 +209,7 @@
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];
+    if (st && semi(i) && G.mirror) { G.slots[i] = other(G.slots[i]); repaint(i, G.slots[i]); if (base(G.slots[i]) === 'subscribity') dokkan(i); else subCall(G.slots[i]); snd('put'); On.push(); return; }   // 2人目の回答者：登録は持ち主に知らせるだけ（勝ち負けは持ち主が決める）
     if (st && semi(i)) return fix(i);
     if (st) walk(i);
     if (v == null && pair(id) && cur && base(cur) === base(id) && (cur === base(id) || !st)) return flip(i);
@@ -1000,7 +1001,7 @@
       if (PLAY.includes(scr)) return ask('対戦をやめてタイトルにもどりますか？', 'もどる', 'quit');
       title();
     },
-    quit() { close(); title(); },
+    quit() { On.forget(); close(); title(); },   // 自分でやめたら、戻るボタンは出さない
     resume() { stop(); G = S.game; sel = STAR; tab = 'all'; word = ''; game(); },
     start1(d) { if (S.rival === 'duel' && S.judge === 'movie') return duelSet(d.lv); if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
     force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); special(G); if (movie()) { if (!G.shape && !G.rule) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); } if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
@@ -1105,5 +1106,5 @@
   }
   drawSprite(); Sound.set(S.sound); Voice.set(S.voice); Music.vol(S.bgmVol); Music.song(S.menuBgm); Music.set(S.bgm); title();
   { const r = new URLSearchParams(location.search).get('room'); if (r && /^\d{4}$/.test(r)) { history.replaceState(null, '', location.pathname + location.hash); On.A.on(); $('#code') && ($('#code').value = r); if ($('#code')) open(`<h2>オンライン対戦</h2><p>部屋 ${r} に入りますか？</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b main" data-a="onGo">入る</button></div>`); } }
-  window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; }, On };
+  window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; }, get busy() { return busy; }, On };
 })();
