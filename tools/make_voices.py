@@ -1,4 +1,4 @@
-# セリフ音声 voices.bin を作り直す。キャラ名を足したときに使う
+# セリフ音声 voices.bin を作る。変わったセリフだけ声を作り、ほかは今の voices.bin から使い回す（数秒で終わる）
 # 使い方: python3 tools/make_voices.py <出題者> <回答者> <助っ人> <オベシティ>（どれも .htsvoice。オベシティは mei_angry）
 # 必要なもの: pip install pyopenjtalk pyworld numpy、ffmpeg、node
 # 中身: 先頭4バイト=目次の長さ、目次(JSON: {名前:[開始,長さ]})、そのあとにmp3をつなげたもの
@@ -9,8 +9,15 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 chars = json.loads(subprocess.check_output(['node', '-e', 'const C=require(process.argv[1]);console.log(JSON.stringify(C.CHARS.map(c=>[c.id,c.name,c.cat])))', os.path.join(ROOT, 'chars.js')]))
 eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()), 'h': HTSEngine(sys.argv[3].encode()), 'o': HTSEngine(sys.argv[4].encode())}
 
+# 変えたセリフだけ作る：セリフは注文（Lazy）として集め、最後に、前と同じ注文のものは今の voices.bin から取り出し、変わったものだけ声を作る
+# 前の注文は voices.json（名前→注文のハッシュ）に残す。--trust：今の voices.bin を正しいとみなして voices.json だけ作る
+class Lazy:
+    def __init__(self, *a): self.a = a
+    def key(self): return __import__('hashlib').md5(json.dumps(self.a, ensure_ascii=False).encode()).hexdigest()[:12]
+    def make(self): return _fast1(*self.a[1:]) if self.a[0] == 'fast' else _say(*self.a[1:])
 def say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
-    global LAST; LAST = (who, text, speed, ask, fixed, tone)
+    global LAST; LAST = (who, text, speed, ask, fixed, tone); return Lazy('say', who, text, speed, tone, ask, fixed)
+def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     # オベシティ（o）：元ネタ（Pie日本語）に合わせて、中心230〜260Hzの高くて明るい声。速め、抑揚を広げ、叫ぶと上がり、「？」は語尾上げ
     if who == 'o': speed, tone, ask = speed if fixed else 1.3, OB, ask or '？' in text or '?' in text
     e = eng['a' if who == 'b' else who]; e.set_speed(speed)   # b：回答者2人の2人目（回答者の声を高く）; e.add_half_tone(tone)
@@ -45,14 +52,14 @@ def chantLen(name):
     m = sum(1 for c in name if c not in SMALL)
     return .4 if m <= 4 else .6 if m <= 6 else .8
 def fast(who, text, goal):
-    global LAST; r = fast1(who, text, goal); LAST = (who, text, 0, False, goal, 0); return r   # ao.（オベシティ版）も同じ長さで作る
-def fast1(who, text, goal):
+    global LAST; r = Lazy('fast', who, text, goal); LAST = (who, text, 0, False, goal, 0); return r   # ao.（オベシティ版）も同じ長さで作る
+def _fast1(who, text, goal):
     # 早口：声の高さは変えずに話す速さだけ上げて、goal秒に収める（ちょうどgoal秒に近い長さ）
-    sp = 1.0; r = say(who, text, sp, OB if who == 'o' else 5.0 if who == 'b' else 0.0, fixed=sp)
+    sp = 1.0; r = _say(who, text, sp, OB if who == 'o' else 5.0 if who == 'b' else 0.0, fixed=sp)
     if r[1] <= goal: return r
     sp = sp * r[1] / goal
     while True:
-        r = say(who, text, sp, OB if who == 'o' else 5.0 if who == 'b' else 0.0, fixed=sp)
+        r = _say(who, text, sp, OB if who == 'o' else 5.0 if who == 'b' else 0.0, fixed=sp)
         if r[1] <= goal or sp >= 3.4: return r
         sp = min(3.4, sp * 1.04)
 
@@ -147,7 +154,7 @@ for k, t in CLOSE.items():
 # 部分一致の言い回し、特別ルールとロングの始まり、勝ちの締め
 for k, t in [('hantai', '反対だね！'), ('chikai', '近い！'), ('niteru', '似てるけど、違う。'), ('chotto', 'ちょっと正解！')]:
     clips['q.' + k] = say('q', t, 1.15, UP); clips['a.rep.' + k] = say('a', t, 1.15); clips['c.rep.' + k] = say('a', t, 1.15, 4)
-clips['q.diet'] = say('q', 'ダイエットの時間だ。', 1.15, UP)
+clips['q.diet'] = say('q', 'ダイエットの時間だ。当ててみな。', 1.15, UP)
 clips['q.opp'] = say('q', '上のお題の、反対のやつを並べてね。', 1.15, UP)
 clips['q.long'] = say('q', '長いぞ。途中でジャンルが変わるからな。', 1.15, UP)
 clips['q.long2'] = say('q', '長いぞ。全部当てられるかな？', 1.15, UP)
@@ -167,10 +174,23 @@ for cid, L in HINTS.items():
     for n, (col, t) in enumerate(L): clips[f'q.hint.{cid}.{n}'] = say('q', t, 1.1, 1 + UP); clips[f'c.hint.{cid}.{n}'] = say('a', t, 1.2, 4)
 clips['q.noans'] = say('q', '教えるわけないでしょ。', 1.15, UP)
 clips['q.norich'] = say('q', 'お金じゃ教えないよ。', 1.15, UP)
-toc, body, pos = {}, b'', 0
-for k, (b, d) in clips.items():
-    toc[k] = [pos, len(b)]; body += b; pos += len(b)
+VB, VJ = os.path.join(ROOT, 'voices.bin'), os.path.join(ROOT, 'voices.json')
+old, otoc, man = b'', {}, {}
+if os.path.exists(VB):
+    raw = open(VB, 'rb').read(); n = struct.unpack('<I', raw[:4])[0]; otoc = json.loads(raw[4:4 + n]); old = raw[4 + n:]
+if os.path.exists(VJ): man = json.load(open(VJ))
+trust = '--trust' in sys.argv
+toc, body, pos, newman, made, ds = {}, b'', 0, {}, 0, []
+for k, lz in clips.items():
+    h = lz.key(); m = man.get(k)
+    if k in otoc and (trust or m and m[0] == h):
+        s0, l0 = otoc[k]; b = old[s0:s0 + l0]; d = m[1] if m else 0
+    else:
+        b, d = lz.make(); made += 1
+    newman[k] = [h, round(d, 3)]; toc[k] = [pos, len(b)]; body += b; pos += len(b); ds.append(d)
 j = json.dumps(toc, separators=(',', ':')).encode()
-open(os.path.join(ROOT, 'voices.bin'), 'wb').write(struct.pack('<I', len(j)) + j + body)
-ds = [d for _, d in clips.values()]
+open(VB, 'wb').write(struct.pack('<I', len(j)) + j + body)
+json.dump(newman, open(VJ, 'w'), separators=(',', ':'))
+print('made', made)
+ds = [d for d in ds if d] or [0]
 print(len(clips), 'clips', pos // 1024, 'KB', 'sec min/avg/max', round(min(ds), 2), round(sum(ds) / len(ds), 2), round(max(ds), 2))
