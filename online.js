@@ -13,7 +13,7 @@ window.Online = function (X) {
   const S = () => X.S, G = () => X.G, isA = () => !!(M && M.role === 'a' && G() && G().mode === 3 && G().ans && !G().mirror);
   const tx = (o, to) => Net.send(o, to);
   const need = c => c.mode === 'trio' && !c.cpu ? 3 : 2;
-  const who = id => id < 0 ? 'CPU' : !M || id === M.me ? 'あなた' : M.n === 2 ? '相手' : `プレイヤー${id + 1}`;
+  const who = id => id < 0 ? 'CPU' : !M || id === M.me ? 'あなた' : M.skins && M.skins[id] && M.skins[id].nm || (M.n === 2 ? '相手' : `プレイヤー${id + 1}`);
   // その回の役：1対1は交互に出題。回答者2人（人）は3人で順に出題。CPUのときは先に聞く人が交互
   function roles(r) {
     if (M.cfg.mode !== 'trio') { const s = r % 2 === 1 ? 0 : 1; return { s, a: [1 - s] }; }
@@ -39,7 +39,7 @@ window.Online = function (X) {
   }
   const fresh = host => ({ host, me: host ? 0 : -1, n: 2, cfg: null, round: 1, wins: {}, next: new Set(), skins: {}, started: false });
   function make(lv) {
-    M = fresh(true); M.cfg = { lv, genre: S().lvc && S().lvc.g ? S().genre.slice() : [], limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: false, rule: S().onrule === 'diet' && S().onmode !== 'face' ? 'diet' : '' }; /* 特別ルール：オンライン用の設定（S.onrule）。1人用のダイエット回は持ちこまない */ M.n = need(M.cfg); M.skins[0] = S().skin;
+    M = fresh(true); M.cfg = { lv, genre: S().lvc && S().lvc.g ? S().genre.slice() : [], limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: false, rule: S().onrule === 'diet' && S().onmode !== 'face' ? 'diet' : '' }; /* 特別ルール：オンライン用の設定（S.onrule）。1人用のダイエット回は持ちこまない */ M.n = need(M.cfg); M.skins[0] = skinOf(mine());
     room(null); Net.make(M.n - 1);
   }
   const kind = c => c.mode === 'trio' ? `回答者2人・出題者は${c.cpu ? 'CPU' : '人'}・手数無制限` : '1対1';
@@ -81,7 +81,7 @@ window.Online = function (X) {
     fail: bad,
     bye(id) { rjClear(); const g = !!(M && M.role), host = M && M.host, w = M && M.quitBy != null ? who(M.quitBy) : M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } if (host && g && Net.ids.length) tx({ t: 'quitby', id }); end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); else if (M === null && !host) open('<h2>オンライン対戦</h2><p>部屋を作った人が部屋を閉じました。</p><button class="b" data-a="close">とじる</button>'); },   // quitby：3人のとき、だれがやめたかをほかの人にも伝える
     lost() { if (!M) return; if (!M.started) { if (M.host) room(Net.code); return; } if (until) M.pause = until - Date.now(); until = 0; net('つなぎ直しています…<button data-a="onQuit">やめる</button>'); },
-    up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) { hiTo(id); if (M.started) setTimeout(() => { if (!M) return; if (isA()) push(); else tx({ t: 'need' }); }, 600); } else tx({ t: 'hi', p: PROTO, skin: S().skin }, 0); },
+    up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) { hiTo(id); if (M.started) setTimeout(() => { if (!M) return; if (isA()) push(); else tx({ t: 'need' }); }, 600); } else tx({ t: 'hi', p: PROTO, skin: mine() }, 0); },
     data: got
   };
   // 部屋を作った人から：あなたの id・決まりごと・みんなのスキン・今の回
@@ -105,7 +105,8 @@ window.Online = function (X) {
     if (dead.length) { const w = M.host ? who(dead[0]) : '部屋を作った人'; rjClear(); end(); stop(); X.title(); open(`<h2>おしまい</h2><p>${w}との接続が戻らないので、試合を終えました。</p><button class="b" data-a="close">OK</button>`); }
   }, 2000);
   const hiTo = id => tx({ t: 'hi', p: PROTO, you: id, cfg: M.cfg, n: M.n, skins: M.skins, round: M.round, wins: M.wins, started: M.started }, id);
-  const skinOf = k => { k = k || {}; return { a: Skin.valid(k.a) ? k.a : { kind: 'set', n: 0 }, q: Skin.valid(k.q) ? k.q : { kind: 'set', n: 1 } }; };
+  const skinOf = k => { k = k || {}; return { a: Skin.valid(k.a) ? k.a : { kind: 'set', n: 0 }, q: Skin.valid(k.q) ? k.q : { kind: 'set', n: 1 }, nm: X.nmOf(k.nm) }; };   // nm：設定の名前（相手に見せる）
+  const mine = () => ({ ...S().skin, nm: X.nmOf(S().name) });
 
   /* ---------- 届いたもの。相手の端末から来るので、形を確かめてから使う ---------- */
   function got(d, fr) {
@@ -394,7 +395,8 @@ window.Online = function (X) {
   }
   function q3(first, fresh) {
     const f = Q.fin, mark = i => ({ bad: Q.bad.includes(i), good: Q.ph === 'ask' && !!Q.slots[i] && !Q.bad.includes(i) });
-    View3D.sync({ top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], off: !id && !!Q.kept[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.trio ? null : Q.helper, skins: { a: Skin.get((M.skins[Q.who] || skinOf()).a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
+    const tc = id => M.ans.indexOf(id) === 1 ? '#1d9e57' : '#2563eb', ot = M.ans.find(x => x !== Q.who);
+    View3D.sync({ tags: { r: [who(Q.who), tc(Q.who)], v: Q.trio && ot != null ? [who(ot), tc(ot)] : null }, qans: Q.ans.map((id, i) => ({ id, v: Q.av[i] || 0 })), qlast: Q.last ? { id: Q.last, v: Q.fin ? Q.fin.v : 0 } : null, top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], off: !id && !!Q.kept[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.trio ? null : Q.helper, skins: { a: Skin.get((M.skins[Q.who] || skinOf()).a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
   }
   function panel(all) {
     if (!Q || !$('#qs')) return; const n = Q.bad.length, s = until ? `（${sec()}）` : '', b = $('#qb'), a = $('[data-a=onAuto]');
