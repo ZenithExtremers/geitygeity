@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.45.10', KEY = 'geitygeity.v1';
+  const VERSION = '2.45.11', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -728,6 +728,7 @@
   }
   function game(isNew) {
     Voice.obes = !!(G && G.rule === 'diet');   // ダイエット回は回答者の声もオベシティ
+    try { if (G && !G.fin && sel && outs().has(sel)) { const o = outs(), c = curPool().find(x => !o.has(x)); if (c) sel = c; } } catch (_) { }   // 「もういない」とわかったキャラは、えらび中から外す
     if (G.fin) return boss();
     if (movie()) return stage(isNew);
     const L = LEVELS[G.lv], left = L.turns - G.rows.length;
