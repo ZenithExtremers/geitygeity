@@ -102,8 +102,8 @@ window.Online = function (X) {
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
       if (M.role === 'd') return View3D.remote([-d.p[0], d.p[1], -2.1 - Math.max(0, Math.min(3.05, d.p[2] - 1.15)) * .72, d.p[3] + Math.PI, d.p[4]]);   // 対面：相手は棚の向こう。相手の陣地（1.15〜4.2）を向こうの台（-2.1〜-4.3）に合わせる（前は奥に下がると壁の向こうに消えていた）
       (M.lp = M.lp || {})[fr] = d.p;   // 最後の位置（出題者：番が変わったら入れかえて出す）
-      if (fr === rival()) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));
-      if (M.role === 'q' && M.cfg.mode === 'trio' && M.ans.includes(fr) && fr !== (Q && Q.who != null ? Q.who : M.owner)) return View3D.rival(d.p, Skin.get((M.skins[fr] || skinOf()).a, 'a'));   // 出題者：番でないほうの回答者も見える
+      if (fr === rival()) return View3D.rival(d.p, X.dietSkin() || Skin.get((M.skins[fr] || skinOf()).a, 'a'));
+      if (M.role === 'q' && M.cfg.mode === 'trio' && M.ans.includes(fr) && fr !== (Q && Q.who != null ? Q.who : M.owner)) return View3D.rival(d.p, X.dietSkin() || Skin.get((M.skins[fr] || skinOf()).a, 'a'));   // 出題者：番でないほうの回答者も見える
       if (fr !== (M.role === 'q' ? (Q && Q.who != null ? Q.who : M.owner) : M.setter)) return;
       View3D.remote(d.p); return;
     }
@@ -390,7 +390,7 @@ window.Online = function (X) {
     const was = Q.ph, boss = !!f !== !!Q.fin, key = Q.ph + Q.asked + Q.bad.length;
     Object.assign(Q, { ph: ['play', 'ask', 'set', 'wall', 'go'].includes(d.ph) ? d.ph : 'play', slots: d.slots, v: d.v.map(x => Number.isInteger(x) ? Math.abs(x) % VARIANTS : 0), kept: d.kept, semi: d.semi, bad: d.bad.filter(i => Number.isInteger(i) && i >= 0 && i < n), asked: d.asked, hold: base(d.hold), helper: d.helper, said: !!d.said, rows: +d.rows || 0, fin: f });
     if (d.two && !Q.top && Q.ans2) { Q.top = { ans: Q.ans, av: Q.av }; Q.ans = Q.ans2; Q.av = Q.av2; View3D.calm(); return qScreen(true); }
-    if (d.trio && Array.isArray(d.trio.ids)) { Q.trio = true; const w = d.trio.ids[d.trio.turn ? 1 : 0]; if ([0, 1, 2].includes(w) && w !== Q.who) { Q.who = w; q3(false); const lp = M.lp || {}, o = M.ans.find(x => x !== w); if (lp[w]) View3D.remote(lp[w]); if (o != null && lp[o]) View3D.rival(lp[o], Skin.get((M.skins[o] || skinOf()).a, 'a')); } }
+    if (d.trio && Array.isArray(d.trio.ids)) { Q.trio = true; const w = d.trio.ids[d.trio.turn ? 1 : 0]; if ([0, 1, 2].includes(w) && w !== Q.who) { Q.who = w; q3(false); const lp = M.lp || {}, o = M.ans.find(x => x !== w); if (lp[w]) View3D.remote(lp[w]); if (o != null && lp[o]) View3D.rival(lp[o], X.dietSkin() || Skin.get((M.skins[o] || skinOf()).a, 'a')); } }
     if (Q.ph === 'ask' && was !== 'ask') Q.ask = d.slots.slice(); if (Q.ph !== 'wall') Q.walling = false;
     until = d.left > 0 && (Q.ph === 'ask' || Q.ph === 'wall') ? Date.now() + Math.min(d.left, 6e4) : 0;
     if (d.all && Array.isArray(d.door)) View3D.door.filter(k => !d.door.includes(k)).forEach(k => View3D.chip(k));

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.43.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.43.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -46,7 +46,7 @@
   // ダイエット回は、回答者が強制でオベシティ（黄色い体に赤いしましまのナプキン）
   const OBES = { kind: 'parts', p: { skin: '#ffd60a', hair: 0, hairC: '#ffd60a', eye: 0, mouth: 1, hat: 0, hatC: '#ffd60a', top: 1, topC: '#f4f5f8', topC2: '#e8322b', legC: '#ffd60a', shoeC: '#e8a800' } };
   const diet = () => !!(G && G.rule === 'diet');
-  const obesSkin = () => { const c = Skin.get(OBES, 'a'); c.sprite = 'obesity'; return c; };   // ダイエット回：みんな図鑑と同じオベシティの絵（キューブではない）。手だけはこの色のキューブ
+  let obesC = null; const obesSkin = () => { if (obesC) return obesC; const c = Skin.get(OBES, 'a'); c.sprite = 'obesity'; return obesC = c; };   // 同じものを使い回す（作り直すと3Dの人を毎回作り直してしまう）   // ダイエット回：みんな図鑑と同じオベシティの絵（キューブではない）。手だけはこの色のキューブ
   const askin = () => diet() ? obesSkin() : Skin.get(S.skin.a, 'a');
   const qskin = () => Skin.get(S.skin.q, 'q');   // ダイエット回でも出題者はいつもの見た目
   const rule1 = () => window.Net && Net.active ? (() => { try { return On.M && On.M.cfg && On.M.cfg.rule || ''; } catch (_) { return ''; } })() : S.judge === 'movie' && S.rival !== 'duel' ? S.rule : '';   // オンラインは部屋の決まり（両方そろう）   // 特別ルール（1人用・動画。対面のときはなし）
@@ -985,7 +985,8 @@
   /* ---------- オンライン（online.js） ---------- */
   const On = Online({
     $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, duelLive(s, v) { const D = G && G.duel; if (!D || !D.on) return; D.live = s; D.liveV = v; if (!busy) v3(); }, other, fixAt(i) { if (G && !busy && G.semi && G.semi[i]) fix(i); }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
-    get TAUNT() { return TALKS; },
+    get TAUNT() { return TALKS; }, dietSkin: () => diet() ? obesSkin() : null,   // オンラインのダイエット回：ほかの回答者もオベシティの絵
+
     get S() { return S; }, get G() { return G; }, get sel() { return sel; }, get busy() { return busy; }, set busy(x) { busy = x; }, setG(g) { G = g; }, setT(t) { T = t; }, genre(g) { gen1 = g; }
   });
 
