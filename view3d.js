@@ -201,9 +201,9 @@
     if (isQ()) {   // 出題者：答えは棚の下（溝の手前の壁）に並べて見せる
       const qr = s.qans && Array.isArray(s.qans[0]) ? s.qans : [s.qans || []], k3 = qr.map(r => r.map(x => x ? x.id + x.v : '-').join()).join('/') + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
       if (k3 !== cfg.qaK) { cfg.qaK = k3; qAns.forEach(drop); qAns = [];
-        const two = qr.length > 1, nb = cfg.nA;   // 2段あるときは、掘った空間に板を渡して上に1段目、下に2段目
+        const two = qr.length > 1, nb = cfg.nA;   // 2段あるときは、掘った空間に板を渡して上に2段目（上の段差の棚）、下に1段目
         if (two) qAns.push(box(nb.nw, .05, 1.1, 0xc9ced3, 0, nb.bot + 1.1, nb.mid));
-        qr.forEach((row, k) => row.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, two && k === 0 ? nb.bot + 1.13 : nb.bot + .03, nb.mid); world.add(o); qAns.push(o); }));
+        qr.forEach((row, k) => row.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, two && k === 1 ? nb.bot + 1.13 : nb.bot + .03, nb.mid); world.add(o); qAns.push(o); }));
         if (s.qlast && s.qlast.id) { const o = figure(s.qlast.id, s.qlast.v || 0, 2.1); o.position.set(cfg.bx, cfg.nB.bot + .03, cfg.nB.mid); world.add(o); qAns.push(o); } wake(200); }
     }
     s.row.forEach((x, i) => set((s.duel ? mItems : items)[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);
