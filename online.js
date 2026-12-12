@@ -80,28 +80,31 @@ window.Online = function (X) {
     room: c => { if (M && !M.started) room(c); },
     fail: bad,
     bye(id) { rjClear(); const g = !!(M && M.role), host = M && M.host, w = M && M.quitBy != null ? who(M.quitBy) : M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } if (host && g && Net.ids.length) tx({ t: 'quitby', id }); end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); else if (M === null && !host) open('<h2>オンライン対戦</h2><p>部屋を作った人が部屋を閉じました。</p><button class="b" data-a="close">とじる</button>'); },   // quitby：3人のとき、だれがやめたかをほかの人にも伝える
-    lost() { if (!M) return; if (!M.started) { if (M.host) room(Net.code); return; } if (until) M.pause = until - Date.now(); until = 0; net('つなぎ直しています…<button data-a="onQuit">やめる</button>'); },
+    lost() { if (!M) return; M.lostT = Date.now(); if (!M.started) { if (M.host) room(Net.code); return; } if (until) M.pause = until - Date.now(); until = 0; net('つなぎ直しています…<button data-a="onQuit">やめる</button>'); },
     up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) { hiTo(id); if (M.started) setTimeout(() => { if (!M) return; if (isA()) push(); else tx({ t: 'need' }); }, 600); } else tx({ t: 'hi', p: PROTO, skin: mine() }, 0); },
     data: got
   };
   // 部屋を作った人から：あなたの id・決まりごと・みんなのスキン・今の回
   /* 切れたまま戻らない人：回答者2人なら番を飛ばす。それ以外は45秒で試合を終える */
-  const lostAt = {};
+  const lostAt = {}; let shownAt = 0; document.addEventListener('visibilitychange', () => { shownAt = Date.now(); });
+  function qAway() { const g = G(); if (!isA() || M.over || !g) return; if (g.phase === 'ask') auto(); else if (g.phase === 'wall') View3D.door.forEach(k => doorBy(k)); }   // 出題者が戻らない：返事はアプリが代わりにする
   function awayTurn() {
     if (M && (M.away || []).length && M.started && !M.over) { net(''); if (M.pause) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } }   // 戻らない人を待たずに続ける
     const g = G(); if (!isA() || M.over || !g || !g.trio) return; const a = M.away || [], t = g.trio;
     if (a.includes(t.ids[t.turn]) && !a.includes(t.ids[t.turn ^ 1]) && (!g.phase || g.phase === 'play' || g.phase === 'go') && !g.asking && !X.busy) { t.turn ^= 1; X.toast(`${who(t.ids[t.turn ^ 1])}が戻らないので、番を飛ばします`); X.game(); push(); }
   }
   setInterval(() => {
-    const g0 = G(); if (M && M.role === 'b' && g0 && g0.mirror && g0.asking && Date.now() - (M.askAt || 0) > 7000 && g0.phase === 'play') { g0.asking = false; X.goBtn(); }   // 聞いたのが届かなかったら、もう一度押せるように
-    if (!M || !M.started || M.over || !Net.active) { for (const k in lostAt) delete lostAt[k]; return; }
+    const g0 = G(); if (M && M.role === 'b' && g0 && g0.mirror && g0.asking && g0.phase === 'play' && Date.now() - (M.askAt || 0) > 5000 && Net.up) { M.askAt = Date.now(); bSend(g0); }   // 聞いたのが届いていないかもしれない：返事待ちのまま、もう一度送る
+    if (!M || !M.started || M.over || !Net.active || document.hidden || Date.now() - shownAt < 15000) { for (const k in lostAt) delete lostAt[k]; return; }   // 自分が裏にいた間・戻った直後は数えない（自分の切断を相手の切断とまちがえない）
     const now = Date.now(), here = M.host ? [M.me, ...Net.ids] : Net.up ? null : [M.me];
     const miss = here ? [...Array(M.n).keys()].filter(i => !here.includes(i)) : [];
     for (const k in lostAt) if (!miss.includes(+k)) delete lostAt[k];
     miss.forEach(i => { if (!lostAt[i]) lostAt[i] = now; });
     const long = miss.filter(i => now - lostAt[i] > 20000);
+    if (M.host && M.setter >= 0 && long.includes(M.setter) && !M.qAuto) { M.qAuto = now; if (M.owner === M.me) qAway(); else tx({ t: 'qaway' }, M.owner); } else if (!long.includes(M.setter)) M.qAuto = 0;
+    if (M.host && M.qAuto && now - M.qAuto > 15000 && long.includes(M.setter)) { M.qAuto = now; if (M.owner === M.me) qAway(); else tx({ t: 'qaway' }, M.owner); }
     if (M.host) { const a = long.filter(i => M.cfg.mode === 'trio' && M.ans.includes(i) && i !== M.owner); if (JSON.stringify(a) !== JSON.stringify(M.away || [])) { M.away = a; tx({ t: 'away', a }); awayTurn(); } else if (a.length) awayTurn(); }
-    const dead = miss.filter(i => now - lostAt[i] > 45000 && !(M.away || []).includes(i));
+    const dead = miss.filter(i => now - lostAt[i] > (M.host ? 45000 : 180000) && !(M.away || []).includes(i) && !(M.host && i === M.setter));   // 出題者がいなくても、返事はアプリが代わりにするので続ける。部屋を作った人が戻らないときは3分で終える
     if (dead.length) { const w = M.host ? who(dead[0]) : '部屋を作った人'; rjClear(); end(); stop(); X.title(); open(`<h2>おしまい</h2><p>${w}との接続が戻らないので、試合を終えました。</p><button class="b" data-a="close">OK</button>`); }
   }, 2000);
   const hiTo = id => tx({ t: 'hi', p: PROTO, you: id, cfg: M.cfg, n: M.n, skins: M.skins, round: M.round, wins: M.wins, started: M.started }, id);
@@ -159,6 +162,7 @@ window.Online = function (X) {
     }
     if (d.t === 'next') { if (d.r === M.round && M.skins[fr]) { M.next.add(fr); go2(); } return; }
     if (d.r !== M.round) return;
+    if (d.t === 'qaway' && fr === 0) return qAway();
     if (d.t === 'need' && fr === 0) { if (isA()) push(); return; }   // 戻ってきた人のために今の様子を送り直す
     if (d.t === 'away' && fr === 0) { M.away = Array.isArray(d.a) ? d.a.filter(Number.isInteger) : []; return awayTurn(); }
     if (M.role === 'a') {
@@ -361,7 +365,8 @@ window.Online = function (X) {
     if (two) X.rebuild(); if (first || grew) X.game(grew && !two); else X.paint();
   }
   // もう1人の回答者が「聞く」
-  function bTry() { const g = G(), fb = g.fin && document.querySelector('.stage.boss'); if (!myTurn() || (fb ? !g.fin.cur : !g.slots.some((x, i) => x && !(g.kept[i] || g.semi[i])))) return; g.asking = true; M.askAt = Date.now(); snd('go'); tx(fb ? { t: 'bs', r: M.round, fin: { cur: g.fin.cur } } : { t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); tx({ t: 'bt', r: M.round }, M.owner); X.goBtn(); }
+  function bSend(g) { const fb = g.fin && document.querySelector('.stage.boss'); tx(fb ? { t: 'bs', r: M.round, fin: { cur: g.fin.cur } } : { t: 'bs', r: M.round, slots: g.slots, v: g.v }, M.owner); tx({ t: 'bt', r: M.round }, M.owner); }
+  function bTry() { const g = G(), fb = g.fin && document.querySelector('.stage.boss'); if (!myTurn() || (fb ? !g.fin.cur : !g.slots.some((x, i) => x && !(g.kept[i] || g.semi[i])))) return; g.asking = true; M.askAt = Date.now(); snd('go'); bSend(g); X.goBtn(); }
 
   /* ---------- 出題者の側 ---------- */
   const N = { z1: '本当にそれでいいの？', z2: '全然ちがうよ', z3: 'まだわからないの？', z4: '残念でした！', z5: '簡単すぎたかな？', z6: 'もうあきらめる？', z7: 'それはないでしょ', z8: 'ヒントはあげないよ', r1: 'おっ！', r2: 'いいね！', r3: 'えっ！？', r4: 'するどい！', r5: 'やばい！', r6: 'あはは！', r7: 'がんばれ！', r8: 'ちょっと待って' };
