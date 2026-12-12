@@ -39,7 +39,7 @@ window.Online = function (X) {
   }
   const fresh = host => ({ host, me: host ? 0 : -1, n: 2, cfg: null, round: 1, wins: {}, next: new Set(), skins: {}, started: false });
   function make(lv) {
-    M = fresh(true); M.cfg = { lv, genre: S().lvc && S().lvc.g ? S().genre.slice() : [], limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: false, rule: S().rule === 'diet' && S().onmode !== 'face' ? 'diet' : '' };   // 特別ルール：ダイエット回だけオンラインでも使える（部屋を作った人の設定） M.n = need(M.cfg); M.skins[0] = S().skin;
+    M = fresh(true); M.cfg = { lv, genre: S().lvc && S().lvc.g ? S().genre.slice() : [], limit: S().limit, mode: S().onmode, cpu: S().onmode === 'trio' && S().oncpu, face: false, rule: S().rule === 'diet' && S().onmode !== 'face' ? 'diet' : '' }; /* 特別ルール：ダイエット回だけオンラインでも使える（部屋を作った人の設定） */ M.n = need(M.cfg); M.skins[0] = S().skin;
     room(null); Net.make(M.n - 1);
   }
   const kind = c => c.mode === 'trio' ? `回答者2人・出題者は${c.cpu ? 'CPU' : '人'}・手数無制限` : '1対1';
