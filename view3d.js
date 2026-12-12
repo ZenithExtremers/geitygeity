@@ -280,7 +280,7 @@
   }
   // お知らせ枠：見ているマスを光らせ、持っているキャラを半透明で見せる
   function target(i) {
-    const it = list()[i], ok1 = it && st.canPut && !it.k && !bits.some(b => b.it === it); aim = it ? i : -1;
+    const it = list()[i], ok1 = it && st.canPut && !it.k && !bits.some(b => b.it === it) && !cfg.inBoss; aim = it ? i : -1;   // 最後の1体のケースには見本を出さない（答えのシルエットに見えるので）
     if (!glow) { const e = new T.BoxGeometry(1, 1, 1); glow = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0xffe600 })); e.dispose(); world.add(glow); }
     glow.visible = !!(it && (st.canPut || isQ() && it.bad)); if (isQ()) glow.material.color.set(0xff2020); else glow.material.color.set(0xffe600); if (it) { const p = it.g.position; glow.position.set(p.x, p.y + it.s * .48, p.z); glow.scale.setScalar(it.s * .98); }
     const key = ok1 ? st.hold + '.' + it.s : ''; if (ghost && ghost.k !== key) { drop(ghost.o); ghost = null; }
@@ -378,6 +378,7 @@
       const ch = clock - cheerT; if (ch < 3.2) { setter.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(ch * 12) * .2); }); if (!still()) sp.y = Math.abs(Math.sin(ch * 6)) * .45; } else setter.arms.forEach(m => { m.rotation.z = 0; });
       const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); }
     }
+    else if (V.poseOn && V.poseOn()) { const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); } }   // 出題者がCPUでも、もう1人の回答者には自分の動きを送る
     if (help) help.o.position.y = jumpT && clock - jumpT < 1.6 && !still() ? Math.abs(Math.sin((clock - jumpT) * 7)) * .3 : 0;
     { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); [setter, riv && riv.o].forEach(o => { if (!o || !o.visible) return; const dx = o.position.x - cam.position.x, dz = o.position.z - cam.position.z, f = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx), op = f > 0 && lat < .55 ? Math.max(.2, Math.min(1, (f - .7) / 1.2)) : 1; if (o.fadeOp === op) return; o.fadeOp = op; o.traverse(m => { if (m.material && !m.material.isLineBasicMaterial) { m.material.transparent = op < 1 || !!m.material.map && m.isSprite; m.material.opacity = op; } }); }); }   // 目の前をふさいでいる人だけ透ける（となりに立つ相手は透けない）
     cam.updateMatrixWorld(); R.render(scene, cam); overlay();

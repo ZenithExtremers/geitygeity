@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.40.4', KEY = 'geitygeity.v1';
+  const VERSION = '2.41.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -49,7 +49,7 @@
   const obesSkin = () => { const c = Skin.get(OBES, 'a'); c.sprite = 'obesity'; return c; };   // ダイエット回：みんな図鑑と同じオベシティの絵（キューブではない）。手だけはこの色のキューブ
   const askin = () => diet() ? obesSkin() : Skin.get(S.skin.a, 'a');
   const qskin = () => Skin.get(S.skin.q, 'q');   // ダイエット回でも出題者はいつもの見た目
-  const rule1 = () => S.judge === 'movie' && S.rival !== 'duel' ? S.rule : '';   // 特別ルール（1人用・動画。対面のときはなし）
+  const rule1 = () => S.judge === 'movie' && S.rival !== 'duel' && !(window.Net && Net.active) ? S.rule : '';   // オンラインでは使わない（相手とモードがずれないように）   // 特別ルール（1人用・動画。対面のときはなし）
   const rulePool = r => r === 'diet' ? CHARS.filter(c => c.cat === 'food').map(c => c.id) : Object.keys(OPP);
   const poolOf = (lv, ru = rule1()) => ru ? rulePool(ru) : genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
   const statKey = (lv, j, g) => lv + '.' + j + (g ? '.g' : '');
@@ -798,7 +798,7 @@
     if (win || over) wrap(win, more);
   }
   // 回答者のひとこと（返事のすぐあと）
-  const REACT = { hantai: ['e', 'maji'], chikai: ['doko', 'e'], niteru: ['e', 'maji'], chotto: ['yoshi', 'kita'], ckc: ['e', 'doko'], thatok: ['yoshi', 'kita'], chigau: ['e', 'maji'], zero: ['e', 'maji'], not: ['e', 'maji'], eat: ['e', 'maji'], there: ['doko', 'e'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
+  const REACT = { hantai: ['maji'], chikai: ['doko'], niteru: ['maji'], chotto: ['yoshi', 'kita'], ckc: ['doko'], thatok: ['yoshi', 'kita'], chigau: ['maji'], zero: ['maji', 'maji', 'e'], not: ['maji'], eat: ['maji'], there: ['doko'], one: ['yoshi', 'kita'], some: ['yoshi', 'kita'], almost: ['ato'], semi: ['ato'], right: ['yossha'], all: ['yossha'] };
   const RT = { e: 'え？', chigau: 'ちがう！', maji: 'マジか', yoshi: 'よし！', kita: 'きた！', ato: 'あとちょっと！', oshii: '惜しい！', yossha: 'よっしゃ！', doko: 'どこだ？', uso: 'うそだろ！？' };
   function react(key, win, ms) {
     if (typeof key !== 'string') return; if (!REACT[key]) key = Object.keys(LINES).find(k => LINES[k] === key) || (win ? 'all' : ''); const a = REACT[win ? 'all' : key]; if (!a) return;

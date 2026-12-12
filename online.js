@@ -4,7 +4,7 @@
 window.Online = function (X) {
   'use strict';
   const { $, show, head, seg, svg, later, stop, open, close, snd, BY, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand } = X;
-  const PROTO = 3, LIM = [[30, '30秒'], [60, '60秒'], [0, '制限なし']];
+  const PROTO = 4, LIM = [[30, '30秒'], [60, '60秒'], [0, '制限なし']];
   // M：対戦 { host, me:自分の id, n:人数, cfg:{lv,genre,limit,mode:'duel'|'trio',cpu}, round, wins:{id:勝ち数}, next:Set, skins:{id:スキン},
   //        role:'q'出題者|'a'持ち主の回答者|'b'もう1人の回答者, setter:出題者の id（CPUは −1）, ans:[回答者の id…], owner, over }
   let M = null;
@@ -405,7 +405,7 @@ window.Online = function (X) {
     const o = M.over, ids = Array.from({ length: M.n }, (_, i) => i), top = Math.max(...ids.map(i => M.wins[i] || 0)), nx = roles(M.round + 1), trio = M.cfg.mode === 'trio';
     const line1 = trio ? `${who(o.by)}が${o.n}手目で最後のマスを当てた` : `${who(M.owner)}が${o.win ? `${o.n}手で全部当てた` : '当てられなかった'}`, mine = M.next.has(M.me), left = M.n - M.next.size;
     show('onres', `<div class="mid"><p class="big">${o.mine ? 'あなたの勝ち！' : `${who(o.w)}の勝ち！`}</p><p>${line1}</p><div class="vs">${ids.map(i => `<div class="panel ${(M.wins[i] || 0) === top && top ? 'w' : ''}">${who(i)}<b>${M.wins[i] || 0}勝</b></div>`).join('')}</div>
-      <div><p>答え</p>${o.rows.map(([r, v]) => `<div class="ans">${r.map((x, i) => `<div>${x ? svg(x, v[i]) : ''}</div>`).join('')}</div>`).join('')}</div>${o.last ? `<div><p>最後の1体</p><div class="last">${svg(o.last, o.v)}</div><p class="note">${BY[o.last].name}</p></div>` : ''}${o.fresh ? `<p class="note">図鑑に${o.fresh}体ふえた</p>` : ''}</div>
+      <div><p>答え</p>${o.rows.map(([r, v], k) => `${o.rows.length > 1 ? `<p class="note">${k + 1}段目</p>` : ''}<div class="ans">${r.map((x, i) => `<div>${x ? svg(x, v[i]) : ''}</div>`).join('')}</div>`).join('')}</div>${o.last ? `<div><p>最後の1体</p><div class="last">${svg(o.last, o.v)}</div><p class="note">${BY[o.last].name}</p></div>` : ''}${o.fresh ? `<p class="note">図鑑に${o.fresh}体ふえた</p>` : ''}</div>
       <div class="col"><p class="note" role="status">${mine ? `あと${left}人が押すのを待っています…` : M.next.size ? 'ほかの人は続ける気まんまん！' : nx.s < 0 ? `次は${who(nx.a[0])}から聞く` : `次は${who(nx.s)}が出題`}</p><button class="b main" data-a="onNext" ${mine ? 'disabled' : ''}>${trio && M.cfg.cpu ? '続ける' : '交代して続ける'}</button><button class="b" data-a="onLobby">待機場所へ（決まりを変える）</button><button class="b" data-a="onQuit">やめる</button></div>`);
   }
   function next() { if (!M || !M.over || M.next.has(M.me)) return; M.next.add(M.me); tx({ t: 'next', r: M.round }); go2(); }
@@ -415,6 +415,7 @@ window.Online = function (X) {
     if (!M || !until) return;
     if (M.role === 'a') { if (!isA()) return; if (Date.now() >= until) { until = 0; return auto(); } const b = $('[data-a=go]'); if (b) btn(b); } else panel();
   }
+  View3D.poseOn = () => rival() >= 0;
   View3D.onPose = p => { if (M && M.role && !M.over) tx({ t: 'pos', p }); };
   Voice.onSay = (k, v) => { if (!mute && isA() && !M.over) tx({ t: 'vo', r: M.round, k, v: v || 0 }); };
 
