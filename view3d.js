@@ -7,7 +7,7 @@
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
   // 回答者2人：riv＝もう1人の回答者、kn＝殴られて飛ぶ勢い、flatT＝ハンマーでぺちゃんこの間、punchT＝殴った時刻、ham＝落ちてくるハンマー
-  let side = 0, remFlat = -9, remSw = -9;   // side：回答者2人のときの立ち位置（-1 左・1 右）。remFlat／remSw：出題者から見た番の回答者がつぶれた・殴った時刻
+  let okPos = null, side = 0, remFlat = -9, remSw = -9;   // side：回答者2人のときの立ち位置（-1 左・1 右）。remFlat／remSw：出題者から見た番の回答者がつぶれた・殴った時刻
   let riv = null, kn = { x: 0, z: 0 }, flatT = -9, punchT = -9, ham = null;
   // CPUのライバル回答者（1人用）。体はこの中で動かし、見た目は riv を使う
   let bot = null;
@@ -139,9 +139,9 @@
     { const w = new T.Group(); w.position.set(0, -40, 0); ['gaiety', 'potato'].forEach(id => { if (!Chars.BY[id]) return; const a = figure(id, 0, 1), b = figure(id, 0, 1); b.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity *= .42; m.material.alphaTest = .02; m.material.depthWrite = false; } }); w.add(a, b); }); world.add(w); }
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
-    Object.assign(me, { x: side * Math.min(1.1, half - 1.2), y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
+    okPos = null; Object.assign(me, { x: side * Math.min(1.1, half - 1.2), y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
     if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
-    if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-10.5, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.32 : -.2 });
+    if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-8.2, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.32 : -.2 });
     if (keepR) { riv = { o: person(keepR[1]), c: keepR[1], flatT: -9, punch: -9, p: keepR[0] }; world.add(riv.o); riv.o.position.set(keepR[0][0], 0, keepR[0][2]); }
   }
   const list = () => cfg.inBoss ? [bossItem] : cfg.duel ? (cfg.dv ? items : mItems) : items;   // 対面：ふだんは手前の棚に置く。聞かれたら向こうの棚を壊す
@@ -290,7 +290,8 @@
   function free(x, z, q = isQ() || !!(cfg && cfg.far)) {   // q：出題者の側も歩ける（向かい合う回答者も）
     if (isQ() && live()) return z > BRZ - BRW / 2 + .15 && z < BRZ + BRW / 2 - .15 && x > -cfg.half && x < cfg.bx1;   // オンラインの出題者：橋の上だけ
     if (q) {   // 出題者は溝もこえられる
-      if (z < -11 || z > cfg.back - .4) return false; if (z < cfg.zb - .4) return x > -cfg.half && x < cfg.bx1;
+      if (z < -8.4 || z > cfg.back - .4) return false;   // 奥の出題者の足場（z=-10）には入らない（中に入ると画面が灰色になる）
+      if (z < cfg.zb - .4) return x > -cfg.half && x < cfg.bx1;
       return x > -cfg.half + .35 && x < cfg.half - .35 || x > cfg.bx0 + .35 && x < cfg.bx1 - .35 || cfg.open && x > 0 && x < cfg.bx1 - .35 && z > DZ + .25 && z < DZ + DW - .25;
     }
     if (cfg.duel && !cfg.inBoss) return z > MZ + .6 && z < cfg.back - .4 && x > -cfg.half + .35 && x < cfg.half - .35;   // 対面：自分の陣地から出られない
@@ -319,6 +320,7 @@
       const nx = me.x + (mx * c + my * s) * k, nz = me.z + (my * c - mx * s) * k; if (free(nx, me.z)) me.x = nx; if (free(me.x, nz)) me.z = nz; me.bob += dt * 10 * Math.min(1, l);
       const n = Math.floor(me.bob / Math.PI); if (n !== me.step) { me.step = n; if (!me.y) bang('step'); } awake = now + 400;
     }
+    if (!dash.length) { if (free(me.x, me.z)) okPos = [me.x, me.z]; else if (okPos && Math.hypot(okPos[0] - me.x, okPos[1] - me.z) < 4) { me.x = okPos[0]; me.z = okPos[1]; kn.x = kn.z = 0; } }   // 壁の中に入ってしまったら、最後に立てた場所へ戻す
     if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); }
     if (!isQ() && cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
     if (turn && move) turn = null;   // 自分で歩いているときは、勝手に向きを変えない
@@ -374,7 +376,7 @@
       if (!busy1 && rem) { let a = rem[3] + Math.PI - (setter.ry == null ? rem[3] + Math.PI : setter.ry); a = Math.atan2(Math.sin(a), Math.cos(a)); setter.ry = (setter.ry == null ? rem[3] + Math.PI : setter.ry) + a * (1 - Math.exp(-dt * 12)); setter.rotation.y = setter.ry; setter.head.rotation.x = -rem[4] * .8; if (Math.abs(a) > .02) awake = Math.max(awake, now + 100); }
       const sp1 = Math.hypot(sp.x - px, sp.z - pz) / Math.max(dt, .001), w = sp1 > .4 ? Math.sin(clock * 11) * .7 : 0; if (!busy1) { setter.legs[0].rotation.x = w; setter.legs[1].rotation.x = -w; setter.arms[1].rotation.x = -w * .7; }
       if (isQ() && ht >= .22 && setter.held) setter.arms[0].rotation.x = -1.15;
-      { const sw = clock - remSw; if (sw < .25) setter.arms[0].rotation.x = -1.6 - Math.sin(sw / .25 * Math.PI) * .9; setter.scale.y = clock < remFlat ? .2 : 1; }   // 回答者どうしの殴り合い（出題者から見た番の人） if (sp1 > .4) awake = Math.max(awake, now + 100);
+      { const sw = clock - remSw; if (sw < .25) setter.arms[0].rotation.x = -1.6 - Math.sin(sw / .25 * Math.PI) * .9; setter.scale.y = clock < remFlat ? .2 : 1; }   if (sp1 > .4) awake = Math.max(awake, now + 100);   // 回答者どうしの殴り合い（出題者から見た番の人）
       const ch = clock - cheerT; if (ch < 3.2) { setter.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(ch * 12) * .2); }); if (!still()) sp.y = Math.abs(Math.sin(ch * 6)) * .45; } else setter.arms.forEach(m => { m.rotation.z = 0; });
       const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); }
     }

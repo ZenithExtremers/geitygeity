@@ -62,7 +62,7 @@
   }
   N.relay = () => relayOn;
   function start(isHost, c, m, k) {
-    stop(); dead = false; gen++; host = isHost; code = c; max = m || 1; key = k || Math.random().toString(36).slice(2) + Date.now().toString(36);   // k：読み込み直したあと、同じ合言葉で同じ席に戻る met = false; since = Date.now(); tries = 0;
+    stop(); dead = false; gen++; host = isHost; code = c; max = m || 1; key = k || Math.random().toString(36).slice(2) + Date.now().toString(36); met = false; since = Date.now(); tries = 0;   // k：読み込み直したあと、同じ合言葉で同じ席に戻る
     const g = gen; tick = setInterval(beat, BEAT);
     if (!isHost) setTimeout(() => { if (g === gen && !dead && !up1(0)) relay(); }, 5000);   // 5秒たっても直接つながらなければ中継も使う
     return load().then(() => { if (g === gen && !dead) open(); }).catch(() => { if (g === gen && !dead && !isHost) relay(); else if (g === gen && !dead) fail('net'); });
