@@ -75,7 +75,7 @@
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); hush('b'); endAt = 0; },
     onSay: null,
-    say(k, rate) { if (Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay) Voice.onSay(k, rate); const p = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
+    say(k, rate, raw) { if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const p = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
     async say1(k, rate) {
       const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
       try {

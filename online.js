@@ -176,7 +176,7 @@ window.Online = function (X) {
       if (d.t === 'st') return M.role === 'b' ? mirror(d) : snap(d);
       if (d.t === 'crk') { if (M.role === 'b' && Number.isInteger(d.i)) View3D.crack(d.i); return; }
       if (d.t === 'cap') { if ((Q || M.role === 'b') && $('#cap') && typeof d.x === 'string') { const c = $('#cap'), s = document.createElement('span'); s.className = ['a', 'q', 'h'].includes(d.w) ? d.w : 'a'; d.x.slice(0, 80).split('<br>').forEach((x, i) => { if (i) s.append(document.createElement('br')); s.append(x); }); c.replaceChildren(s); X.capOff(); } return; }
-      if (d.t === 'vo') { if ((Q || M.role === 'b') && /^[aqhob]\.[\w.]+$/.test(d.k)) Voice.say(d.k, d.v && Number.isFinite(d.v.fit) ? { fit: Math.max(.2, Math.min(2, d.v.fit)) } : Number.isFinite(d.v) ? Math.max(.5, Math.min(2, d.v)) : 0); return; }
+      if (d.t === 'vo') { if ((Q || M.role === 'b') && /^[aqhob]\.[\w.]+$/.test(d.k)) Voice.say(d.k, d.v && Number.isFinite(d.v.fit) ? { fit: Math.max(.2, Math.min(2, d.v.fit)) } : Number.isFinite(d.v) && d.v > 0 ? Math.max(.5, Math.min(2, d.v)) : 0, true); return; }   // 0は「そのまま」（前は0.5倍速になって声が低くなっていた）。届いた声は送り返さない
       if (d.t === 'snd') { if ((Q || M.role === 'b') && ['win', 'lose', 'go', 'almost', 'zero', 'swell', 'pinpon', 'chiin'].includes(d.k)) { snd(d.k); if (d.k === 'win' && (M.role === 'q' || d.by === M.me)) { View3D.jump(); X.confetti(); } } return; }
       if (d.t === 'gone') { if (Q && Array.isArray(d.a)) View3D.breaks(d.a.filter(x => x && Number.isInteger(x.i) && ok(x.id))); return; }
       if (d.t === 'wall') { if (Q) { Q.walling = true; q3(false); View3D.wall(() => { }); } else if (M.role === 'b') View3D.wall(() => { }); return; }
@@ -348,7 +348,7 @@ window.Online = function (X) {
     const rows = d.rowsA.filter(r => r && arr(r.g) && r.g.every(id0) && arr(r.m)).map(r => ({ g: r.g, v: arr(r.v) ? r.v : Array(n).fill(0), r: { marks: r.m, hit: r.m.filter(m => m === 'hit').length }, say: typeof r.s === 'string' ? r.s.slice(0, 80) : '', done: !!r.d }));
     const two = !!d.top && !g.top, grew = rows.length !== g.rows.length || two, was = myTurn();
     if ((d.ph === 'go' || d.fin || d.fb) && !View3D.open) View3D.door.forEach(k => View3D.chip(k));   // 壁のかけらの知らせを取りこぼしても、持ち主が開いたなら開ける
-    g.trio = { ids: d.trio.ids.filter(x => [0, 1, 2].includes(x)).slice(0, 2), turn: d.trio.turn ? 1 : 0 }; g.phase = ['play', 'ask', 'set'].includes(d.ph) ? d.ph : 'play'; g.lastBy = d.by;
+    g.trio = { ids: d.trio.ids.filter(x => [0, 1, 2].includes(x)).slice(0, 2), turn: d.trio.turn ? 1 : 0 }; g.phase = ['play', 'ask', 'set'].includes(d.ph) ? d.ph : 'play'; g.lastBy = d.by; if (g.trio.ids[g.trio.turn] !== M.me) g.asking = false;   // 番が移ったら「返事を待っています」を解く
     g.kept = arr(d.kept) ? d.kept.map(Boolean) : []; g.semi = arr(d.semi) ? d.semi.map(Boolean) : []; g.rows = rows; g.say = typeof d.say === 'string' ? d.say.slice(0, 80) : '';
     if (d.top && arr(d.top) && d.top.every(ok)) g.top = { ans: d.top, av: arr(d.topv) ? d.topv : Array(n).fill(0), rows: Array(+d.topn || 0).fill(0) };
     if (first || grew || !was) { g.slots = d.slots.slice(); g.v = d.v.slice(); g.asking = false; } else d.slots.forEach((x, i) => { if (g.kept[i] || g.semi[i]) { g.slots[i] = x; g.v[i] = d.v[i]; } });
@@ -388,7 +388,7 @@ window.Online = function (X) {
   }
   function lines() {
     const h = honest(), a = []; const add = (k, id) => { if (!a.some(x => x.k === k && x.id === id)) a.push({ k, id }); };
-    if (tabL === 'r') { if (h) add(h.k, h.id); Q.asked.slice(0, 3).forEach(id => { add('not', id); add('there', id); }); ['zero', 'one', 'some', 'almost', 'right', 'semi', 'all', 'ok', 'eat', 'but', 'more', 'come', 'iya', 'dan2'].forEach(k => add(k)); } else Object.keys(N).filter(k => k[0] === (tabL === 'z' ? 'z' : 'r')).forEach(k => add(k));
+    if (tabL === 'r') { if (h) add(h.k, h.id); Q.asked.slice(0, 3).forEach(id => { add('not', id); add('there', id); }); ['zero', 'one', 'some', 'almost', 'chigau', 'right', 'semi', 'all', 'ok', 'eat', 'but', 'more', 'come', 'iya', 'dan2'].forEach(k => add(k)); } else Object.keys(N).filter(k => k[0] === (tabL === 'z' ? 'z' : 'r')).forEach(k => add(k));
     return a.filter(x => text(x.k, x.id)).map(x => `<button class="b ${h && h.k === x.k && h.id === x.id ? 'main' : ''}" data-a="onSay" data-k="${x.k}" ${x.id ? `data-id="${x.id}"` : ''}>${text(x.k, x.id)[0]}</button>`).join('');
   }
   const slotQ = i => `<button class="slot" data-a="onHit" data-i="${i}" aria-label="${i + 1}マス目"></button>`;
@@ -401,7 +401,7 @@ window.Online = function (X) {
   function q3(first, fresh) {
     const f = Q.fin, mark = i => ({ bad: Q.bad.includes(i), good: Q.ph === 'ask' && !!Q.slots[i] && !Q.bad.includes(i) });
     const tc = id => M.ans.indexOf(id) === 1 ? '#1d9e57' : '#2563eb', ot = M.ans.find(x => x !== Q.who);
-    View3D.sync({ tags: { r: [who(Q.who), tc(Q.who)], v: Q.trio && ot != null ? [who(ot), tc(ot)] : null }, qans: Q.ans.map((id, i) => ({ id, v: Q.av[i] || 0 })), qlast: Q.last ? { id: Q.last, v: Q.fin ? Q.fin.v : 0 } : null, top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], off: !id && !!Q.kept[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.trio ? null : Q.helper, skins: { a: Skin.get((M.skins[Q.who] || skinOf()).a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
+    View3D.sync({ tags: { r: [who(Q.who), tc(Q.who)], v: Q.trio && ot != null ? [who(ot), tc(ot)] : null }, qans: (Q.top ? [[Q.top.ans, Q.top.av], [Q.ans, Q.av]] : Q.ans2 ? [[Q.ans, Q.av], [Q.ans2, Q.av2]] : [[Q.ans, Q.av]]).map(([r, v]) => r.map((id, i) => id ? { id, v: v && v[i] || 0 } : null)), qlast: Q.last ? { id: Q.last, v: Q.fin ? Q.fin.v : 0 } : null, top: Q.top ? Q.top.ans.map((id, i) => ({ id, v: Q.top.av[i] })) : null, role: 'q', live: true, row: Q.slots.map((id, i) => ({ id, v: Q.v[i], semi: !!Q.semi[i], off: !id && !!Q.kept[i], ...(f ? {} : mark(i)) })), boss: f ? { id: f.cur, v: f.v, semi: f.semi, bad: Q.bad.includes(0) } : null, hold: Q.hold, helper: Q.trio ? null : Q.helper, skins: { a: Skin.get((M.skins[Q.who] || skinOf()).a, 'a'), q: Skin.get(S().skin.q, 'q') }, canPut: false, wall: Q.ph === 'wall' && !Q.walling, first, fresh });
   }
   function panel(all) {
     if (!Q || !$('#qs')) return; const n = Q.bad.length, s = until ? `（${sec()}）` : '', b = $('#qb'), a = $('[data-a=onAuto]');

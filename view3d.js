@@ -128,7 +128,7 @@
       box(nw, nh, .03, 0x3a4149, cx, (top + bot) / 2, zk - .015);
       return { z: z1 - .24, bot, mid: zf + dep * .55, nw };
     };
-    const ra = room(0, half * 2, 1, -.36, n + .3, 1.12), rb = room(bx, bw, 2.3, -.7, 2.6, 2.3), za = ra.z, zb = rb.z; cfg.nA = ra; cfg.nB = rb;
+    const ra = room(0, half * 2, 1, -.36, n + .3, 2.2), rb = room(bx, bw, 2.3, -.7, 2.6, 2.3), za = ra.z, zb = rb.z; cfg.nA = ra; cfg.nB = rb;
     const wall = (x, a, b, y0, y1) => box(.3, y1 - y0, b - a, B, x, (y0 + y1) / 2, (a + b) / 2);
     wall(-half - .15, za, back, -3, 3); wall(cfg.bx1 + .15, zb, back, -3, 3);
     const wx = half + .15; wall(wx, zb, DZ, -3, 3); wall(wx, DZ + DW, back, -3, 3); wall(wx, DZ, DZ + DW, -3, 0); wall(wx, DZ, DZ + DW, DH, 3);
@@ -199,9 +199,11 @@
       if (k2 !== cfg.oppK) { cfg.oppK = k2; oAns.forEach(drop); oAns = (s.duel.opp || []).map((x, i) => { const p = items[i].g.position, o = figure(x.id, x.v, .92); o.position.set(p.x, p.y - UP, p.z); world.add(o); return o; }); }   // 相手の答え：相手の台の下の段
     }
     if (isQ()) {   // 出題者：答えは棚の下（溝の手前の壁）に並べて見せる
-      const qa = s.qans || [], k3 = qa.map(x => x ? x.id + x.v : '-').join() + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
+      const qr = s.qans && Array.isArray(s.qans[0]) ? s.qans : [s.qans || []], k3 = qr.map(r => r.map(x => x ? x.id + x.v : '-').join()).join('/') + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
       if (k3 !== cfg.qaK) { cfg.qaK = k3; qAns.forEach(drop); qAns = [];
-        qa.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, cfg.nA.bot + .03, cfg.nA.mid); world.add(o); qAns.push(o); });
+        const two = qr.length > 1, nb = cfg.nA;   // 2段あるときは、掘った空間に板を渡して上に1段目、下に2段目
+        if (two) qAns.push(box(nb.nw, .05, 1.1, 0xc9ced3, 0, nb.bot + 1.1, nb.mid));
+        qr.forEach((row, k) => row.forEach((x, i) => { const it = items[i]; if (!it || !x || !x.id) return; const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, two && k === 0 ? nb.bot + 1.13 : nb.bot + .03, nb.mid); world.add(o); qAns.push(o); }));
         if (s.qlast && s.qlast.id) { const o = figure(s.qlast.id, s.qlast.v || 0, 2.1); o.position.set(cfg.bx, cfg.nB.bot + .03, cfg.nB.mid); world.add(o); qAns.push(o); } wake(200); }
     }
     s.row.forEach((x, i) => set((s.duel ? mItems : items)[i], x, s.first)); if (s.boss) set(bossItem, s.boss, s.first);

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.45.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.45.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -313,7 +313,7 @@
     View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
-  function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); }); tried(); goBtn(); }
+  function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); el.setAttribute('aria-label', label(i)); }); tried(); goBtn(); }
   // 回答者2人：殴る・ハンマー
   const sniffBtn = () => G && G.rule === 'diet' && G.mode === 1 && !G.duel && !G.sniffed && !G.fin ? `<button class="round sniff1" data-a="sniff">においを<b>かぐ</b></button>` : '';
   const fight = () => G && (G.trio && On.rival || G.bot) ? `<button class="round ham1" data-a="ham1">ハンマー<b>${hamLeft()}</b></button>` : '';
@@ -891,8 +891,8 @@
     show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>${T.on ? '' : guesser() + 'に見えないように、'}答えを並べてね</p></div><div class="shelf"><p class="empty">キャラをえらんでマスに置く<br>同じキャラを何体置いてもいい</p></div>` + comp(movie() ? 'つぎへ' : '隠す', 'hide', 'おまかせ', 'auto'), 'game');
   }
   function setRow2() {
-    T.row1 = { a: G.slots.slice(), v: G.v.slice() }; G.slots = Array(G.slots.length).fill(null); G.v = zeros(G.slots.length);
-    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>2段目の答えを並べてね</p></div><div class="shelf"><p class="empty">1段目を全部当てたら、2段目に挑戦<br>全部うめなくていい（置いた分だけ左につめる）</p><button class="b" data-a="no2">2段目は作らない</button></div>` + comp('つぎへ', 'hide', 'おまかせ', 'auto'), 'game');
+    T.row1 = { a: G.slots.map(x => x && R(x)), v: G.v.slice() }; G.slots = Array(G.slots.length).fill(null); G.v = zeros(G.slots.length);
+    show('set', setHead() + `<div class="say"><div class="who">${SHELF}</div><p>2段目の答えを並べてね</p></div><div class="shelf"><p class="empty">1段目を全部当てたら、2段目に挑戦<br>全部うめなくていい（置いた場所のまま。空けたマスは使わない）</p><button class="b" data-a="no2">2段目は作らない</button></div>` + comp('つぎへ', 'hide', 'おまかせ', 'auto'), 'game');
   }
   // 動画モード：隣の部屋にかくす「最後の1体」を、出題者がえらぶ
   function setLast() {
@@ -903,9 +903,9 @@
     if (T && T.duel) return duelGo();
     if (movie() && !T.row1 && !T.no2) { snd('go'); return setRow2(); }
     if (movie() && T.row1 && !T.set && !G.fin && G.slots.length > 1 && !G.slots.some(Boolean)) return toast('2段目に1体以上置いてね');
-    if (movie() && !T.set && !T.nolast && !T.no3) { snd('go'); if (T.row1) { G.v = G.v.map((x, i) => x); G.slots = pack(G.slots); } return setLast(); }
+    if (movie() && !T.set && !T.nolast && !T.no3) { snd('go'); G.slots = G.slots.map(R); return setLast(); }   // 2段目は詰めない（置いた場所のまま）。サブスクライビティは登録ずみだけ
     if (T.set && !G.slots[0]) return toast('隣の部屋にかくす1体を置いてね');
-    const s = T.set, last = s && G.slots[0], a = s ? s.a : T.row1 ? pack(G.slots) : G.slots.slice(), v = s ? s.v : G.v.slice();
+    const s = T.set, last = s && R(G.slots[0]), a = (s ? s.a : G.slots.slice()).map(x => x && R(x)), v = s ? s.v : G.v.slice();
     const r1 = T.row1, a1 = r1 ? r1.a : a, v1 = r1 ? r1.v : v;
     if (T.on) return On.ready(a1, v1, last, r1 ? a : null, r1 ? v : null);
     G = newGame(2, T.lv, a1, v1); if (r1) { G.ans2 = a; G.av2 = v; } if (last) G.last = last; keep(); snd('go'); pass(guesser(), '回答者', '答えは棚にかくしました。', 'game');   // keep：受け渡し画面で読み込み直しても「つづきから」で戻れる
