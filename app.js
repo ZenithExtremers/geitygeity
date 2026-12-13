@@ -31,7 +31,9 @@
     return d;
   }
   let S = load();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { } };
+  // ゼニス共和国（国家運営ゲーム）の「国営放送」として呼ばれたとき：動画の判定・ふつうで1回だけ。ふだんのセーブには触らない
+  const REP = parent !== window && /[?&]republic=1/.test(location.search), tell = o => parent.postMessage(Object.assign({ game: 'geitygeity' }, o), '*'); let repSent = false;
+  const save = () => { if (REP) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { } };
   const drawSprite = () => { $('#sprite').innerHTML = sprite(); };
 
   /* ---------- 状態 ---------- */
@@ -77,6 +79,13 @@
     if (navigator.share) navigator.share({ title: 'ゲイティゲイティ', text: 'ゲイティゲイティで遊ぼう！', url: u }).catch(e => { if (e && e.name !== 'AbortError') copy(); }); else copy();
   }
   function title() {
+    if (REP) {
+      Voice.obes = false; stop(); On.end(); G = T = null; S.judge = 'movie'; S.rival = false; S.rule = ''; S.game = null;
+      show('title', `<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><h1 class="logo" aria-label="ゲイティゲイティ"><span>国営</span><span>放送</span></h1>
+        <div class="bubble" style="margin-top:18px"><div class="bh"><span class="bn">クイズ番組「ゲイティゲイティ」生放送</span></div><p class="bl">大統領が回答者として出演します。ふつう（5マス・8体・10手）の棚を当て、2段目と最後の1体まで当てれば勝ち。少ない手数ほど国民が沸きます。</p></div>
+        <nav class="menu"><button class="b main wide" data-a="force" data-lv="normal">本番スタート</button><button class="b" data-a="help">遊び方</button></nav>`, 'title');
+      tell({ type: 'zenith-ready' }); return;
+    }
     Voice.obes = false;
     stop(); On.end(); G = T = null;
     const g = S.game;
@@ -875,6 +884,12 @@
   const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
   function result() {
     stop();
+    if (REP && G && G.mode === 1) {
+      const win = G.win && !(G.bot && G.bot.last), m = moves(), sc = win ? 60 + Math.max(0, 40 - m * 2) : 15;
+      if (!repSent) { repSent = true; tell({ type: 'zenith-result', score: sc, text: win ? `${m}手で正解・視聴率うなぎのぼり` : '当てられなかった' }); }
+      show('result', `<div class="mid"><p class="big">${win ? `${m}手で正解！` : '当てられなかった…'}</p><p>国営放送・${sc}点</p>${seeHtml('答え')}${lastHtml()}</div><div class="col"><button class="b main" id="repEnd">国へ報告する</button></div>`);
+      $('#repEnd').onclick = () => tell({ type: 'zenith-close' }); see(); return;
+    }
     if (G.mode === 3) return On.result();
     if (G.duel && G.duel.on) {   // オンラインの対面
       const w = G.win && !G.duel.lost; On.duelEnd(w);
@@ -1113,7 +1128,7 @@
   document.addEventListener('pointercancel', endDrag);
 
   /* ---------- 更新（遊んでいる間は読み込み直さない） ---------- */
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  if ('serviceWorker' in navigator && !REP && location.protocol !== 'file:') {
     let had = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had) { had = true; return; } pending = true; if (!HOLD.includes(scr)) location.reload(); });
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { const f = () => r.update().catch(() => { }); f(); document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); }).catch(() => { });
