@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.9', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.10', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -620,7 +620,7 @@
     if (G.trio && !win && base(G.slots[i]) === 'subscribity' && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) tFlip();   // 回答者2人も、全部登録したら交代
     if (G.bot && !win && base(G.slots[i]) === 'subscribity' && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) { G.bot.last = G.bot.turn; G.bot.turn ^= 1; }   // 同じ棚：置いた本人がサブスクライビティを全部登録したら交代
     if (G.duel && !win && !G.semi.some((x, j) => x && base(G.slots[j]) === 'subscribity')) { G.duel.turn = 1; if (G.duel.on) On.duelSend({ t: 'dpass', i }); }   // 対面：サブスクライビティを全部登録したら相手の番
-    later(() => { busy = false; stage(); if (two || more) return rowDone(two); if (rest && !win) return; snd(win ? 'win' : 'almost'); if (G.duel && !win) { cap1('c', `${G.duel.on ? '相手' : 'CPU'}「正解だよ！」`); Voice.say('c.ok'); } else Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, false); }, 900);
+    later(() => { busy = false; stage(); if (two || more) return rowDone(two); if (rest && !win) return; snd(win ? 'win' : 'almost'); if (G.duel && !win) { cap1('c', `${G.duel.on ? '相手' : 'CPU'}「正解だよ！」`); Voice.say('c.ok'); } else Voice.say(win ? 'q.all' : 'q.ok'); if (win) wrap(true, false); }, two || more ? Math.max(900, Math.min(3000, Voice.left() + 200)) : 900);   /* 段が終わるときは、今の声（「登録、忘れてるよ！」など）を言い終わってから */
   }
   function unput(i) {
     G.slots[i] = null; const el = document.querySelector(`.slot[data-i="${i}"]`);
