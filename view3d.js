@@ -4,7 +4,8 @@
   'use strict';
   const T = window.THREE, EYE = 1.62, FOV = 72, RAD = Math.PI / 180;
   let R = null, dead = false, scene, cam, world, canvas, stage = null, raf = 0, last = 0, awake = 0;
-  let sink = null, gi = null, emo = null, remo = null;   // emo：自分のエモート、remo：相手のエモート const orb = { yaw: 0, pitch: 0, zoom: 1 };   // gi：勝ったとき最後の1体が巨大化して出題者を踏みつぶす   // 負けたときのオチ：足もとがマグマになって沈む
+  let sink = null, gi = null, emo = null, remo = null;   /* gi：勝ったとき最後の1体が巨大化、emo：自分のエモート、remo：相手のエモート */
+  const orb = { yaw: 0, pitch: 0, zoom: 1 };   // 結果画面で回す   // 負けたときのオチ：足もとがマグマになって沈む
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
   // 回答者2人：riv＝もう1人の回答者、kn＝殴られて飛ぶ勢い、flatT＝ハンマーでぺちゃんこの間、punchT＝殴った時刻、ham＝落ちてくるハンマー

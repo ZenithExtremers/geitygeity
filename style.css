@@ -375,3 +375,4 @@ h1{-webkit-text-stroke:0}
 .emo1{bottom:84px;right:84px;background:#0a84ffc8;font-size:11px}
 .emoRing{position:absolute;right:116px;bottom:116px;width:0;height:0;z-index:75}.emoRing button{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;border:2.5px solid var(--ink);background:#fff;font-size:11px;font-weight:800;line-height:1.15;padding:0;transform:rotate(var(--a)) translateY(-96px) rotate(calc(-1 * var(--a)));box-shadow:0 3px 0 rgba(0,0,0,.25)}
 @media (max-height:700px){.emo1{bottom:66px;right:66px}.emoRing{right:93px;bottom:93px}}
+.sk1{display:block;margin:6px auto 2px;image-rendering:pixelated}.b.mini{font-size:11px;padding:6px 8px;margin-top:4px}

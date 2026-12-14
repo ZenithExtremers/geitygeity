@@ -124,6 +124,8 @@ window.Online = function (X) {
     if (d.t === 'lobby') { if (M.started) lobby(); return; }
     if (d.t === 'cfg') { if (fr === 0 && !M.host) { const n = cfgOf(d.cfg); if (n) { M.cfg = n; M.n = need(n); if (M.lobby) lobby(); } } return; }
     if (d.t === 'lgo') { if (fr === 0 && !M.host && M.lobby) { const n = cfgOf(d.cfg); if (!n || !Number.isInteger(d.round)) return; M.cfg = n; M.n = need(n); M.round = d.round; M.lobby = false; snd('go'); start(); } return; }
+    if (d.t === 'skq') { if (M.skins[fr]) skAsked(fr); return; }
+    if (d.t === 'ska') { M.skAt = 0; if (d.k === 'give' || d.k === 'swap') keepSkin(fr); else X.toast(`${who(fr)}はスキンをくれませんでした`); return; }
     if (!M.role) return;
     if (d.t === 'pos') {   // 回答者は出題者の動き、出題者は今の番の回答者の動きを見る。回答者2人なら、もう1人の回答者も見える
       const good = Array.isArray(d.p) && d.p.length === 5 && d.p.every(x => Number.isFinite(x) && Math.abs(x) < 1e4); if (!good) return;
@@ -212,14 +214,23 @@ window.Online = function (X) {
     const c = M.cfg, h = M.host, players = Net.ids.length + 1, ids = Array.from({ length: M.n }, (_, i) => i);
     const opt = (k, v, list) => `<div class="seg${list.length > 3 ? " wrap" : ""}">${list.map(([x, t]) => `<button aria-pressed="${String(v) === String(x)}" ${h ? `data-a="onCfg" data-k="${k}" data-v="${x}"` : 'disabled'}>${t}</button>`).join('')}</div>`;
     const modes = MODES.filter(([m]) => m === 'trio' ? players >= 3 : players === 2 || M.n === 2);
-    show('onlobby', head('待機場所') + `<div class="scroll"><div class="mid"><p>部屋番号 <b>${Net.code}</b></p><div class="vs">${ids.map(i => `<div class="panel">${who(i)}<b>${M.wins[i] || 0}勝</b></div>`).join('')}</div></div>
+    show('onlobby', head('待機場所') + `<div class="scroll"><div class="mid"><p>部屋番号 <b>${Net.code}</b></p><div class="vs">${ids.map(i => `<div class="panel">${who(i)}<b>${M.wins[i] || 0}勝</b>${i !== M.me && M.skins[i] ? `<canvas class="sk1" width="63" height="119" data-sk="${i}"></canvas><button class="b mini" data-a="onSkReq" data-i="${i}">このスキンをもらう</button>` : ''}</div>`).join('')}</div></div>
       <div class="opt panel"><h3>遊び方</h3>${opt('mode', modeOf(c), modes)}</div>
       <div class="opt panel"><h3>難しさ</h3>${(() => { const v = Judge.lvOf(c.lv), O = Judge.LVOPT; return `<h4>長さ（マス）</h4>${opt('ln', v.n, O.n.filter(([x]) => x < 10))}<h4>種類</h4>${opt('lp', v.p, O.p)}<h4>手数</h4>${opt('lt', v.t, O.t)}<p class="note">${LEVELS[c.lv].name}</p>`; })()}</div>
       <div class="opt panel"><h3>返事の時間</h3>${opt('limit', c.limit, LIM)}</div>
       ${c.mode !== 'face' ? `<div class="opt panel"><h3>特別ルール</h3>${opt('rule', c.rule || '', [['', 'なし'], ['diet', 'ダイエット回']])}</div>` : ''}
       <p class="note">${h ? '決まりを変えたら「この決まりで始める」。' : '部屋を作った人が決まりを変えて始めるのを待っています…'}</p></div>
       <div class="col">${h ? `<button class="b main" data-a="onLobbyGo" ${modeOf(c) === 'trio' && players < 3 ? 'disabled' : ''}>この決まりで始める</button>` : ''}<button class="b" data-a="onQuit">部屋を出る</button></div>`);
+    document.querySelectorAll('canvas[data-sk]').forEach(cv => { const k = M.skins[+cv.dataset.sk]; if (!k) return; const sk = Skin.get(k.a, 'a'), d = () => Skin.draw(cv, sk); d(); if (sk.ready) sk.ready.then(d); });   // 31 スキンの交換：相手のスキンを見せる
   }
+  // 31 スキンの交換：「もらう」を頼む→相手が「あげる／交換する／あげない」を選ぶ→もらえたら保存枠（12こ）に入れる
+  function skReq(i) { i = +i; if (!M || !M.skins[i] || i === M.me) return; if (Date.now() - (M.skAt || 0) < 4000) return X.toast('返事を待っています'); M.skAt = Date.now(); tx({ t: 'skq' }, i); X.toast(`${who(i)}に頼みました`); }
+  function skAsked(fr) {
+    if (!M.skins[fr]) return; M.skFrom = fr;
+    open(`<h2>${who(fr)}があなたのスキンをほしがっています</h2><p class="note">あげると、相手の保存枠にあなたのスキン（回答者の見た目）が入ります</p><div class="col"><button class="b main" data-a="onSkAns" data-k="swap">交換する（相手のももらう）</button><button class="b" data-a="onSkAns" data-k="give">あげる</button><button class="b warn" data-a="onSkAns" data-k="no">あげない</button></div>`);
+  }
+  function skAns(k) { close(); const fr = M && M.skFrom; if (fr == null) return; M.skFrom = null; tx({ t: 'ska', k }, fr); if (k === 'swap') keepSkin(fr); }
+  function keepSkin(i) { const k = M.skins[i] && M.skins[i].a; if (!k) return; const S = X.S, j = JSON.stringify(k); if (S.mine.some(m => JSON.stringify(m) === j)) return X.toast('そのスキンはもう保存してあります'); if (S.mine.length >= 12) return X.toast('保存枠がいっぱいです（スキン画面で消してね）'); S.mine.push(k); X.save(); X.toast(`${who(i)}のスキンを保存しました`); }
   function toLobby() { if (!M || M.lobby) return; tx({ t: 'lobby', r: M.round }); lobby(); }
   function setCfg(k, v) {
     if (!M || !M.host || !M.lobby) return; const c = Object.assign({}, M.cfg);
@@ -519,7 +530,7 @@ window.Online = function (X) {
     cap(w, t) { if (!mute && isA() && !M.over) tx({ t: 'cap', r: M.round, w, x: t }); },
     snd(k) { if (isA()) tx({ t: 'snd', r: M.round, k, by: G().lastBy }); },
     A: {
-      on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onLobby: toLobby, onLobbyGo: lobbyGo, onCfg: d => setCfg(d.k, d.v), onSay: say, onHintQ: hintQ, onHit: hit, onWall: hitWall,
+      on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onLobby: toLobby, onLobbyGo: lobbyGo, onCfg: d => setCfg(d.k, d.v), onSay: say, onHintQ: hintQ, onSkReq: d => skReq(d.i), onSkAns: d => skAns(d.k), onHit: hit, onWall: hitWall,
       onRejoin() { rejoin(); },
       onQuit() { open('<p>オンライン対戦をやめますか？</p><div class="two"><button class="b" data-a="close">もどる</button><button class="b warn" data-a="quit">やめる</button></div>'); },
       onAuto() { if (Q && !M.over && tx({ t: 'auto', r: M.round }, M.owner) && Q.ph === 'wall') Q.walling = true; },
