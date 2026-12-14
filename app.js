@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.50.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.51.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -56,7 +56,7 @@
   const poolOf = (lv, ru = rule1()) => ru ? rulePool(ru) : genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
   const statKey = (lv, j, g) => lv + '.' + j + (g ? '.g' : '');
   const MATCH = ['game', 'qgame'];   // 試合中の画面
-  const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
+  const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres', 'onwatch'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
   function show(name, html, cls) {
     scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
     app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;

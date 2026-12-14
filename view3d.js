@@ -514,7 +514,7 @@
     }
     if (fallS) { const a = Math.min(clock - fallS.t, 1.7), h = Math.max(0, 8 * a - 4.7 * a * a); cam.position.y += h; cam.rotation.set(Math.min(1.1, me.pitch + a * .9) - (a > .85 ? (a - .85) * 1.6 : 0), me.yaw + a * 1.4, Math.sin(a * 5) * .25); hand.visible = false; if (clock - fallS.t < 2) awake = Math.max(awake, now + 60); }   // 飛び上がって、くるくる落ちてくる   // 勝ちの締め：落ちながら「勝ちぃぃ！」
     // 手
-    const hx = Math.min(.42, cam.aspect * .46), sw = Math.max(0, 1 - (clock - swing) / .25); hand.scale.x = MIR ? -1 : 1; hand.position.set(MIR ? -hx : hx, -.5 + bob * .4 - Math.sin(sw * Math.PI) * .06, -.95 - Math.sin(sw * Math.PI) * .22); hand.held.position.set(-.17, .02, -.08);
+    const hx = Math.min(.42, cam.aspect * .46), sw = Math.max(0, 1 - (clock - swing) / .25); hand.scale.x = MIR ? -1 : 1; hand.position.set(MIR ? -hx : hx, -.5 + bob * .4 - Math.sin(sw * Math.PI) * .06, -.95 - Math.sin(sw * Math.PI) * .22); if (hand.held) hand.held.position.set(-.17, .02, -.08);
     // マスのキャラ
     list().concat(cfg.inBoss ? items : []).forEach((it, i) => {
       if (!it.o) return; const p = Math.min(1, (clock - it.pop) / .22); it.o.scale.setScalar(still() ? 1 : p < 1 ? .5 + p * .5 + Math.sin(p * Math.PI) * .22 : 1);
