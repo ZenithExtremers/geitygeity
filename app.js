@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.48.3', KEY = 'geitygeity.v1';
+  const VERSION = '2.49.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -291,6 +291,19 @@
     return { mode, lv, pool: p, genre: genre().length, helper: p.some(isFood) ? 'obesity' : pick(Object.keys(HELP)), judge: mode === 3 ? 'movie' : S.judge, ans, av: av || zeros(n).map(() => rv), slots: Array(n).fill(null), v: zeros(n), rows: [], say: '' }   // 最初の「さあ、当ててみて」は出さない;
   }
   // ロング（長い棚）と特別ルールの準備
+  // お題のタイトル：答えのキャラやジャンルから作る。ジャンルのお題・推しのお題は答えも作り直す
+  function odai(g, ru, L) {
+    if (ru === 'diet') return 'オベシティに自分の食生活を当てさせてみた！';
+    if (ru === 'opp') return '反対のティを当てさせてみた！';
+    const nm = x => BY[base(x)].name, n = g.ans.length;
+    if (g.shape === 'stack') return `${nm(g.topCh)}を燃やさずに当ててみた！`;
+    if (L.long) return `${n}マスの長い棚を当ててみた！`;
+    if (g.dokkiri) return `${n}体の並び順、当てられる？`;   // ドッキリ回は答えをいじらない
+    const r = Math.random(), cats = [...new Set(g.pool.map(x => BY[x].cat))].filter(c => g.pool.filter(x => BY[x].cat === c && x !== 'hamster').length >= 3);
+    if (r < .4 && cats.length >= 2) { const c = pick(cats), name = CATS.find(x => x[0] === c)[1]; g.ans = makeAnswer(g.pool.filter(x => BY[x].cat === c && x !== 'hamster'), n); g.theme = c; return pick([`${name}だけで並べてみた！`, `${name}のティだけで当てさせてみた！`]); }
+    if (r < .75 && n >= 4) { const id = pick(g.ans.filter(x => base(x) !== 'hamster')) || g.ans[0], k = n >= 6 ? 3 : 2, idx = g.ans.map((_, i) => i).sort(() => Math.random() - .5); g.ans = g.ans.map(x => x === id ? pick(g.ans.filter(y => y !== id)) || x : x); idx.slice(0, k).forEach(i => { g.ans[i] = id; }); g.ans = g.ans.map(x => x); return pick([`${nm(id)}が${k}体まぎれこんでる！`, `${nm(id)}推しの棚を当ててみた！（${k}体）`]); }
+    return pick([`${nm(g.ans[0])}から始まる並びを当ててみた！`, `${n}体の並び順、当てられる？`]);
+  }
   function special(g) {
     const L = LEVELS[g.lv], ru = rule1();
     if (ru) sel = g.pool.find(x => x !== 'hamster') || STAR;
@@ -637,7 +650,9 @@
   }
   // 「もういない」とわかったキャラは、えらび中から外す（手が進んで描き直すたび）
   function unsel() { try { if (G && G.rule === 'diet' && sel && !isFood(base(sel))) { const f = curPool().find(x => isFood(x)); if (f) sel = f; } if (G && !G.fin && sel && outs().has(sel)) { const o = outs(), c = curPool().find(x => !o.has(x)); if (c) setTimeout(() => { if (G && outs().has(sel)) choose(c); }, 0); } } catch (_) { } }
+  const odaiTag = () => { const st = $('#stage'); if (G && G.title && st && !st.querySelector('.odai')) { const d = document.createElement('div'); d.className = 'odai'; d.textContent = G.title; st.append(d); } };
   function stage(isNew) {
+    setTimeout(odaiTag, 0);
     unsel();
     const L = LEVELS[G.lv], n = G.slots.length, last = G.rows[G.rows.length - 1], old = isNew && last, was = G.rows.length > 1 ? G.rows[G.rows.length - 2].r.marks : [];
     if (pos >= n) pos = 0;
@@ -932,7 +947,7 @@
     }
     if (G.mode === 2) return round();
     const L = LEVELS[G.lv];
-    show('result', `<div class="mid"><p class="big">${G.duel && G.duel.lost ? 'CPUに先に当てられた…' : G.bot && G.win && G.bot.last ? 'CPUに先に当てられた…' : G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
+    show('result', `<div class="mid"><p class="big">${G.duel && G.duel.lost ? 'CPUに先に当てられた…' : G.bot && G.win && G.bot.last ? 'CPUに先に当てられた…' : G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${G.title ? `<p class="odaiR">${G.title.replace(/[<>&]/g, '')}</p>` : ''}${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}" ${G.win ? 'data-again="1"' : ''}>もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
     see();
   }
@@ -1069,7 +1084,7 @@
     resume() { stop(); G = S.game; if (G && G.mode === 2) { T = Object.assign({ lv: G.lv, round: 1, moves: [0, 0], manual: S.manual }, S.gameT || {}); G.chant = null; busy = false; sel = STAR; tab = 'all'; word = ''; return pass(guesser(), '回答者', 'つづきから遊びます。', 'game'); }   /* 2人用：回答者に渡すところから */
     if (G) { G.chant = null; if (G.bot) { G.bot.go = 0; } } busy = false; sel = STAR; tab = 'all'; word = ''; game(); },   // 途中の掛け声・CPUの入室待ちは持ちこさない（つづきから止まらないように）
     start1(d) { if (S.rival === 'duel' && S.judge === 'movie') return duelSet(d.lv); if (S.game && scr === 'lv1') return ask('途中のゲームがあります。新しく始めると消えます。', '始める', 'force" data-lv="' + d.lv); A.force(d); },
-    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); special(G); if (movie()) { if (!G.shape && !G.rule) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); } if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); },
+    force(d) { close(); stop(); View3D.bot(null); botSkin = null; G = newGame(1, d.lv, makeAnswer(poolOf(d.lv), LEVELS[d.lv].n)); special(G); if (movie() && S.rival !== 'duel') G.title = odai(G, rule1(), LEVELS[G.lv]);   /* 8 お題のタイトル（お題に合わせて答えも決める） */ if (movie()) { if (!G.shape && !G.rule) { G.ans2 = short(makeAnswer(G.pool, G.ans.length)); G.av2 = G.av.slice(); } if (S.rival === true) { G.bot = { turn: 0, last: 0, hk: '', hn: 0, hit: S.botHit !== false, far: false }; G.free = true; } } if (d.again) G.again = true; keep(); opening(); game(); if (G.title) { $('#fx').innerHTML = ''; const b = document.createElement('div'); b.className = 'odaiBig'; b.textContent = G.title; $('#fx').append(b); } },
     start2: d => start2(d.lv), swap() { T.round = 2; setRound(); }, hide,
     auto() { fill(makeAnswer(G.pool, G.slots.length)); },
     reset() { if (!busy && myT()) { if (movie()) { if (G.slots.includes(null) && !G.chant) chant(sel); } else fill(stars(G.slots.length)); } },

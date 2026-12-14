@@ -366,3 +366,7 @@ h1{-webkit-text-stroke:0}
 .nm { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 3px solid #23262c; border-radius: 12px; background: #fff; color: #23262c; }
 
 #fx .lava{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,rgba(255,200,40,.0),rgba(255,90,20,.55) 55%,rgba(170,20,0,.92));animation:lavaIn 3.4s ease-in both}@keyframes lavaIn{0%,25%{opacity:0}100%{opacity:1}}
+.odai{position:absolute;left:50%;top:6px;transform:translateX(-50%);max-width:92%;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:5}
+#fx .odaiBig{position:absolute;left:6%;right:6%;top:30%;padding:16px 12px;border-radius:18px;background:linear-gradient(135deg,#ffd60a,#ff8a1f);color:#1a1a1a;font-size:24px;font-weight:900;text-align:center;line-height:1.35;box-shadow:0 8px 0 rgba(0,0,0,.25);animation:odaiIn 2.8s ease both}
+@keyframes odaiIn{0%{opacity:0;transform:scale(.6) rotate(-4deg)}12%{opacity:1;transform:scale(1.06) rotate(1deg)}20%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-30px)}}
+.odaiR{display:inline-block;margin:4px auto;padding:4px 12px;border-radius:999px;background:#ffd60a;color:#1a1a1a;font-weight:800;font-size:13px}
