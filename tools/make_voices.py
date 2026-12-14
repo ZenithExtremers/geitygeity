@@ -199,6 +199,9 @@ KUCHI = json.loads(subprocess.check_output(['node', '-e', 'console.log(JSON.stri
 for cid, (t1, t2) in KUCHI.items():
     clips[f'k.{cid}'] = say('q', t1, 1.2, 9, '？' in t1)
     clips[f'k.{cid}.x'] = say('q', t2, 1.25, 10, '？' in t2)
+# 9 答えの部屋で会話：隠れている最後の1体の声（だれかわからないように、同じ声）
+for k, t in [('yes', 'はい。'), ('no', 'いいえ。'), ('saa', 'さあね。'), ('himitsu', 'ヒミツだよ。'), ('fufu', 'ふふふ。'), ('shiran', '知らないなあ。'), ('hm', 'うーん、そうだなあ。')]:
+    clips['z.' + k] = say('h', t, 1.1, 2)
 clips['q.dokkiri'] = say('q', 'ドッキリ大成功！全部同じでした！', 1.15, 1 + UP)
 clips['q.kanning'] = say('q', 'カンニング手伝うな！', 1.15, UP)
 clips['q.duelgo'] = say('q', 'さあ、勝負！', 1.1, UP)

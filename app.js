@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.49.3', KEY = 'geitygeity.v1';
+  const VERSION = '2.49.4', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -361,7 +361,23 @@
   const sniffBtn = () => G && G.rule === 'diet' && G.mode === 1 && !G.duel && !G.sniffed && !G.fin ? `<button class="round sniff1" data-a="sniff">においを<b>かぐ</b></button>` : '';
   const fight = () => G && (G.trio && On.rival || G.bot) ? `<button class="round ham1" data-a="ham1">ハンマー<b>${hamLeft()}</b></button>` : '';
   // 「話す」：答え教えてよ など。殴り合いのモードでは、あおりも出す
-  const talkBtn = () => `<button class="round tau1" data-a="tau1">話す</button><div class="taunts" hidden>${Object.entries(G && (G.trio || G.bot) ? { ...ASK, ...TAUNT } : ASK).map(([k, t]) => `<button data-a="tau" data-k="${k}"${TAUNT[k] ? ' class="bad"' : ''}>${t}</button>`).join('')}</div>`;
+  const talkBtn = () => `<button class="round tau1" data-a="tau1">話す</button><div class="taunts" hidden>${G && G.fin && G.mode !== 3 && !G.duel && !G.fin.talked ? '<button data-a="finTalk" class="fin">答えに話しかける（1回）</button>' : ''}${Object.entries(G && (G.trio || G.bot) ? { ...ASK, ...TAUNT } : ASK).map(([k, t]) => `<button data-a="tau" data-k="${k}"${TAUNT[k] ? ' class="bad"' : ''}>${t}</button>`).join('')}</div>`;
+  // 9 答えの部屋で会話：隠れている最後の1体に1回だけ話しかける（ヒント／お前は〇〇か？／何か言って）。うそつきはうそ、あやしいのはとぼける
+  const LIAR = ['falsity', 'falsbesity'], DODGE = ['sussity', 'identity', 'invisibility', 'manipulity'];
+  function finTalk() {
+    const t = $('.taunts'); if (t) t.hidden = true; const f = G && G.fin; if (!f || f.talked || busy || G.done) return;
+    const c = f.cand.filter(x => !f.out.includes(x));
+    open(`<h2>答えに話しかける</h2><p class="note">隠れている最後の1体に、1回だけ聞ける</p><div class="col"><button class="b" data-a="finAsk" data-k="hint">ヒントちょうだい</button>${c.map(x => `<button class="b" data-a="finAsk" data-k="you" data-id="${x}">お前は${BY[base(x)].name}か？</button>`).join('')}<button class="b" data-a="finAsk" data-k="say">何か言ってよ</button></div>`);
+  }
+  function finAsk(k, id) {
+    close(); const f = G && G.fin; if (!f || f.talked) return; f.talked = 1; keep(); const b0 = $('[data-a=finTalk]'); if (b0) b0.remove(); const me = base(f.id), g = G, liar = LIAR.includes(me), dodge = DODGE.includes(me);
+    const q = k === 'hint' ? 'ヒントちょうだい' : k === 'you' ? `お前は${BY[base(id)].name}か？` : '何か言ってよ';
+    let a, v;
+    if (k === 'you') { const yes = base(id) === me; if (dodge) [a, v] = ['さあね', 'z.saa']; else [a, v] = (yes !== liar) ? ['はい', 'z.yes'] : ['いいえ', 'z.no']; }
+    else if (k === 'hint') { if (dodge) [a, v] = ['ヒミツだよ', 'z.himitsu']; else { const others = f.cand.map(base).filter(x => x !== me), who = liar && others.length ? pick(others) : me, h = hintLine(who); a = h.t; v = 'z.hm'; } }
+    else [a, v] = pick([['ふふふ…', 'z.fufu'], ['知らないなあ', 'z.shiran'], ['ヒミツだよ', 'z.himitsu']]);
+    cap1('a', q); Promise.resolve(Voice.say('a.t.hint')).then(() => sleep(900)).then(() => { if (G !== g) return; cap1('c', `？？？「${a}」`); Voice.say(v, .95); if (k === 'hint' && v === 'z.hm') { const m = $('#mut'); if (m) m.textContent = '？？？：' + a; } });
+  }
   const hamBtn = () => { const b = $('.ham1'); if (b) { const n = hamLeft(); b.disabled = !n; b.querySelector('b').textContent = n; } };
   /* ---------- CPUのライバル（1人用：交代で答える。殴る・ハンマー・あおる） ---------- */
   const ASK = { hint: 'ヒントちょうだい', ask: '答え教えてよ', rich: 'めっちゃ金持ちだよ', wait: 'ちょっと待って', nice: 'ナイス！', hard: 'むずすぎ！', got: 'わかったかも', uso: 'うそだろ！？', give: '降参…' }, NOPE = { ask: ['教えるわけないでしょ', 'q.noans'], rich: ['お金じゃ教えないよ', 'q.norich'] };
@@ -1113,6 +1129,7 @@
     go: () => submit(),
     slot(d) { if (G && G.duel && G.duel.view) return duelHit(+d.i); put(+d.i, sel); },
  ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
+    finTalk() { finTalk(); }, finAsk(d) { finAsk(d.k, d.id); },
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
     rival(d) { S.rival = d.k === 'duel' ? 'duel' : d.k === '1'; save(); levels(false); }, botHit(d) { S.botHit = d.k === '1'; save(); levels(false); }, face(d) { S.face = d.k === '1'; save(); levels(false); },

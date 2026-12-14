@@ -248,7 +248,7 @@ dialog ul{text-align:left;padding-left:1.2em;margin-bottom:14px;font-weight:600}
 /* あおる（回答者2人・CPUのライバル） */
 .tau1{bottom:10px;right:84px;background:#7a1fa0d0;font-size:12px}
 .taunts{position:absolute;right:84px;bottom:84px;z-index:72;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;left:8px;max-height:min(46vh,330px);overflow:auto;padding:6px;background:rgba(255,255,255,.55);border-radius:14px;-webkit-overflow-scrolling:touch}.taunts[hidden]{display:none}
-.taunts button{background:#fff;border:2.5px solid var(--ink);border-radius:9px;font-size:12px;font-weight:700;padding:6px 3px;line-height:1.15}.taunts button.bad{background:#ffe1dc}
+.taunts button{background:#fff;border:2.5px solid var(--ink);border-radius:9px;font-size:12px;font-weight:700;padding:6px 3px;line-height:1.15}.taunts button.bad{background:#ffe1dc}.taunts button.fin{grid-column:1/-1;background:#ffd60a}
 .cap .c{color:#ffa94d}
 @media (max-height:700px){.tau1{bottom:6px;right:66px}.taunts{right:66px;bottom:66px;left:8px}}
 
