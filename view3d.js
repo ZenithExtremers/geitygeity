@@ -30,7 +30,7 @@
     const lift = b.far && b.z > cfg.z - 1.1 && b.z < -.7 ? 1.05 : 0;   // 棚の向こうの段に立つ
     riv.p = [b.x, b.y + lift, b.z, b.yaw, 0]; awake = Math.max(awake, now + 200);
   }
-  let close = null, rv = null, rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
+  let cut = null, close = null, rv = null, rem = null, dash = [], base = 0, cheerT = -9, sent = 0, pose = '';
   const isQ = () => !!st && st.role === 'q', live = () => !!st && !!st.live;
   const MIR = true; globalThis.MIRROR3D = MIR;   // 画面を左右反転して描く：隣の部屋は出題者から見て右（回答者から見て左）。棚は左から1マス目のまま
   const me = { x: 0, z: 1.4, yaw: 0, pitch: -.36, bob: 0, y: 0, vy: 0, step: 0 }, stick = { x: 0, y: 0, id: null }, keys = {};
@@ -110,7 +110,7 @@
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
-    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
+    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
     mItems = []; mAns = []; oAns = []; qAns = []; wideS = null; fallS = null; cfg = { shape: shape || 'line', segs: segs || null, top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     // 溝の手前の壁の下に、出題者側から掘った空間（答えのティが座る）。nw：幅、nh：高さ
@@ -284,8 +284,9 @@
     }
     const P = cfg.pil, L = Math.max(0, Math.min(max, left));
     let hit = false; P.b.forEach((o, k) => { const on = k < L; if (o.visible && !on && P.left > L) { hit = true; const f = o.clone(); world.add(f); bits.push({ o: f, t: clock + .9, vx: 0, vy: 1.5, vz: 0, burn: true }); } o.visible = on; });   // 崩れた段はマグマに落ちて燃える
+    if (hit) { cut = { t: clock, dur: L === 0 ? 5 : 2, fin: L === 0, X, Z, y0: P.top.position.y }; wake(5500); }   // 燃える専用ムービー（1段ずつは短く、全部崩れたら長め）
     if (hit && V.onPillar) V.onPillar(topId, L);
-    P.left = L; P.top.position.set(X, -.36 + P.h * L, Z); wake(400);
+    P.left = L; if (!(cut && cut.fin)) P.top.position.set(X, -.36 + P.h * L, Z); wake(400);
   }
   function burst(x, y, z, s) {
     if (still()) return;
@@ -397,13 +398,28 @@
     }
     if (ham) { const a = clock - ham.t, y = a < .22 ? 3.2 - a / .22 * 3 : .2; ham.o.position.y = y; ham.o.rotation.z = a < .22 ? -.6 + a / .22 * .6 : 0; if (a > .9) { drop(ham.o); ham = null; } else awake = Math.max(awake, now + 60); if (ham && riv) { ham.o.position.x = riv.o.position.x; ham.o.position.z = riv.o.position.z; } }
     // 勝ったとき：自分の姿を前から見る
-    hand.visible = !win && !close && !rv;
+    hand.visible = !win && !close && !rv && !cut;
     if (close) {   // 最後の1体の顔に寄る
       const p = bossItem.g.position, s = bossItem.s, k = Math.min(1, (clock - close.t) / 1.1), e = still() ? 1 : k * k * (3 - 2 * k); cam.position.set(close.f[0] + (p.x - close.f[0]) * e, close.f[1] + (p.y + s * .5 + .35 - close.f[1]) * e, close.f[2] + (p.z + 3.1 - close.f[2]) * e); cam.lookAt(p.x, p.y + s * .5, p.z);   // 寄りすぎないように半歩引く
     }
     if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
     // 結果：出題者の位置から、棚と回答者を見る
-    if (rv) {
+    if (cut) {   // 燃える専用ムービー
+      const a = clock - cut.t, P = cfg && cfg.pil;
+      if (a > cut.dur || !P) { cut = null; if (P && P.top) P.top.visible = !P.gone; }
+      else {
+        const k = Math.min(1, a / cut.dur), ang = -.25 - k * (cut.fin ? 1.1 : .5), r = cut.fin ? 3.2 - k * .6 : 2.6;
+        cam.position.set(cut.X + Math.sin(ang) * r, cut.fin ? 1.6 - k * .5 : 1.3, cut.Z - Math.cos(ang) * r); cam.lookAt(cut.X, cut.fin ? Math.max(-.2, P.top.position.y + .3) : .6, cut.Z);
+        if (cut.fin) {
+          const ch = P.top.children[0];
+          if (a > .9) { const f = Math.min(1, (a - .9) / 1.1); P.top.position.y = cut.y0 + (-.75 - cut.y0) * f * f; }   // てっぺんのティがマグマへ落ちる
+          if (a > 2 && ch && ch.material) { const d = Math.min(1, (a - 2) / 2); ch.material.color.setRGB(1 - d * .8, 1 - d * .9, 1 - d * .95); P.top.scale.setScalar(1 - d * .7); }   // 焦げて小さくなる
+          if (a > 1.9 && clock > (cut.fx || 0)) { cut.fx = clock + .22; boomAt(cut.X, -.2, cut.Z); }
+          if (a > 4.7) P.gone = true;
+        } else if (clock > (cut.fx || 0) && a > .7) { cut.fx = clock + .35; boomAt(cut.X, -.2, cut.Z); }
+        awake = Math.max(awake, now + 200);
+      }
+    } else if (rv) {
       const hw = cfg.n / 2 + .8, d = Math.max(3.8, hw / (Math.tan(FOV * RAD / 2) * cam.aspect)), zc = cfg.z - .2, a = clock - rv.t, j = rv.w && !still() && a < 3.2;
       if (cfg.shape === 'stack') { const h = cfg.n * 1.02, d2 = Math.max(4.5, (h / 2 + 1.2) / Math.tan(FOV * RAD / 2)); cam.position.set(-.5, h / 2 + .4, zc - d2); cam.lookAt(-.5, h / 2 - .36, zc); } else {
       cam.position.set(0, .7 + d * .34, zc - d); cam.lookAt(0, .05, zc + .35); }
@@ -496,7 +512,7 @@
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
-    calm() { close = null; win = null; rv = null; turn = null; wideS = null; fallS = null; if (self) { drop(self); self = null; } },
+    calm() { cut = null; close = null; win = null; rv = null; turn = null; wideS = null; fallS = null; if (self) { drop(self); self = null; } },
     // 回答者2人：もう1人の位置（p＝[x, y, z, 向き, 上下]）とスキン
     // CPUのライバル：c＝スキン（null で消す）、goal＝[x, z] か マスの番号 か 'boss'、aggro＝じゃまをしに来る
     bot(c, far) { if (!c) { bot = null; if (riv) { drop(riv.o); riv = null; } return; } if (!bot) bot = { c, far: !!far, x: far ? 1.5 : me.x + 1.3, z: far ? -2.4 : me.z, y: 0, vy: 0, yaw: 0, kn: { x: 0, z: 0 }, goal: null, aggro: false, cool: 0, hitT: -9 }; bot.c = c; wake(300); },

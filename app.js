@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -732,7 +732,7 @@
       Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => G === g && me && $('.stage.fp') && !G.fin && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
-  const lose = () => { busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };
+  const lose = () => { if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };
 
   function rowHtml(r, i, isNew) {
     const man = !!r.say, j = man ? 'movie' : G.judge;
@@ -826,6 +826,8 @@
   }
   View3D.onPillar = (id, left) => { if (!G || !id || isFood(id)) return; snd('scream'); cap1('a', `${BY[id].name}「ぎゃああああ！」`); };   // 柱が崩れると、てっぺんのティが悲鳴
   View3D.onLava = () => { if (!G || G.rule !== 'diet') return; snd('zero'); cap1('a', 'オベシティ「あちっ！」'); };   // マグマに乗ったら足場に戻される
+  // 縦タワーで三色の柱が全部崩れた：燃えるムービー（約5秒）を見せてから結果へ
+  function burnLose() { busy = true; lock(); const g = G, go = () => { if (G !== g) return; if (g.burnShown < 3) return later(go, 300); later(() => { if (G !== g) return; subtitle('そこまで！', 0); snd('lose'); Voice.say('q.end'); }, 5200); later(result, 7600); }; later(go, 300); }
   // ダイエット回（動画）：残り手数の柱を壊すときの出題者、オベシティのひとこと
   function dietTalk(g, row, win, kb) {
     if (G !== g || g.rule !== 'diet' || g.shape !== 'stack' || win || g.done || g.fin) return;   // セリフはダイエット回だけ
