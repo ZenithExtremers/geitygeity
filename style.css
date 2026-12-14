@@ -364,3 +364,5 @@ h1{-webkit-text-stroke:0}
 .rivtag{position:absolute;z-index:62;transform:translate(-50%,-100%);font:800 12px/1 inherit;font-family:inherit;padding:4px 9px;border-radius:999px;border:2px solid #14213d;background:#1e9e57;color:#fff;white-space:nowrap;pointer-events:auto}
 .rivtag[data-side=l],.rivtag[data-side=r]{transform:translate(-50%,-50%);background:#14213d;font-size:13px;padding:6px 10px}
 .nm { width: 100%; box-sizing: border-box; font: inherit; font-size: 18px; padding: 10px 12px; border: 3px solid #23262c; border-radius: 12px; background: #fff; color: #23262c; }
+
+#fx .lava{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,rgba(255,200,40,.0),rgba(255,90,20,.55) 55%,rgba(170,20,0,.92));animation:lavaIn 3.4s ease-in both}@keyframes lavaIn{0%,25%{opacity:0}100%{opacity:1}}
