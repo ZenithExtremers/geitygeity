@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.2', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -321,7 +321,7 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ tries: G.shape === 'stack' && !G.free && !G.fin ? { left: LEVELS[G.lv].turns - G.rows.length, max: LEVELS[G.lv].turns, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); el.setAttribute('aria-label', label(i)); }); tried(); goBtn(); }
@@ -781,7 +781,8 @@
     if (row.g.includes('hamster')) { S.dex.hamster = 1; save(); }   // 答えに出ないので、聞いたら図鑑に入れる
     const kb = (G.kept || []).filter(Boolean).length;   // この手の前に当たっていた数
     let rep;
-    const n = G.ans.length, win = row.r.win, mv = movie(), over = !win && !G.free && G.rows.length >= LEVELS[G.lv].turns && !(mv && row.r.hit + row.r.semi === n),   // あとは切りかえるだけなら、まだ終わらない
+    const zeroHit = G.shape === 'stack' && !G.free && !row.r.win && row.r.hit - kb <= 0 && !row.r.semi; if (zeroHit) G.burn = (G.burn || 0) + 1;   // 縦タワー：正解が1つもない手だけ三色の柱が崩れる。3段なくなったら負け
+    const n = G.ans.length, win = row.r.win, mv = movie(), over = !win && !G.free && (G.rows.length >= LEVELS[G.lv].turns || G.burn >= 3) && !(mv && row.r.hit + row.r.semi === n),   // あとは切りかえるだけなら、まだ終わらない
       rep0 = mv && !row.say ? reply(G.ans, row.g, G.ans.map((_, i) => kept(i) || semi(i))) : null, _r = (rep = rep0), newSemi = !mv && row.r.semi, two = win && mv && !!G.ans2 && !G.top;   // two：1段目を全部当てた。2段目へ
     if (rep && G.mode !== 3 && !(G.duel && G.duel.on) && !win) {   // 部分一致の言い回し（反対・近い・似てる・ちょっと正解）
       const put = row.g.map((x, i) => x && row.r.marks[i] !== 'hit' ? [base(x), i] : null).filter(Boolean), A = i => G.ans[i] && base(G.ans[i]);
@@ -803,6 +804,7 @@
     if (G.duel && !win && !subMiss) G.duel.turn = 1;   // 対面：次は相手がこちらの答えを当てに来る   // 回答者2人：聞いた人を覚えて、番を交代
     if (two) keep(); else if (more) { makeBoss(); keep(); } else if (win || over) finish(win); else keep();   // 先に記録してから演出（途中で閉じても結果が残る）
     if (mv) stage(true); else game(true);
+    if (zeroHit) { const g = G, go = () => { if (G !== g) return; if (View3D.busy || Voice.left() > 300) return later(go, 200); g.burnShown = g.burn; v3(); }; later(go, 900); }   // 不正解を壊し終わってから柱を壊す
     if (row.done) { if (two) { busy = true; lock(); snd('swell'); return later(row2, 2400); } if (!more) react(row.say, win, 700); if (win || over) wrap(win, more); return; }   // オンライン：出題者がもう話して、こわし終わっている
     if (two || more) return rowDone(two);   // オンライン：出題者がもう話して、こわし終わっている
     subtitle(say, 0);
@@ -831,7 +833,7 @@
     let p = Promise.resolve();
     if (two && Math.random() < .4) p = p.then(() => say1('q', 'どうやってんだよ。', 'q.d.how')).then(d => wait1(d, .3));
     if (!g.free) {
-      const first = !g.burned; g.burned = true;
+      const first = !g.burned; if (row.r.hit - kb > 0 || row.r.semi) return p; g.burned = true;
       if (first || Math.random() < .3) p = p.then(() => say1('q', first ? 'ランチ燃やすからな。' : '今からやるからな。', first ? 'q.d.burn' : 'q.d.yaru')).then(d => wait1(d, .2)).then(() => Math.random() < .5 && say1('o', 'やめろやめろやめろ！', 'o.d.stop'));
     }
     if (rest === 1 && Math.random() < .5) p = p.then(d => wait1(d, .3)).then(() => say1('o', 'あっ、余裕じゃん！', 'o.d.yoyu'));
