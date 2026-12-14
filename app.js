@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.46.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.46.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -820,6 +820,7 @@
     p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => { if (lol && G === g) { cap1(D ? 'c' : 'q', '＊笑う＊'); snd('laugh'); return sleep(1300); } }).then(() => react(key, win)).then(() => dietTalk(g, row, win, kb));
     if (win || over) wrap(win, more);
   }
+  View3D.onLava = () => { if (!G || G.rule !== 'diet') return; snd('zero'); cap1('a', 'オベシティ「あちっ！」'); };   // マグマに乗ったら足場に戻される
   // ダイエット回（動画）：残り手数の柱を壊すときの出題者、オベシティのひとこと
   function dietTalk(g, row, win, kb) {
     if (G !== g || g.rule !== 'diet' || g.shape !== 'stack' || win || g.done || g.fin) return;
