@@ -14,7 +14,7 @@ eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()
 class Lazy:
     def __init__(self, *a): self.a = a
     def key(self): return __import__('hashlib').md5(json.dumps(self.a, ensure_ascii=False).encode()).hexdigest()[:12]
-    def make(self): return _fast1(*self.a[1:4]) if self.a[0] == 'fast' else _say(*self.a[1:7])
+    def make(self): return _fast1(*self.a[1:4]) if self.a[0] == 'fast' else _scream(*self.a[1:4]) if self.a[0] == 'scream' else _say(*self.a[1:7])
 def say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     global LAST; LAST = (who, text, speed, ask, fixed, tone); return Lazy('say', who, text, speed, tone, ask, fixed) if not tone else Lazy('say', who, text, speed, tone, ask, fixed, 'tone')   # 'tone'：声の高さが効いていなかった分を作り直す印
 def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
@@ -38,6 +38,26 @@ def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     x = x / np.sqrt(np.mean(x ** 2)) * .16
     x = np.tanh(x * 1.1) / 1.1
     k = int(sr * .012); x[:k] *= np.linspace(0, 1, k); x[-k:] *= np.linspace(1, 0, k)
+    return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
+                          input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
+
+def _scream(text, top, seed):
+    # ティの悲鳴：高い声で「ぎゃああ」と伸ばし、ふるえながら上がって最後に落ちる。息まじりにしてかすれさせる
+    rng = np.random.default_rng(seed); e = eng['a']; e.set_speed(.5); e.add_half_tone(6)
+    x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
+    sr = e.get_sampling_frequency(); loud = np.where(np.abs(x) > .012)[0]; x = x[max(0, loud[0] - int(sr * .01)):loud[-1] + int(sr * .03)]
+    f0, t = pyworld.harvest(x, sr, f0_floor=120, f0_ceil=900); sp = pyworld.cheaptrick(x, f0, t, sr); ap = pyworld.d4c(x, f0, t, sr)
+    v = np.where(f0 > 0)[0]
+    if len(v):
+        a, b = v[0], v[-1]; f0[a:b + 1] = np.where(f0[a:b + 1] > 0, f0[a:b + 1], 1)   # 声のとぎれをつなぐ
+        u = np.linspace(0, 1, b + 1 - a); tt = t[a:b + 1]
+        shape = np.where(u < .15, .75 + u / .15 * .25, np.where(u < .8, 1 + (u - .15) * .25, 1.16 - (u - .8) / .2 * .5))
+        vib = 1 + .06 * np.sin(2 * np.pi * (7 + rng.random() * 2) * tt) + .025 * rng.standard_normal(len(u))
+        f0[a:b + 1] = top * shape * vib
+        ap[a:b + 1] = np.minimum(1, ap[a:b + 1] + .25)   # かすれ
+    x = pyworld.synthesize(f0, sp, ap, sr)
+    x = x / np.sqrt(np.mean(x ** 2)) * .2; x = np.tanh(x * 1.6) / 1.6
+    k = int(sr * .015); x[:k] *= np.linspace(0, 1, k); x[-int(sr * .12):] *= np.linspace(1, 0, int(sr * .12))
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
@@ -95,6 +115,9 @@ for k, t in [('burn', 'ランチ燃やすからな。'), ('yaru', '今からや�
     clips['q.d.' + k] = say('q', t, 1.1, UP)
 for k, t in [('stop', 'やめろやめろやめろ！'), ('yoyu', 'あっ、余裕じゃん！')]:
     clips['o.d.' + k] = say('o', t, .92, OB)
+# ティの悲鳴（三色の柱が崩れたとき）。3通りから選び、ティごとに速さ（高さ）を変えて鳴らす
+for i, (t, top) in enumerate([('ぎゃああああああああ！', 560), ('いやあああああああああ！', 620), ('ぎゃあああああああっ！', 520)]):
+    clips[f't.scream.{i}'] = Lazy('scream', t, top, i)
 clips['a.sub'] = say('a', '登録。', ask=True)
 clips['a.zenbu'] = say('a', '全部。', 1.2)
 for k, t in [('iya', 'いや。'), ('dan2', '2段目だよ。'), ('congrats', 'おめでとう！！')]:
