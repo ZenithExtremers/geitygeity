@@ -148,7 +148,7 @@ window.Online = function (X) {
     }
     if (d.t === 'vo2') {   // もう1人の回答者・対面の相手が置きながら言う名前
       if (d.r !== M.round || fr === M.me || typeof d.k !== 'string' || !/^[ab]\.[\w.]+$/.test(d.k)) return;
-      const k = d.k.startsWith('a.') && Voice.has('b.' + d.k.slice(2)) ? 'b.' + d.k.slice(2) : d.k;
+      const k = M.role === 'd' && d.k.startsWith('a.') && Voice.has('b.' + d.k.slice(2)) ? 'b.' + d.k.slice(2) : d.k;   /* 回答者2人は送った側の声のまま（番で高い声に替わっている）。対面は相手を高い声に */
       Voice.say(k, d.v && Number.isFinite(d.v.fit) ? { fit: Math.max(.2, Math.min(2, d.v.fit)) } : Number.isFinite(d.v) && d.v > 0 ? Math.max(.5, Math.min(2, d.v)) : 0, true); return;
     }
     if (M.role === 'd') {   // 対面のやりとり
@@ -185,7 +185,7 @@ window.Online = function (X) {
       if (d.t === 'ans') return fr === M.setter ? begin(d) : undefined;
       if (!isA() || M.over) return;
       if (fr === M.setter) { if (d.t === 'brk') return hitBy(d.i); if (d.t === 'door') return doorBy(d.k); if (d.t === 'say') return saidBy(d); if (d.t === 'auto') return auto(); }
-      if (G().trio && fr === G().trio.ids[G().trio.turn]) { if (d.t === 'bs') return slotsBy(d); if (d.t === 'bt') { const g = G(); if (g.fin && !document.querySelector('.stage.boss')) { if (g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } if (View3D.onEnter) View3D.onEnter(); return setTimeout(() => { if (G() === g && !M.over) X.submit(true); }, 600); } return X.submit(true); } }   // 2人目が先に隣の部屋で聞いた（壁をハンマーで壊した等）：持ち主も隣の部屋へ移ってから聞く
+      if (G().trio && fr === G().trio.ids[G().trio.turn]) { if (d.t === 'bs') return slotsBy(d); if (d.t === 'bt') { const g = G(); if (g.fin && !document.querySelector('.stage.boss')) { if (g.phase === 'wall') { View3D.door.forEach(k => View3D.chip(k)); opened(); } if (View3D.onEnter) View3D.onEnter(); return setTimeout(() => { if (G() === g && !M.over) X.submit(true); }, 600); } const g0 = G(); return setTimeout(() => { if (G() === g0 && !M.over) X.submit(true); }, Math.min(2500, Voice.left())); } }   /* 2人目の名前の声が言い終わってから（すぐ答え合わせすると、声が途中で切れていた） */   // 2人目が先に隣の部屋で聞いた（壁をハンマーで壊した等）：持ち主も隣の部屋へ移ってから聞く
       if (G().trio && fr === rival() && d.t === 'ent') return X.enterToo();   // もう1人が隣の部屋に入った：自分も入る
     } else {
       if (fr !== M.owner) return;
@@ -318,7 +318,7 @@ window.Online = function (X) {
   }
   function saidBy(d) {
     const l = text(d.k, d.id); if (!l) return; const g = G(); if (g.done) return;
-    mute = true; X.caption('q', l[0]); Voice.say(l[1]); mute = false; g.say = l[0]; if (g.phase === 'ask') { g.said = l[0]; push(); settle(); }
+    mute = true; X.caption('q', l[0]); Voice.say(l[1]); mute = false; M.ans.filter(i => i !== M.me && i !== M.setter).forEach(i => tx({ t: 'vo', r: M.round, k: l[1], v: 0 }, i));   /* 出題者の返事の声を、もう1人の回答者にも（出題者には送り返さない） */ g.say = l[0]; if (g.phase === 'ask') { g.said = l[0]; push(); settle(); }
   }
   // 全部こわして、何か言ったら、その手はおしまい
   function settle() {
@@ -481,7 +481,7 @@ window.Online = function (X) {
   View3D.poseOn = () => rival() >= 0;
   View3D.onPose = p => { if (M && M.role && !M.over) tx({ t: 'pos', p }); };
   Voice.onSay = (k, v) => { if (mute || !M || M.over) return; if (isA()) { if (!/^[ab]\.t\./.test(k)) tx({ t: 'vo', r: M.round, k, v: v || 0 }); }   /* あおり・「ヒントちょうだい」は 'tau' で届くので、声は送らない（二重に聞こえていた） */ else if ((M.role === 'b' || M.role === 'd') && CHANT.test(k)) tx({ t: 'vo2', r: M.round, k, v: v || 0 }); };   // もう1人の回答者・対面の相手が置くときの名前も、ほかの人に聞こえるように
-  const CHANT = /^[ab]\.([a-z0-9]+\.(c|f|o|of|z|zd)|zenbu)$/;
+  const CHANT = /^[ab]\.([a-z0-9]+\.(c|f|o|of|z|zd|0|1|2)|r\.[a-z]+|zenbu|dokkan|sub|unsub)$/;
   // 出題者（人）：回答者に「ヒントちょうだい」と頼まれた。答えから選んで教えるか、教えない
   function hintAskQ(fr) {
     const ans = Q.fin ? [Q.last] : Q.ans, hs = X.hintsFor(ans, Q.fin ? null : Q.ans.map((_, i) => !!((Q.kept || [])[i] || (Q.semi || [])[i]))); if (!hs.length) return; Q.hs = hs;

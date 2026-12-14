@@ -87,7 +87,7 @@ class Clips(dict):
     def __setitem__(self, k, v):
         super().__setitem__(k, v)
         L0 = LAST; p = k.split('.')
-        if k.startswith('a.') and L0 and L0[0] == 'a' and (len(p) == 3 and p[1] in CID and p[2] in ('f', 'of', 'zd', 'z') or p[1] in ('r', 't') or k in ('a.dokkan', 'a.kachii', 'a.zenbu')):   # 回答者2人の2人目の声（高い女声）
+        if k.startswith('a.') and L0 and L0[0] == 'a' and (len(p) == 3 and p[1] in CID and p[2] in ('f', 'of', 'zd', 'z', '0', '1', '2', 'c') or p[1] in ('r', 't') or k in ('a.dokkan', 'a.kachii', 'a.zenbu', 'a.sub', 'a.unsub')):   # 回答者2人の2人目の声（高い女声）
             w, t, sp, ask, fx, tn = L0; super().__setitem__('b.' + k[2:], fast('b', t, fx) if fx else say('b', t, sp, tn + 5, ask))
         globals()['LAST'] = L0
         p = k.split('.'); cid = p[3] if p[1] == 'rep' and len(p) > 3 else p[1]

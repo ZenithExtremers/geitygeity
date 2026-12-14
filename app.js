@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.7', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.8', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -482,7 +482,8 @@
   function hintPick(ans, kept, who) {
     const left = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))], self = left.filter(x => SELF[x]);
     if (self.length && Math.random() < .5) { const id = pick(self); return { t: SELF[id], v: who + '.self.' + id }; }
-    const h = pick(hintsFor(ans, kept)); return { t: h.t, v: who === 'q' ? 'q.shikata' : 'c.t.hintok', k: hintKey(h, who), pre: true };
+    const hs = hintsFor(ans, kept); if (!hs.length) return { t: 'ズルすんな！！', v: who === 'q' ? 'q.zurusuna' : 'c.zurusuna' };   /* もう当てていて教えることがない */
+    const h = pick(hs); return { t: h.t, v: who === 'q' ? 'q.shikata' : 'c.t.hintok', k: hintKey(h, who), pre: true };
   }
   function soloHintAsk(k) {
     const g = G, row = G.rows.length + (G.top ? 100 : 0) + (G.fin ? 1000 + G.fin.out.length : 0), sub = who1() === 'subscribity' && !G.hint && !G.bot;
@@ -584,7 +585,7 @@
   }
   function help1() {
     if (busy || G.hint || G.done || toNext() || G.trio || G.mirror || G.bot || G.duel) return;
-    const w = who1(), h = HELP[w], sub = w === 'subscribity'; Voice.stop();
+    const w = who1(), h = HELP[w], sub = w === 'subscribity';   /* 話している途中の声は切らない（頼む声はそのあとに続く） */
     if (sub && !G.ask1) {   // 1回目：頼むだけ。2回目のタップで登録
       G.ask1 = true; keep(); busy = true; goBtn(); speak('a', h.call);
       Promise.resolve(Voice.say(h.v)).then(d => later(() => { busy = false; goBtn(); $('.helper b').textContent = '登録する'; $('.helper').classList.add('wait'); speak('h', '登録してくれたらな'); Voice.say('h.if'); }, Math.max(1.2, d || 0) * 1000 + 900));   // 間をあけてから
@@ -1106,7 +1107,7 @@
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
   Voice.alt = () => !!(G && G.trio && G.trio.turn === 1);   // 回答者2人：2人目の番は高い声
-  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) { caption('q', 'これはだれだ？'); Voice.say('q.dare'); } }, Voice.left()); } };   // 声は切らない（言い終わってから「これはだれだ？」）
+  View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) { caption('q', 'これはだれだ？'); if (!G.mirror) Voice.say('q.dare'); } }, Voice.left());   /* もう1人の回答者には持ち主から声が届くので、自分では言わない（二重になっていた） */ } };   // 声は切らない（言い終わってから「これはだれだ？」）
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-a]');
     if (!b) {
