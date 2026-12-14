@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.49.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.49.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -664,6 +664,7 @@
       <div class="low">${G.ans.map((x, i) => !x ? '<div class="hole off"></div>' : kept(i) || G.done ? `<div class="hole open ${old && last.r.marks[i] === 'hit' && was[i] !== 'hit' ? 'new' : ''}">${svg(x, G.av[i])}</div>` : '<div class="hole">？</div>').join('')}</div>
       <div class="arm"></div><div class="cap" id="cap" aria-live="polite"></div></div>`) + comp('', 'go', '空きに<br>全部置く', 'reset', null, true), 'game mv');
     enter(old && !last.done ? last.g.map((id, i) => ({ i, id, v: last.v[i] })).filter(x => x.id && !G.slots[x.i] && !(G.broken || []).includes(x.i)) : null);
+    if (old && fp) last.r.marks.forEach((m, i) => { if (last.g[i] && !(was[i] === 'hit') && (m === 'hit' || m === 'semi')) View3D.react(i, m === 'hit' ? 'smile' : 'trouble', 2); });   // 20 リアクション顔：当たりは笑顔、登録忘れなど惜しいのは困り顔
     if (G.say) caption('q', G.say); goBtn(); tried();
   }
   function log() { open(`<h2>りれき</h2>${G.rows.length ? `<div class="shelf">${G.rows.map((r, i) => rowHtml(r, i)).join('')}</div>` : '<p>まだ聞いていません。</p>'}<button class="b" data-a="close">とじる</button>`); }

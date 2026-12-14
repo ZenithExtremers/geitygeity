@@ -111,7 +111,7 @@
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
-    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; sink = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
+    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; faces = []; sink = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
     mItems = []; mAns = []; oAns = []; qAns = []; wideS = null; fallS = null; cfg = { shape: shape || 'line', segs: segs || null, top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     // 溝の手前の壁の下に、出題者側から掘った空間（答えのティが座る）。nw：幅、nh：高さ
@@ -234,11 +234,42 @@
   const open1 = () => { door.forEach(drop); door = []; cfg.open = true; };
   // 出題者の仕事：近くまで飛んできて、1つずつこわし、もどる
   const work = (pos, at, run, it) => jobs.push({ pos, at, run, it });
+  // 20 リアクション顔：キャラの頭の上に出す表情（自作の絵）。smile=当たり、trouble=はずれ、scared=壊される直前、smug=最後の1体
+  const FACE = {};
+  function faceTex(k) {
+    if (FACE[k]) return FACE[k];
+    const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), L = (w, col) => { x.lineWidth = w; x.strokeStyle = col || '#222'; x.lineCap = 'round'; };
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(64, 60, 52, 0, 7); x.fill(); x.beginPath(); x.moveTo(52, 108); x.lineTo(64, 126); x.lineTo(76, 108); x.fill();   // 吹き出し
+    x.fillStyle = k === 'scared' ? '#bfe1ff' : k === 'trouble' ? '#ffe39a' : '#ffd60a'; x.beginPath(); x.arc(64, 60, 40, 0, 7); x.fill(); L(4); x.stroke();
+    if (k === 'smile') { L(5); x.beginPath(); x.arc(48, 56, 7, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.beginPath(); x.arc(80, 56, 7, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); x.fillStyle = '#c2185b'; x.beginPath(); x.arc(64, 68, 18, 0, Math.PI); x.fill(); x.stroke(); x.fillStyle = 'rgba(255,90,120,.5)'; x.beginPath(); x.arc(38, 72, 7, 0, 7); x.arc(90, 72, 7, 0, 7); x.fill(); }
+    if (k === 'trouble') { L(4); x.beginPath(); x.moveTo(38, 42); x.lineTo(54, 48); x.moveTo(90, 42); x.lineTo(74, 48); x.stroke(); x.fillStyle = '#222'; x.beginPath(); x.arc(48, 58, 5, 0, 7); x.arc(80, 58, 5, 0, 7); x.fill(); L(4); x.beginPath(); x.moveTo(46, 82); x.quadraticCurveTo(55, 74, 64, 82); x.quadraticCurveTo(73, 90, 82, 82); x.stroke(); x.fillStyle = '#4fc3f7'; x.beginPath(); x.moveTo(98, 34); x.quadraticCurveTo(108, 52, 98, 56); x.quadraticCurveTo(88, 52, 98, 34); x.fill(); }
+    if (k === 'scared') { x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 54, 11, 0, 7); x.arc(80, 54, 11, 0, 7); x.fill(); L(3); x.beginPath(); x.arc(48, 54, 11, 0, 7); x.stroke(); x.beginPath(); x.arc(80, 54, 11, 0, 7); x.stroke(); x.fillStyle = '#222'; x.beginPath(); x.arc(48, 55, 4, 0, 7); x.arc(80, 55, 4, 0, 7); x.fill(); x.beginPath(); x.ellipse(64, 84, 9, 12, 0, 0, 7); x.fill(); L(3, '#3a6ea5'); for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(40 + i * 14, 22); x.lineTo(40 + i * 14, 34); x.stroke(); } }
+    if (k === 'smug') { L(5); x.beginPath(); x.moveTo(38, 56); x.lineTo(58, 56); x.moveTo(70, 56); x.lineTo(90, 56); x.stroke(); L(3); x.beginPath(); x.moveTo(36, 44); x.lineTo(58, 40); x.moveTo(70, 40); x.lineTo(92, 44); x.stroke(); L(5); x.beginPath(); x.moveTo(46, 76); x.quadraticCurveTo(70, 88, 86, 70); x.stroke(); x.fillStyle = '#ffd60a'; [[104, 22], [18, 30]].forEach(([a, b]) => { x.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 11, t = i / 8 * Math.PI * 2; x.lineTo(a + Math.cos(t) * r, b + Math.sin(t) * r); } x.fill(); }); }
+    return FACE[k] = new T.CanvasTexture(c);
+  }
+  let faces = [];
+  function react(obj, k, dur, s, shake) {
+    if (!obj || still()) return; faces = faces.filter(f => { if (f.obj === obj) { obj.remove(f.sp); f.sp.material.dispose(); return false; } return true; });
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: faceTex(k), depthTest: false, transparent: true })); sp.renderOrder = 9; sp.scale.set(.62, .62, 1); const y0 = s + .3; sp.position.set(0, y0, 0); obj.add(sp);
+    faces.push({ sp, obj, k, t0: clock, t1: clock + dur, y0, shake }); wake(dur * 1000 + 200);
+  }
+  function faceLoop() {
+    faces = faces.filter(f => {
+      const a = clock - f.t0; if (clock > f.t1 || !f.obj.parent) { f.obj.remove(f.sp); f.sp.material.dispose(); if (f.shake) f.obj.position.x = f.x0 || 0; return false; }
+      const pop = Math.min(1, a / .18); f.sp.scale.set(.62 * pop, .62 * pop, 1);
+      if (f.k === 'smile') f.sp.position.y = f.y0 + Math.abs(Math.sin(a * 9)) * .1;
+      else if (f.k === 'trouble') f.sp.material.rotation = Math.sin(a * 6) * .18;
+      else if (f.k === 'scared') { f.sp.position.x = Math.sin(a * 55) * .025; if (f.shake) { if (f.x0 == null) f.x0 = f.obj.position.x; f.obj.position.x = f.x0 + Math.sin(a * 60) * .03; } }
+      else if (f.k === 'smug') f.sp.scale.set(.66 + Math.sin(a * 4) * .05, .66 + Math.sin(a * 4) * .05, 1);
+      return true;
+    });
+    if (faces.length) awake = Math.max(awake, performance.now() + 100);
+  }
   function breaks(a) {
     if (!ok() || !a.length) return;
     const gap = Math.min(.36, 2.6 / a.length), L = list(); let t = Math.max(clock, ...jobs.map(j => j.at)) + (still() ? .1 : .55);
     a.forEach(({ i, id, v: va }, k) => {
-      const it = L[i]; if (!it) return; const o = figure(id, va, it.s * .92), p = it.g.position; it.g.add(o); const b = { o, it, ghost: true }; bits.push(b);
+      const it = L[i]; if (!it) return; const o = figure(id, va, it.s * .92), p = it.g.position; it.g.add(o); const b = { o, it, ghost: true }; bits.push(b); react(o, 'scared', t + k * gap - clock + .2, it.s * .92, true);   // 壊される直前はおびえる
       work([p.x, p.y + .25, p.z - it.s * .5 - .75], t + k * gap, () => { const n = bits.indexOf(b); if (n >= 0) { bits.splice(n, 1); drop(o); } burst(p.x, p.y, p.z, it.s); bang('brk'); }, it);
     });
     wake((t - clock + a.length * gap + 1.6) * 1000);
@@ -462,6 +493,7 @@
     });
     if (cfg && cfg.pil && cfg.pil.fl && !still()) cfg.pil.fl.forEach(o => { const t = clock * 9 + o.userData.ph; o.scale.set(1, .6 + Math.abs(Math.sin(t)) * 1.1, 1); o.position.y = -.33 + o.scale.y * .25; });
     if (cfg && cfg.pil && !still() && clock > cfg.pil.ember) { const P = cfg.pil; P.ember = clock + .09; const q = .06 + Math.random() * .1, m = box(q, q, q, FIRE[(Math.random() * 3) | 0], P.X + (Math.random() - .5) * 1.2, -.3, P.Z + (Math.random() - .5) * 1.2); bits.push({ o: m, t: clock + .6 + Math.random() * .5, vx: (Math.random() - .5) * .4, vy: 3 + Math.random() * 2.5, vz: (Math.random() - .5) * .4 }); awake = Math.max(awake, now + 200); }   // マグマで燃える火の粉
+    if (faces.length) faceLoop();
     for (let i = bits.length - 1; i >= 0; i--) {
       const b = bits[i]; if (b.ghost) continue; if (clock > b.t) { if (b.burn && cfg && cfg.pil) boomAt(cfg.pil.X, -.2, cfg.pil.Z); bits.splice(i, 1); drop(b.o); continue; }
       b.vy -= 9 * dt; b.o.position.x += b.vx * dt; b.o.position.y += b.vy * dt; b.o.position.z += b.vz * dt; b.o.rotation.x += dt * 6;
@@ -535,7 +567,8 @@
     sink() { if (!stage || !cfg || win) return; const m = new T.Mesh(new T.CircleGeometry(1, 28), new T.MeshBasicMaterial({ color: 0xff5a14 })); m.rotation.x = -Math.PI / 2; m.position.set(me.x, base + .02, me.z); m.scale.set(.01, .01, 1); world.add(m); sink = { t: clock, m, fx: 0 }; close = null; wake(4500); },
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
-    closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; wake(1600); },
+    closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; react(bossItem.g, 'smug', 6, bossItem.s); wake(1600); },
+    react(i, k, dur) { if (!cfg) return; const it = list()[i]; if (it) react(it.g, k, dur || 1.8, it.s); },
     calm() { cut = null; close = null; win = null; rv = null; turn = null; wideS = null; fallS = null; if (self) { drop(self); self = null; } },
     // 回答者2人：もう1人の位置（p＝[x, y, z, 向き, 上下]）とスキン
     // CPUのライバル：c＝スキン（null で消す）、goal＝[x, z] か マスの番号 か 'boss'、aggro＝じゃまをしに来る
