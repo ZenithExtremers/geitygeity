@@ -148,7 +148,7 @@ window.Online = function (X) {
     }
     if (d.t === 'vo2') {   // もう1人の回答者・対面の相手が置きながら言う名前
       if (d.r !== M.round || fr === M.me || typeof d.k !== 'string' || !/^[ab]\.[\w.]+$/.test(d.k)) return;
-      const k = M.role === 'd' && d.k.startsWith('a.') && Voice.has('b.' + d.k.slice(2)) ? 'b.' + d.k.slice(2) : d.k;   /* 回答者2人は送った側の声のまま（番で高い声に替わっている）。対面は相手を高い声に */
+      const r1 = d.k.slice(2), m1 = /^([a-z0-9]+)\.[012c]$/.exec(r1), k = M.role !== 'd' || !d.k.startsWith('a.') ? d.k : m1 && Voice.has('c.n.' + m1[1]) ? 'c.n.' + m1[1] : Voice.has('c.' + r1) ? 'c.' + r1 : Voice.has('b.' + r1) ? 'b.' + r1 : d.k;   /* 対面：相手の声はCPU対面と同じ c の声にそろえる（置くときの名前・ひとこと・登録） */   /* 回答者2人は送った側の声のまま（番で高い声に替わっている） */
       Voice.say(k, d.v && Number.isFinite(d.v.fit) ? { fit: Math.max(.2, Math.min(2, d.v.fit)) } : Number.isFinite(d.v) && d.v > 0 ? Math.max(.5, Math.min(2, d.v)) : 0, true); return;
     }
     if (M.role === 'd') {   // 対面のやりとり

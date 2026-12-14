@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.8', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.9', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -511,7 +511,7 @@
     if (win && !G.duel.on && !G.zuru && Math.random() < .5) { G.zuru = 1; const g = G; return talks([['c', 'CPU「ズルしてるからだ。」', 'c.zuru1'], ['c', 'CPU「ズルしたじゃん！」', 'c.zuru2']], g).then(() => { if (G === g) duelEnd(true); }); }   // CPUの負けおしみ
     const D = G.duel, g = G, who = win ? 'you' : D.on ? 'opp' : 'cpu'; busy = true; lock(); snd(win ? 'win' : 'lose'); if (win) confetti();
     caption('q', `そこまで！<br>${win ? 'あなた' : D.on ? '相手' : 'CPU'}の勝ち！`);
-    Promise.resolve(Voice.say('q.end')).then(d => sleep(Math.max(300, (d || .6) * 1000))).then(() => G === g && Voice.say('q.winby.' + who)).then(d => sleep(Math.max(1400, (d || 1) * 1000 + 900))).then(() => { if (G === g) result(); });
+    Promise.resolve(Voice.say('q.end')).then(d => sleep(Math.max(300, (d || .6) * 1000))).then(() => G === g && Voice.say('q.winby.' + who)).then(d => sleep(Math.max(1400, (d || 1) * 1000 + 900, Voice.left() + 700))).then(() => { if (G === g) result(); });   /* 前の声が残っていても「〇〇の勝ち！」を言い終わってから結果へ */
   }
   function duelHit(i) {
     const D = G.duel; if (!D.view || busy || D.lock) return;
