@@ -4,7 +4,7 @@
   'use strict';
   const T = window.THREE, EYE = 1.62, FOV = 72, RAD = Math.PI / 180;
   let R = null, dead = false, scene, cam, world, canvas, stage = null, raf = 0, last = 0, awake = 0;
-  let sink = null;   // 負けたときのオチ：足もとがマグマになって沈む
+  let sink = null, gi = null;   // gi：勝ったとき最後の1体が巨大化して出題者を踏みつぶす   // 負けたときのオチ：足もとがマグマになって沈む
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
   // 回答者2人：riv＝もう1人の回答者、kn＝殴られて飛ぶ勢い、flatT＝ハンマーでぺちゃんこの間、punchT＝殴った時刻、ham＝落ちてくるハンマー
@@ -111,7 +111,7 @@
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
-    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; sink = null; pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
+    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; sink = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
     mItems = []; mAns = []; oAns = []; qAns = []; wideS = null; fallS = null; cfg = { shape: shape || 'line', segs: segs || null, top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     // 溝の手前の壁の下に、出題者側から掘った空間（答えのティが座る）。nw：幅、nh：高さ
@@ -410,11 +410,21 @@
     }
     if (ham) { const a = clock - ham.t, y = a < .22 ? 3.2 - a / .22 * 3 : .2; ham.o.position.y = y; ham.o.rotation.z = a < .22 ? -.6 + a / .22 * .6 : 0; if (a > .9) { drop(ham.o); ham = null; } else awake = Math.max(awake, now + 60); if (ham && riv) { ham.o.position.x = riv.o.position.x; ham.o.position.z = riv.o.position.z; } }
     // 勝ったとき：自分の姿を前から見る
-    hand.visible = !win && !close && !rv && !cut;
+    hand.visible = !win && !close && !rv && !cut && !gi;
     if (close) {   // 最後の1体の顔に寄る
       const p = bossItem.g.position, s = bossItem.s, k = Math.min(1, (clock - close.t) / 1.1), e = still() ? 1 : k * k * (3 - 2 * k); cam.position.set(close.f[0] + (p.x - close.f[0]) * e, close.f[1] + (p.y + s * .5 + .35 - close.f[1]) * e, close.f[2] + (p.z + 3.1 - close.f[2]) * e); cam.lookAt(p.x, p.y + s * .5, p.z);   // 寄りすぎないように半歩引く
     }
     if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
+    if (gi && setter) {   // 巨大化：大きくなって、出題者に飛びかかって踏みつぶす
+      const a = clock - gi.t, G1 = gi.g, sp = setter.position, gr = Math.min(1, a / 1.3), sc = .9 + 4.6 * gr * gr * (3 - 2 * gr);
+      G1.scale.setScalar(sc); const jump = Math.max(0, Math.min(1, (a - 1.5) / .55)), back = Math.max(0, Math.min(1, (a - 2.6) / .5));   // 飛びかかって踏みつぶし、そのあと横へどいて、つぶれた出題者を見せる
+      const tx = jump < 1 ? sp.x : sp.x + (gi.x - sp.x) * back, tz = jump < 1 ? sp.z : sp.z + (gi.z - sp.z) * back, f = jump < 1 ? jump : 1;
+      const x = gi.x + (tx - gi.x) * f, z = gi.z + (tz - gi.z) * f, y = base + Math.sin(jump * Math.PI) * 2.6 + Math.sin(back * Math.PI) * 1.2 + (a < 1.3 ? Math.abs(Math.sin(a * 14)) * .05 * sc : 0);
+      G1.position.set(x, y, z); G1.rotation.y = Math.atan2(me.x - x, me.z - z);
+      if (jump >= 1 && !gi.hit) { gi.hit = true; setter.scale.set(1.3, .12, 1.3); for (let k = 0; k < 3; k++) burst(sp.x + (k - 1) * .5, base + .2, sp.z, 1.4); bang('brk'); if (V.onGiant) V.onGiant(); }
+      const sh = a > 2 && a < 2.5 ? (Math.random() - .5) * .3 : 0, lx = (gi.x + sp.x) / 2, lz = (gi.z + sp.z) / 2, cx = sp.x + gi.ux * 9, cz = sp.z + gi.uz * 9;   // 出題者から離れた所から、出題者と巨大なキャラの両方を見る
+      cam.position.set(cx + sh, base + 2.6, cz + sh); cam.lookAt(lx, base + 2.1, lz); awake = Math.max(awake, now + 120);
+    }
     // 結果：出題者の位置から、棚と回答者を見る
     if (cut) {   // 燃える専用ムービー
       const a = clock - cut.t, P = cfg && cfg.pil;
@@ -521,6 +531,7 @@
   const V = window.View3D = {
     ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
+    giant(id, va) { if (!stage || !cfg || !setter || !id) return false; const g = figure(id, va || 0, .9); world.add(g); const sp = setter.position, dx = me.x - sp.x, dz = me.z - sp.z, l = Math.hypot(dx, dz) || 1; gi = { t: clock, g, x: sp.x + dx / l * .8 + dz / l * 3.2, z: sp.z + dz / l * .8 - dx / l * 3.2, ux: dx / l, uz: dz / l }; setter.scale.set(1, 1, 1); win = null; close = null; wake(4500); return true; },
     sink() { if (!stage || !cfg || win) return; const m = new T.Mesh(new T.CircleGeometry(1, 28), new T.MeshBasicMaterial({ color: 0xff5a14 })); m.rotation.x = -Math.PI / 2; m.position.set(me.x, base + .02, me.z); m.scale.set(.01, .01, 1); world.add(m); sink = { t: clock, m, fx: 0 }; close = null; wake(4500); },
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },

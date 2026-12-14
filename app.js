@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.48.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.48.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -732,7 +732,8 @@
       subtitle(G.fin && G.fin.id ? `${BY[base(G.fin.id)].name}！<br>${t}` : t, 1);
       { const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); }   // 最後の1体：当たった名前も字幕に
 
-      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => G === g && me && $('.stage.fp') && !G.fin && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
+      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => { if (G !== g || !me || G.mode !== 1 || G.bot || !$('.stage.fp') || Math.random() >= .2) return; const id = G.fin ? G.fin.id : G.ans.filter(Boolean).slice(-1)[0]; if (!View3D.giant(id, G.fin ? G.fin.v || 0 : 0)) return; g.gi = 1; cap1('a', `＊${BY[base(id)].name}が巨大化＊`); View3D.onGiant = () => { if (G === g) { snd('scream'); cap1('q', 'ぐえええっ！'); } }; return sleep(3800); })   /* 11 巨大化：たまに最後の1体が大きくなって出題者を踏みつぶす */
+      .then(() => G === g && me && $('.stage.fp') && !G.fin && !g.gi && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); const fall = $('.stage.fp') && !G.duel && !G.trio && !G.mirror && Math.random() < .3;   // 12 負けたときのオチ：たまに足もとがマグマになって落ちる
