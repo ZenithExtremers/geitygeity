@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const VERSION = '2.49.1', KEY = 'geitygeity.v1';
-  const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
+  const VERSION = '2.49.2', KEY = 'geitygeity.v1';
+  const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
   const IDS = CHARS.map(c => c.id), STAR = 'gaiety';
@@ -185,7 +185,8 @@
     let a = curPool().map(x => BY[x]);
     const out = outs();
     if (a.length > 12) { const w = norm(word); if (w) a = a.filter(c => norm(c.name).includes(w) || norm(c.mean).includes(w)); else if (tab !== 'all') a = a.filter(c => c.cat === tab); }
-    return a.map(c => `<button class="pc ${out.has(c.id) ? 'out' : ''} ${!busy && G.hint && G.hint.id === c.id && !G.fin ? 'tip' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
+    if (movie() && !G.fin && G.mode === 1 && !G.duel && on3() && !word) a = a.concat(JOKES);   // ネタ絵（答えには出ない）
+    return a.map(c => `<button class="pc ${c.joke ? 'joke' : ''} ${out.has(c.id) ? 'out' : ''} ${!busy && G.hint && G.hint.id === c.id && !G.fin ? 'tip' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
   }
   const curPool = () => G.fin ? G.fin.cand : G.pool;
   // 動画モードで「〇〇じゃない」とわかったキャラ
@@ -216,8 +217,16 @@
     const n = $('#now'); if (n) n.textContent = nowText();
     tried(); const h = $('#hand'); if (h) h.innerHTML = svg(id, 0); v3(); if (G.mode === 3) On.push();
   }
+  // 10 ミーム画像ブロック：置くと少しだけ現れて、出題者がツッコむ。手数は使わない
+  const JK = { jk_ham: [['オベシティ！', 'q.jk.ham'], ['食べ物じゃないだろ！', 'q.jk.tabe']], jk_tofu: [['なんだそれ！', 'q.jk.nan'], ['ティじゃないだろ！', 'q.jk.tei']], jk_oji: [['だれだよ！', 'q.jk.dare'], ['なんだそれ！', 'q.jk.nan']] };
+  let jkAt = 0;
+  function jokePut(i, id) {
+    if (Date.now() - jkAt < 2600 || G.done) return; jkAt = Date.now(); snd('put'); View3D.joke(i, id);
+    const l = pick(JK[id] || JK.jk_tofu), g = G; later(() => { if (G === g) { caption('q', l[0]); Voice.say(l[1]); } }, 450);
+  }
   function put(i, id, v) {
     if (busy || !G || !(i in G.slots) || toNext() || !myT() || !botNow && View3D.busy) return;   // 出題者が壊し終わるまで次の番は置けない
+    if (BY[id] && BY[id].joke) return jokePut(i, id);
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];

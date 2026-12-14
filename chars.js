@@ -344,6 +344,13 @@
   // 登録ずみのサブスクライビティ（図鑑では同じ1体）
   BY.subscribed = { ...BY.subscribity, id: 'subscribed', name: '登録ずみサブスクライビティ' };
   BY.liked = { ...BY.likity, id: 'liked', name: 'ライクずみライク' };
+  // 10 ミーム画像ブロック：自作のネタ絵（実在のミーム画像は使わない）。答えには出ない。置くと出題者がツッコむ
+  const JOKES = [
+    ['jk_ham', 'ほお袋ハム', () => e(50, 62, 38, 32, '#e3b072', K, 2.8) + c(20, 30, 10, '#e3b072', K, 2.6) + c(80, 30, 10, '#e3b072', K, 2.6) + c(20, 31, 5, '#ffb3a8') + c(80, 31, 5, '#ffb3a8') + e(24, 68, 17, 15, '#f4d19c', K, 2.4) + e(76, 68, 17, 15, '#f4d19c', K, 2.4) + c(40, 50, 3.4, K) + c(60, 50, 3.4, K) + e(50, 60, 4, 3, '#ff8fa0', K, 1.6) + p('M45,66q5,4 10,0') + e(50, 74, 4.5, 6, '#7a4a1e', K, 1.8) + shine(36, 40)],
+    ['jk_tofu', 'とうふさん', () => p('M20,40L50,26L84,38L84,82L54,94L20,82Z', W, K, 2.8) + p('M20,40L54,52L84,38M54,52L54,94', 'none', K, 2.2) + p('M30,62q4,-4 8,0M42,66q4,-4 8,0', 'none', K, 2.6) + p('M33,76q6,5 12,0', 'none', K, 2.4) + f('M74,46q5,9 0,12q-5,-3 0,-12z', '#4fc3f7') + e(28, 72, 3.5, 2, '#ffb3c8')],
+    ['jk_oji', '謎のおじさん', () => c(50, 56, 34, '#ffd7b0', K, 2.8) + p('M50,22q3,-10 9,-12', 'none', K, 2.6) + p('M30,46q7,-5 14,0M56,46q7,-5 14,0', 'none', K, 3) + c(37, 53, 3, K) + c(63, 53, 3, K) + p('M30,68q10,-8 20,-2q10,-6 20,2q-10,4 -20,-1q-10,5 -20,1z', '#5b3a1e', K, 2) + p('M42,78q8,5 16,0', 'none', K, 2.6) + e(18, 58, 5, 8, '#ffd7b0', K, 2.2) + e(82, 58, 5, 8, '#ffd7b0', K, 2.2) + shine(38, 34)]
+  ].map(([id, name, draw]) => ({ id, name, cat: 'joke', mean: 'ネタ', desc: '答えには出ない。置くとツッコまれる。', draw, joke: true }));
+  JOKES.forEach(x => { BY[x.id] = x; });
   const VARIANTS = 8;
 
   // 全員を1回だけ定義しておき、画面では <use> で呼び出す
@@ -351,13 +358,13 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">' +
       CHARS.map(x => x.id === 'randomity'
         ? Array.from({ length: VARIANTS }, (_, v) => `<symbol id="c-randomity-${v}" viewBox="0 0 100 100">${x.draw({ v })}</symbol>`).join('')
-        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + ['subscribed', 'liked'].map(x => `<symbol id="c-${x}" viewBox="0 0 100 100">${BY[x].draw({ on: 1 })}</symbol>`).join('') + '</svg>';
+        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + ['subscribed', 'liked'].map(x => `<symbol id="c-${x}" viewBox="0 0 100 100">${BY[x].draw({ on: 1 })}</symbol>`).join('') + JOKES.map(x => `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + '</svg>';
   }
   const svg = (id, v) => `<svg class="ch" viewBox="0 0 100 100" aria-hidden="true"><use href="#c-${id}${id === 'randomity' ? '-' + (v || 0) % VARIANTS : ''}"/></svg>`;
 
   // 1体だけの独立したSVG（3D画面の絵に使う）
   const alone = (id, v) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="-4 -4 108 108">${BY[id].draw({ v: v || 0, on: id === 'subscribed' || id === 'liked' })}</svg>`;
 
-  root.Chars = { alone, CHARS, BY, CATS, VARIANTS, sprite, svg };
+  root.Chars = { alone, CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES };
   if (typeof module !== 'undefined') module.exports = root.Chars;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

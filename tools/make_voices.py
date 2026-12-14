@@ -192,6 +192,8 @@ clips['q.long2'] = say('q', '長いぞ。全部当てられるかな？', 1.15, 
 clips['a.kachii'] = say('a', '勝ちいいいい！', 1.0)
 clips['q.zurusuna'] = say('q', 'ズルすんな！', 1.1, UP); clips['c.zurusuna'] = say('a', 'ズルすんな！', 1.1, 4)
 clips['q.shikata'] = say('q', 'しかたないなあ。', 1.2, UP)
+for k, t in [('ham', 'オベシティ！'), ('tabe', '食べ物じゃないだろ！'), ('nan', 'なんだそれ！'), ('tei', 'ティじゃないだろ！'), ('dare', 'だれだよ！')]:
+    clips['q.jk.' + k] = say('q', t, 1.15, 1 + UP)
 clips['q.dokkiri'] = say('q', 'ドッキリ大成功！全部同じでした！', 1.15, 1 + UP)
 clips['q.kanning'] = say('q', 'カンニング手伝うな！', 1.15, UP)
 clips['q.duelgo'] = say('q', 'さあ、勝負！', 1.1, UP)

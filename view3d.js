@@ -568,6 +568,7 @@
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; react(bossItem.g, 'smug', 6, bossItem.s); wake(1600); },
+    joke(i, id) { if (!cfg) return; const it = list()[i]; if (!it) return; const o = figure(id, 0, it.s * .92); o.position.y = it.g.children.length > 2 ? it.s * .9 : 0; it.g.add(o); bang('put'); react(o, 'trouble', 2.2, it.s * .92); setTimeout(() => { if (o.parent) { const p = it.g.position; o.parent.remove(o); burst(p.x, p.y + o.position.y, p.z, it.s * .7); } }, 2300); wake(2600); },   // ネタ絵：少しだけ現れて消える
     react(i, k, dur) { if (!cfg) return; const it = list()[i]; if (it) react(it.g, k, dur || 1.8, it.s); },
     calm() { cut = null; close = null; win = null; rv = null; turn = null; wideS = null; fallS = null; if (self) { drop(self); self = null; } },
     // 回答者2人：もう1人の位置（p＝[x, y, z, 向き, 上下]）とスキン
