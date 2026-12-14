@@ -43,6 +43,7 @@
     tap: () => tone(520, 0, .05, 'triangle', .09),
     put: () => { noise(0, .05, 900, .3); tone(190, 0, .09, 'sine', .34, 110); tone(520, .012, .05, 'triangle', .07); },
     scream: () => { tone(900, 0, .5, 'sawtooth', .14, 1500); tone(1100, .05, .45, 'square', .06, 1700); noise(0, .5, 3000, .06); },   // 叫び声（「ぎゃー」）
+    scream: () => { [0, .07, .14, .21, .28, .35, .42, .5].forEach((t, i) => tone(1100 - i * 40 + (i % 2) * 120, t, .09, 'sawtooth', .1, 900 - i * 45)); noise(0, .55, 3000, .04); },   // 悲鳴（「ぎゃああ」）
     laugh: () => { [0, .16, .3, .43, .55].forEach((t, i) => { tone(520 - i * 45, t, .11, 'sawtooth', .12, 380 - i * 40); noise(t, .08, 2400, .05); }); },   // 笑い声（「ハハハハ」）
     brk: () => { noise(0, .05, 1700, .34); noise(.045, .06, 1000, .3); noise(.1, .09, 620, .22); tone(130, 0, .12, 'triangle', .2, 60); },
     step: () => noise(0, .045, 420, .1), jump: () => { noise(0, .06, 500, .12); tone(260, 0, .1, 'sine', .07, 420); }, land: () => { noise(0, .07, 340, .2); tone(95, 0, .09, 'sine', .18, 55); },
@@ -75,7 +76,7 @@
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); hush('b'); endAt = 0; },
     onSay: null,
-    say(k, rate, raw) { if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const p = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
+    say(k, rate, raw) { { const t = performance.now(); if (k === Voice._lk && t - Voice._lt < 1200 && /^[qho]\./.test(k)) return Voice._lp; Voice._lk = k; Voice._lt = t; }   /* 同じセリフが続けて頼まれたら1回だけ（二重に聞こえるのを防ぐ） */ if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const p = Voice._lp = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
     async say1(k, rate) {
       const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
       try {

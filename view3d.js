@@ -145,10 +145,12 @@
     for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
     cfg.pil = null; cfg.pad = null;
     if (cfg.shape === 'stack') {   // ダイエット回：縦1列の細い棚に下から積む（動画どおり）。背面は回答者がわ、出題者がわが開いている
-      const h = n * 1.02; box(1.3, h + .2, .12, B, 0, -.36 + h / 2, z0 + .02); for (let k = 1; k < n; k++) box(1.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55);
+      const h = n * 1.02; box(2.8, h + .2, .12, B, -.75, -.36 + h / 2, z0 + .02);   // 背面（回答者がわ）。答えのタワーの後ろまで
+      box(.1, h + .2, 1.1, B, -.7, -.36 + h / 2, z0 - .55); box(.1, h + .2, 1.1, B, -2.05, -.36 + h / 2, z0 - .55);   // 答えのタワーの左右の壁（回答者から見えない）
+      cfg.acol = { x: -1.37, z: z0 - .55 };
       // 立てるのはタワーの真横の足場だけ。ほかはマグマ（乗ったら足場に戻される）
-      const PX = 1.4, PZ = z0 - .35; box(half * 2, .02, back - z0, new T.MeshBasicMaterial({ color: 0xff5a14 }), 0, .012, (back + z0) / 2);
-      box(1.4, .42, 1.5, A, PX, -.19, PZ); cfg.pad = { x: PX, z: PZ, rx: .62, rz: .7 };   // 溝の中、タワーと三色の柱の間の足場
+      const PX = 1.2, z_a = z0 - 1.05, z_b = back - .45, PZ = (z_a + z_b) / 2; box(half * 2, .02, back - z0, new T.MeshBasicMaterial({ color: 0xff5a14 }), 0, .012, (back + z0) / 2);
+      box(1, .42, z_b - z_a, A, PX, -.19, PZ); cfg.pad = { x: PX, z: PZ, rx: .42, rz: (z_b - z_a) / 2 - .05 };   // 幅1マスの足場を奥まで   // 溝の中、タワーと三色の柱の間の足場
     }
     if (cfg.shape === 'tower') { const h = Math.ceil(n / 2) * 1.02; box(2.3, h + .2, .12, B, 0, -.36 + h / 2, z0 - 1.12); for (let k = 1; k < Math.ceil(n / 2); k++) box(2.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55); }
     if (false && cfg.segs) cfg.segs.forEach(sg => { const p = items[sg.from].g.position, tw = cfg.shape === 'tower'; label(sg.name, tw ? -2.2 : p.x + (Math.min(sg.to, n - 1) - sg.from) / 2, tw ? p.y + .5 : p.y + 1.5, z0 - .55); });   // ジャンルが変わるところに札
@@ -158,7 +160,7 @@
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     okPos = null; Object.assign(me, { x: (MIR ? -side : side) * Math.min(1.1, half - 1.2), y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
-    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.pad) Object.assign(me, { x: cfg.pad.x + .25, z: cfg.pad.z + .35, yaw: -Math.atan2(0 - (cfg.pad.x + .25), -(z0 - .55 - cfg.pad.z - .35)), pitch: .22 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
+    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.pad) Object.assign(me, { x: cfg.pad.x + .1, z: z0 - .3, yaw: -Math.atan2(0 - (cfg.pad.x + .1), -(z0 - .55 - (z0 - .3))), pitch: .15 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
     if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-8.2, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.34 : -.2 }); proj();
     if (keepR) { riv = { o: person(keepR[1]), c: keepR[1], flatT: -9, punch: -9, p: keepR[0] }; world.add(riv.o); riv.o.position.set(keepR[0][0], 0, keepR[0][2]); }
   }
@@ -206,6 +208,7 @@
       if (k2 !== cfg.oppK) { cfg.oppK = k2; oAns.forEach(drop); oAns = (s.duel.opp || []).map((x, i) => { const p = items[i].g.position, o = figure(x.id, x.v, .92); o.position.set(p.x, p.y - UP, p.z); world.add(o); return o; }); }   // 相手の答え：相手の台の下の段
     }
     if (s.tries && cfg.shape === 'stack') pillar(s.tries.left, s.tries.max, s.tries.top);
+    if (cfg.acol && s.acol) { const k4 = s.acol.map(x => x.id + x.v).join(); if (k4 !== cfg.acol.k) { cfg.acol.k = k4; (cfg.acol.o || []).forEach(drop); cfg.acol.o = s.acol.map((x, i) => { const o = figure(x.id, x.v, .92); o.position.set(cfg.acol.x, -.36 + i * 1.02 + .02, cfg.acol.z); world.add(o); return o; }); } }   // 答えのタワー（出題者がわから見える）
     if (isQ()) {   // 出題者：答えは棚の下（溝の手前の壁）に並べて見せる
       const qr = s.qans && Array.isArray(s.qans[0]) ? s.qans : [s.qans || []], k3 = qr.map(r => r.map(x => x ? x.id + x.v : '-').join()).join('/') + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
       if (k3 !== cfg.qaK) { cfg.qaK = k3; qAns.forEach(drop); qAns = [];
@@ -274,10 +277,12 @@
       if (cfg.pil) cfg.pil.b.forEach(drop), drop(cfg.pil.top);
       const h = H / max, b = [];
       for (let k = 0; k < max; k++) { const f = (k + .5) / max; b.push(box(.8, h - .01, .8, f > 2 / 3 ? 0x3aa640 : f > 1 / 3 ? 0xe2a91c : 0x9b1b2a, X, -.36 + h * k + h / 2, Z)); }
-      const top = figure(topId || 'burger', 0, .8); world.add(top); cfg.pil = { max, b, top, h, left: max, id: topId };
+      const top = figure(topId || 'burger', 0, .8); world.add(top); cfg.pil = { max, b, top, h, left: max, id: topId, X, Z, ember: 0 };
+      box(1.6, .05, 1.6, new T.MeshBasicMaterial({ color: 0xff5a14 }), X, -.34, Z);   // 柱の下はマグマ
     }
     const P = cfg.pil, L = Math.max(0, Math.min(max, left));
-    P.b.forEach((o, k) => { const on = k < L; if (o.visible && !on && P.left > L) burst(X, o.position.y, Z, 1); o.visible = on; });
+    let hit = false; P.b.forEach((o, k) => { const on = k < L; if (o.visible && !on && P.left > L) { burst(X, o.position.y, Z, 1); hit = true; } o.visible = on; });
+    if (hit && V.onPillar) V.onPillar(topId, L);
     P.left = L; P.top.position.set(X, -.36 + P.h * L, Z); wake(400);
   }
   function burst(x, y, z, s) {
@@ -414,6 +419,7 @@
       if (!it.o) return; const p = Math.min(1, (clock - it.pop) / .22); it.o.scale.setScalar(still() ? 1 : p < 1 ? .5 + p * .5 + Math.sin(p * Math.PI) * .22 : 1);
       const j = clock - jumpT - i * .12; it.o.position.y = jumpT && j > 0 && j < 1.5 && !still() ? Math.abs(Math.sin(j * Math.PI * 2)) * .5 * it.s * (1 - j / 1.5) : 0;
     });
+    if (cfg && cfg.pil && !still() && clock > cfg.pil.ember) { const P = cfg.pil; P.ember = clock + .09; const q = .06 + Math.random() * .1, m = box(q, q, q, FIRE[(Math.random() * 3) | 0], P.X + (Math.random() - .5) * 1.2, -.3, P.Z + (Math.random() - .5) * 1.2); bits.push({ o: m, t: clock + .6 + Math.random() * .5, vx: (Math.random() - .5) * .4, vy: 3 + Math.random() * 2.5, vz: (Math.random() - .5) * .4 }); awake = Math.max(awake, now + 200); }   // マグマで燃える火の粉
     for (let i = bits.length - 1; i >= 0; i--) {
       const b = bits[i]; if (b.ghost) continue; if (clock > b.t) { bits.splice(i, 1); drop(b.o); continue; }
       b.vy -= 9 * dt; b.o.position.x += b.vx * dt; b.o.position.y += b.vy * dt; b.o.position.z += b.vz * dt; b.o.rotation.x += dt * 6;
