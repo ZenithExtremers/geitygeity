@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.48.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.48.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -296,6 +296,7 @@
     if (ru) sel = g.pool.find(x => x !== 'hamster') || STAR;
     if (ru === 'opp') { g.rule = 'opp'; g.odai = makeAnswer(Object.keys(OPP), g.ans.length).map(base).map(x => OPP[x] ? x : 'verity'); g.ans = g.odai.map(x => OPP[x]); }
     else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); }
+    if (!ru && movie() && !L.long && g.mode === 1 && !g.bot && S.rival !== 'duel' && g.ans.length >= 3 && Math.random() < .07) { const id = pick(g.ans.filter(x => base(x) !== 'hamster')) || g.ans[0]; g.ans = g.ans.map(() => id); g.dokkiri = base(id); }   // 26 ドッキリ回：たまに答えが全部同じキャラ（1段目だけ）
     if (movie() && !L.long && g.ans.length <= 8 && (ru === 'diet' || S.shape === 'stack') && S.rival !== 'duel') { g.shape = 'stack'; g.helper = null; g.topCh = ru === 'diet' ? 'burger' : pick(['rarity', 'gaiety', 'calamity', 'subscribity', 'verity']); }   // 縦1列に下から積む棚（動画どおり）。三色の柱のてっぺん：ダイエット回はハンバーガー、ほかは大事なティ
     if (L.long && movie()) {
       g.shape = 'line';   // 元ネタの長い棚は横一列・1段（階段・縦タワーは別の形式なので使わない）
@@ -867,9 +868,11 @@
   }
   // 段を全部当てたけど、まだ最後じゃない：返事は言わずに「しぃ～」。
   // 2段目：ヒント役がヴェリティなら、しばらく何も起きずに、ヴェリティが「まだ2段目があるぞ」と教える
+  // ドッキリ回のネタばらし（1段目を当てたとき1回だけ）
+  function dokkiri(g) { if (!g.dokkiri || g.dkSaid || G !== g) return Promise.resolve(); g.dkSaid = 1; snd('pinpon'); return talks([['q', `＊ドッキリ＊<br>全部${BY[g.dokkiri].name}でした！`, 'q.dokkiri']], g).then(() => sleep(500)); }
   function rowDone(two) {
     const g = G, sw = two || !G.top; busy = true; lock(); Voice.stop(); if (sw) { snd('swell'); On.snd('swell'); }   // 2段目が終わったときは「しぃ～」なし
-    const after = new Promise(ok => later(ok, sw ? Sound.SWELL * 1000 + 300 : 700));
+    const after = new Promise(ok => later(ok, sw ? Sound.SWELL * 1000 + 300 : 700)).then(() => !G.top && dokkiri(g));
     if (!two) return wrap(true, true, after);
     const ver = G.helper === 'verity' && !G.trio && !G.mirror && G.mode !== 3;
     after.then(() => G === g && talks(ver ? [['q', 'すごいけど、<br>まだ終わってないんだよ', 'q.sugoi2']] : [['q', '全部正解でも、<br>まだ勝ってないよ', 'q.dan'], ['q', '2段目が<br>あるんだよ', 'q.dan3']], g)).then(() => ver && G === g && new Promise(ok => later(ok, 900)).then(() => talks([['h', '2段目があるぞ', 'h.dan']], g))).then(() => { if (G === g) later(row2, 400); });   // ヴェリティ：出題者「すごいけど、まだ終わってないんだよ」→ヴェリティ「2段目があるぞ」
@@ -885,7 +888,7 @@
       if ($('.stage.fp')) { const walled = (after || Promise.resolve()).then(() => G === g && new Promise(ok => View3D.wall(ok)));   // しゃべっている間に出題者が壁へ向かう（待ち時間をなくす）
         return Promise.all([said, walled]).then(() => { if (G !== g || !toNext()) return; caption('q', 'こっちに来てみな！'); Voice.say('q.come'); busy = false; const b = $('[data-a=go]'); b.disabled = false; b.textContent = 'となりの部屋へ'; }); }
       said.then(() => later(() => { if (G !== g) return; stop(); boss(); caption('q', 'これはだれだ？'); Voice.say('q.dare'); }, 400));
-    } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(650); }
+    } else if (win) { confetti(); document.querySelectorAll('.slot').forEach(x => x.classList.add('jump')); cheer(650); const g = G; later(() => dokkiri(g), 2600); }
     else lose();
   }
   function finish(win) {
