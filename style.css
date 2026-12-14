@@ -370,3 +370,5 @@ h1{-webkit-text-stroke:0}
 #fx .odaiBig{position:absolute;left:6%;right:6%;top:30%;padding:16px 12px;border-radius:18px;background:linear-gradient(135deg,#ffd60a,#ff8a1f);color:#1a1a1a;font-size:24px;font-weight:900;text-align:center;line-height:1.35;box-shadow:0 8px 0 rgba(0,0,0,.25);animation:odaiIn 2.8s ease both}
 @keyframes odaiIn{0%{opacity:0;transform:scale(.6) rotate(-4deg)}12%{opacity:1;transform:scale(1.06) rotate(1deg)}20%,80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-30px)}}
 .odaiR{display:inline-block;margin:4px auto;padding:4px 12px;border-radius:999px;background:#ffd60a;color:#1a1a1a;font-weight:800;font-size:13px}
+.cam1{position:absolute;right:8px;top:38px;z-index:70;border:2px solid #ffffffc0;border-radius:999px;background:#14142880;color:#fff;font-size:11px;font-weight:700;padding:4px 10px}
+.zb{position:absolute;right:6px;bottom:6px;display:flex;gap:6px;z-index:5}.zb button{width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#14142890;color:#fff;font-size:18px;font-weight:900;padding:0}.rv{position:relative;touch-action:none}.rvh{margin:2px 0 4px}

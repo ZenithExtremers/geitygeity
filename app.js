@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.49.4', KEY = 'geitygeity.v1';
+  const VERSION = '2.50.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -588,7 +588,7 @@
   }, 350);
   View3D.onBotPunch = () => { if (Math.random() < .35) botSays(pick(['doke', 'osoi', 'heta', 'baka'])); };
   const toNext = () => !!(G.fin && scr === 'game' && !$('.stage.boss'));   // 全部当てて、隣の部屋へ向かうところ
-  const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
+  const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><button class="cam1" data-a="cam1" aria-label="視点の切りかえ">${View3D.tps ? '三人称' : '一人称'}</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
   function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
   function caption(who, t) { if (G && G.mode === 3) On.cap(who, t); if ($('.stage.fp') && (G && G.duel ? who === 'c' : who === 'q')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = `<span class="${who}">${t}</span>`; capOff(); } }
   // 字幕はしばらくしたら消す（新しい字幕が出たら、その分だけ延びる）
@@ -959,7 +959,7 @@
   const ansHtml = (jump) => shelves().map(([a0, av], k, all, a = a0.filter(Boolean)) => `${all.length > 1 ? `<p class="note">${k + 1}段目</p>` : ''}<div class="ans ${jump ? 'jump' : ''}" role="img" aria-label="答え：${a.map(x => BY[x].name).join('、')}">${a.map((x, i) => `<div style="--i:${i}">${svg(x, av[i])}</div>`).join('')}</div><p class="note">${a.map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('');
   const lastHtml = () => { const x = G.fin ? G.fin.id : G.last; return x ? `<div><p>最後の1体</p><div class="last">${svg(x, G.fin ? G.fin.v : 0)}</div><p class="note">${BY[x].name}</p></div>` : ''; };
   // 結果：3Dのときは、出題者の位置から棚と回答者を見せる
-  const seeHtml = t => on3() ? `<div><p>${t}</p><div class="rv" id="rv" role="img" aria-label="答え：${shelves().map(([a]) => a.filter(Boolean).map(x => BY[x].name).join('、')).join('／')}"></div>${shelves().map(([a], k, all) => `<p class="note">${all.length > 1 ? k + 1 + '段目：' : ''}${a.filter(Boolean).map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('')}</div>` : `<div><p>${t}</p>${ansHtml(G.win)}</div>`;
+  const seeHtml = t => on3() ? `<div><p>${t}</p><p class="note rvh">ドラッグで回す・＋－で寄る</p><div class="rv" id="rv" role="img" aria-label="答え：${shelves().map(([a]) => a.filter(Boolean).map(x => BY[x].name).join('、')).join('／')}"></div>${shelves().map(([a], k, all) => `<p class="note">${all.length > 1 ? k + 1 + '段目：' : ''}${a.filter(Boolean).map(x => `<span class="nb">${BY[x].name}</span>`).join('・')}</p>`).join('')}</div>` : `<div><p>${t}</p>${ansHtml(G.win)}</div>`;
   function see() {
     const el = $('#rv'); if (!el) return; const sh = shelves(), [lo, hi] = sh.length > 1 ? sh : [null, sh[0]], m = ([a, av]) => a.map((id, i) => ({ id, v: av[i], off: !id }));
     View3D.calm(); View3D.mount(el);
@@ -1129,6 +1129,7 @@
     go: () => submit(),
     slot(d) { if (G && G.duel && G.duel.view) return duelHit(+d.i); put(+d.i, sel); },
  ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
+    cam1() { View3D.tps = !View3D.tps; const b = $('.cam1'); if (b) b.textContent = View3D.tps ? '三人称' : '一人称'; View3D.wake && View3D.wake(600); },   // 15 自由カメラ：一人称と三人称を切りかえ
     finTalk() { finTalk(); }, finAsk(d) { finAsk(d.k, d.id); },
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
