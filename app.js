@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.6', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.7', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -485,10 +485,11 @@
     const h = pick(hintsFor(ans, kept)); return { t: h.t, v: who === 'q' ? 'q.shikata' : 'c.t.hintok', k: hintKey(h, who), pre: true };
   }
   function soloHintAsk(k) {
-    const g = G, row = G.rows.length + (G.top ? 100 : 0), sub = who1() === 'subscribity' && !G.hint && !G.bot;
+    const g = G, row = G.rows.length + (G.top ? 100 : 0) + (G.fin ? 1000 + G.fin.out.length : 0), sub = who1() === 'subscribity' && !G.hint && !G.bot;
     const lines = G.hinted === row || Math.random() < .35 ? (sub && Math.random() < .5 ? [['q', 'ズルすんな！！', 'q.zurusuna'], ['h', 'サブスクライビティ「登録してくれたらな」', 'h.if']] : [['q', k === 'ask' ? '教えるわけないでしょ' : 'ズルすんな！！', k === 'ask' ? 'q.noans' : 'q.zurusuna']]) : null;
     later(() => {
       if (G !== g) return; if (lines) return talks(lines, g);
+      if (G.fin) { G.hinted = row; const h = hintLine(base(G.fin.id)), k1 = hintKey(h, 'q'); return talks([['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, k1]], g); }   /* 隣の部屋：最後の1体のヒント */
       G.hinted = row; const h = hintPick(G.ans, G.kept, 'q'); keep();
       talks(h.pre ? [['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, h.k]] : [['q', h.t, h.v]], g).then(() => { if (G === g && $('#mut')) $('#mut').textContent = 'ヒント：' + h.t; });
     }, Voice.left() + 700);
@@ -1035,7 +1036,7 @@
 
   /* ---------- オンライン（online.js） ---------- */
   const On = Online({
-    $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, toast, nmOf, capOff, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, duelLive(s, v) { const D = G && G.duel; if (!D || !D.on) return; D.live = s; D.liveV = v; if (!busy) v3(); }, other, fixAt(i) { if (G && !busy && G.semi && G.semi[i]) fix(i); }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
+    $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, toast, nmOf, capOff, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, duelLive(s, v) { const D = G && G.duel; if (!D || !D.on) return; D.live = s; D.liveV = v; if (!busy) v3(); }, other, fixAt(i) { if (G && !busy && G.semi && G.semi[i]) fix(i); }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, soloHint: k => { if (G && scr === 'game' && !G.done) soloHintAsk(k); }, hintsFor, hintKey, hintText: (id, n) => { const L = (window.HINTS || {})[id]; return n >= 0 && L && L[n] ? L[n][1] : BY[id] ? BY[id].desc.split('。')[0] : ''; }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
     get TAUNT() { return TALKS; }, dietSkin: () => diet() ? obesSkin() : null,   // オンラインのダイエット回：ほかの回答者もオベシティの絵
 
     get S() { return S; }, get G() { return G; }, get sel() { return sel; }, get busy() { return busy; }, set busy(x) { busy = x; }, setG(g) { G = g; }, setT(t) { T = t; }, genre(g) { gen1 = g; }
@@ -1067,7 +1068,7 @@
     go: () => submit(),
     slot(d) { if (G && G.duel && G.duel.view) return duelHit(+d.i); put(+d.i, sel); },
  ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
-    tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && G.mode !== 3 && !G.done && !G.fin) return soloHintAsk(d.k); if (G && G.mode === 3) On.taunt(d.k); if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
+    tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
     rival(d) { S.rival = d.k === 'duel' ? 'duel' : d.k === '1'; save(); levels(false); }, botHit(d) { S.botHit = d.k === '1'; save(); levels(false); }, face(d) { S.face = d.k === '1'; save(); levels(false); },
     put1() { const i = View3D.aim; if (i < 0 || busy || G.done || !myT()) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !pair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },

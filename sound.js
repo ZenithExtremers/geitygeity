@@ -75,7 +75,7 @@
     left: () => Math.max(0, endAt - Date.now()),   // 今の声が言い終わるまでのミリ秒
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); hush('b'); endAt = 0; },
-    onSay: null,
+    onSay: null, has: k => !!(toc && toc[k]),
     say(k, rate, raw) { { const t = performance.now(); if (k === Voice._lk && t - Voice._lt < 1200 && /^[qho]\./.test(k)) return Voice._lp; Voice._lk = k; Voice._lt = t; }   /* 同じセリフが続けて頼まれたら1回だけ（二重に聞こえるのを防ぐ） */ if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const p = Voice._lp = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
     async say1(k, rate) {
       const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
@@ -86,7 +86,7 @@
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
         s.buffer = b; if (rate && rate.fit) rate = Math.max(1, b.duration / rate.fit);   // fit：この秒数に収まるよう早送り
-        let wait = Math.max(0, endAt - Date.now()); if (wait > 3000) { hush(w); wait = 0; endAt = Date.now(); }   // 待ちが長すぎるときだけ、同じ人の前の声を切る
+        let wait = Math.max(0, endAt - Date.now()); if (wait > 3000) { ['q', 'a', 'h', 'o', 'c', 'b', 't'].forEach(x => { if (x !== w) (cur[x] || []).forEach(y => { try { y.stop(); } catch (_) { } }); }); hush(w); wait = 0; endAt = Date.now(); }   // 待ちが長すぎるときだけ、同じ人の前の声を切る
         if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + wait / 1000); Music.duck(b.duration + wait / 1000); (cur[w] = cur[w] || []).push(s); s.onended = () => { cur[w] = (cur[w] || []).filter(x => x !== s); }; endAt = Date.now() + wait + b.duration / (rate || 1) * 1000; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
       } catch (_) { }
     }

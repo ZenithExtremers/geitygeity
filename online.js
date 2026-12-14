@@ -136,7 +136,20 @@ window.Online = function (X) {
     }
     if (d.t === 'tau') {   // あおり（だれでも送れる。決まったセリフだけ）
       if (d.r !== M.round || !Object.prototype.hasOwnProperty.call(X.TAUNT, d.k)) return; const c = $('#cap');
-      if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who(fr)}「${X.TAUNT[d.k]}」`; c.append(sp); X.capOff(); } Voice.say('c.t.' + d.k); return;
+      if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who(fr)}「${X.TAUNT[d.k]}」`; c.append(sp); X.capOff(); } Voice.say('c.t.' + d.k);
+      if (d.k === 'hint' && Q && !M.over) hintAskQ(fr); else if ((d.k === 'hint' || d.k === 'ask') && M.cfg.cpu && isA()) X.soloHint(d.k);   // ヒントを頼まれた：人の出題者は選んで教える、CPUの出題者は持ち主の画面で答える
+      return;
+    }
+    if (d.t === 'qh') {   // 出題者のヒント（または「教えないよ」）
+      if (d.r !== M.round || fr !== M.setter) return; const c = $('#cap'), no = !!d.no, id = typeof d.id === 'string' && BY[d.id] ? d.id : null, n = Number.isInteger(d.n) ? d.n : -1;
+      if (!no && !id) return; const t = no ? '教えないよ' : X.hintText(id, n); if (!t) return;
+      if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'q'; sp.textContent = t; c.append(sp); X.capOff(); }
+      if (!no) { if (n >= 0) Voice.say(`q.hint.${id}.${n}`, 0, true); const m = $('#mut'); if (m) m.textContent = 'ヒント：' + t; } return;
+    }
+    if (d.t === 'vo2') {   // もう1人の回答者・対面の相手が置きながら言う名前
+      if (d.r !== M.round || fr === M.me || typeof d.k !== 'string' || !/^[ab]\.[\w.]+$/.test(d.k)) return;
+      const k = d.k.startsWith('a.') && Voice.has('b.' + d.k.slice(2)) ? 'b.' + d.k.slice(2) : d.k;
+      Voice.say(k, d.v && Number.isFinite(d.v.fit) ? { fit: Math.max(.2, Math.min(2, d.v.fit)) } : Number.isFinite(d.v) && d.v > 0 ? Math.max(.5, Math.min(2, d.v)) : 0, true); return;
     }
     if (M.role === 'd') {   // 対面のやりとり
       if (d.t === 'next' && d.r === M.round && M.skins[fr]) { M.next.add(fr); return go2(); }
@@ -467,7 +480,18 @@ window.Online = function (X) {
   }
   View3D.poseOn = () => rival() >= 0;
   View3D.onPose = p => { if (M && M.role && !M.over) tx({ t: 'pos', p }); };
-  Voice.onSay = (k, v) => { if (!mute && isA() && !M.over) tx({ t: 'vo', r: M.round, k, v: v || 0 }); };
+  Voice.onSay = (k, v) => { if (mute || !M || M.over) return; if (isA()) { if (!/^[ab]\.t\./.test(k)) tx({ t: 'vo', r: M.round, k, v: v || 0 }); }   /* あおり・「ヒントちょうだい」は 'tau' で届くので、声は送らない（二重に聞こえていた） */ else if ((M.role === 'b' || M.role === 'd') && CHANT.test(k)) tx({ t: 'vo2', r: M.round, k, v: v || 0 }); };   // もう1人の回答者・対面の相手が置くときの名前も、ほかの人に聞こえるように
+  const CHANT = /^[ab]\.([a-z0-9]+\.(c|f|o|of|z|zd)|zenbu)$/;
+  // 出題者（人）：回答者に「ヒントちょうだい」と頼まれた。答えから選んで教えるか、教えない
+  function hintAskQ(fr) {
+    const ans = Q.fin ? [Q.last] : Q.ans, hs = X.hintsFor(ans, Q.fin ? null : Q.ans.map((_, i) => !!((Q.kept || [])[i] || (Q.semi || [])[i]))); if (!hs.length) return; Q.hs = hs;
+    open(`<h2>${who(fr)}がヒントをほしがっています</h2><p class="note">あなたの答えのヒント。教えるかどうか選んでね</p><div class="col">${hs.map((h, i) => `<button class="b" data-a="onHintQ" data-k="${i}">${h.t}</button>`).join('')}<button class="b warn" data-a="onHintQ" data-k="no">教えない</button></div>`);
+  }
+  function hintQ(d) {
+    close(); if (!Q || M.over) return; const h = d.k === 'no' ? null : Q.hs && Q.hs[+d.k]; const c = $('#cap'), t = h ? h.t : '教えないよ';
+    tx(h ? { t: 'qh', r: M.round, id: h.id, n: h.n } : { t: 'qh', r: M.round, no: 1 });
+    if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'q'; sp.textContent = 'あなた「' + t + '」'; c.append(sp); X.capOff(); } if (h && h.n >= 0) Voice.say(`q.hint.${h.id}.${h.n}`);
+  }
 
   return {
     rejoinInfo: () => rjInfo(), rejoin: () => rejoin(), forget: () => rjClear(),
@@ -478,6 +502,7 @@ window.Online = function (X) {
     duelEnd(win) { if (!M) return; M.over = { win }; if (win) M.wins[M.me] = (M.wins[M.me] || 0) + 1; else { const o = M.me ? 0 : 1; M.wins[o] = (M.wins[o] || 0) + 1; } },
     duelScore: () => M ? `あなた ${M.wins[M.me] || 0}勝 / 相手 ${M.wins[M.me ? 0 : 1] || 0}勝` : '',
     oppSkin: () => Skin.get((M && M.skins[M.me ? 0 : 1] || skinOf()).a, 'a'), get face() { return !!(M && M.cfg && M.cfg.face); },
+    cpuOwner: () => !!(M && M.cfg && M.cfg.cpu && isA()),
     taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）
     punch(d) { const g = G(); if (rival() < 0 || !g || g.done || View3D.flat || !d) return; snd('tap'); tx({ t: 'pun', r: M.round, d }, rival()); if (M.setter >= 0) tx({ t: 'pun', r: M.round, d }, M.setter); },
@@ -492,7 +517,7 @@ window.Online = function (X) {
     cap(w, t) { if (!mute && isA() && !M.over) tx({ t: 'cap', r: M.round, w, x: t }); },
     snd(k) { if (isA()) tx({ t: 'snd', r: M.round, k, by: G().lastBy }); },
     A: {
-      on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onLobby: toLobby, onLobbyGo: lobbyGo, onCfg: d => setCfg(d.k, d.v), onSay: say, onHit: hit, onWall: hitWall,
+      on: () => menu(), onNew: () => X.levels('on'), onMake: d => make(d.lv), onJoin: () => join(), onGo() { close(); join(); }, onShare: share, onNext: next, onLobby: toLobby, onLobbyGo: lobbyGo, onCfg: d => setCfg(d.k, d.v), onSay: say, onHintQ: hintQ, onHit: hit, onWall: hitWall,
       onRejoin() { rejoin(); },
       onQuit() { open('<p>オンライン対戦をやめますか？</p><div class="two"><button class="b" data-a="close">もどる</button><button class="b warn" data-a="quit">やめる</button></div>'); },
       onAuto() { if (Q && !M.over && tx({ t: 'auto', r: M.round }, M.owner) && Q.ph === 'wall') Q.walling = true; },
