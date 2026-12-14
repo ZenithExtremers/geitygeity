@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.10', KEY = 'geitygeity.v1';
+  const VERSION = '2.48.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -755,9 +755,13 @@
     const s = $('#shelf'); s.scrollTop = s.scrollHeight; goBtn();
   }
   function subtitle(t, stay) { if ($('#cap')) return caption('q', t); $('#sub').innerHTML = `<span class="${stay ? 'stay' : ''}">${t.replace('！ほぼ', '！<br>ほぼ')}</span>`; }
-  function confetti() {
-    const col = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#bf5af2'];
-    $('#fx').innerHTML = Array.from({ length: 70 }, () => `<i style="left:${rand(100)}%;background:${pick(col)};--x:${rand(160) - 80}px;--r:${rand(1440) - 720}deg;animation-duration:${1.8 + Math.random() * 2}s;animation-delay:${Math.random() * .7}s"></i>`).join('');
+  // 紙吹雪と拍手：少ない手数で勝つほど派手に（3段階）。手数＝聞いた回数（2段目・隣の部屋も入れる）
+  const tries = () => !G ? 9 : G.rows.length + (G.top ? G.top.rows.length : 0) + (G.fin ? G.fin.out.length + 1 : 0);
+  const glory = () => { const n = tries(), m = G && G.slots ? Math.max(3, G.slots.length) : 4; return n <= Math.ceil(m * .75) ? 3 : n <= m * 1.6 ? 2 : 1; };
+  function confetti(lv) {
+    lv = lv || glory(); const col = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#0a84ff', '#bf5af2'], N = [0, 70, 140, 240][lv], big = lv === 3;
+    $('#fx').innerHTML = Array.from({ length: N }, (_, k) => { const w = big && k % 5 === 0 ? 16 : 10, d = (1.8 + Math.random() * 2) * (big ? 1.25 : 1), wave = lv > 1 && k % 2 ? .9 + Math.random() * (lv === 3 ? 1.6 : .8) : Math.random() * .7; return `<i style="left:${rand(100)}%;width:${w}px;height:${w * 1.4}px;background:${pick(col)};--x:${rand(lv * 90) - lv * 45}px;--r:${rand(1440) - 720}deg;animation-duration:${d}s;animation-delay:${wave}s"></i>`; }).join('');
+    snd('clap' + lv);
   }
   // force：回答者2人のとき、もう1人が「聞く」を押した（持ち主の端末で代わりに聞く）
   let waitQ = false;

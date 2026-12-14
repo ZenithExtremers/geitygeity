@@ -16,6 +16,8 @@
     const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.playbackRate.value = .8 + Math.random() * .4; f.type = 'bandpass'; f.frequency.value = freq * (.9 + Math.random() * .2); f.Q.value = .8;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(ctx.destination); s.start(t, Math.random() * .1, len + .02);
   }
+  // 拍手：短いノイズをたくさんの人がばらばらに叩く
+  function clap(len, people) { for (let k = 0; k < people; k++) { const r = .32 + Math.random() * .18; for (let t = Math.random() * .3; t < len; t += r * (.9 + Math.random() * .2)) noise(t, .05, 1400 + Math.random() * 900, .05 * Math.min(1, (len - t) / .6 + .2)); } }
   // はじまりの「しぃ～」：シンバルを逆から鳴らしたように、だんだん大きくなって急に止まる音
   const SWELL = 1.6;
   function swell(c, out, t) {
@@ -52,6 +54,7 @@
     one: () => { tone(440, 0, .1, 'square', .06); tone(554, .11, .16, 'square', .06); },
     some: () => { tone(392, 0, .1, 'square', .06); tone(392, .13, .16, 'square', .06); },
     almost: () => [440, 554, 659].forEach((f, i) => tone(f, i * .09, .14, 'square', .06)),
+    clap1: () => clap(1.2, 10), clap2: () => clap(2.2, 22), clap3: () => clap(3.4, 40),   // 拍手（少ない手数で勝つほど長く大きく）
     win: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * .11, i === 6 ? .5 : .13, 'square', .07)); [262, 330, 392].forEach(f => tone(f, .66, .6, 'triangle', .1)); },
     lose: () => [392, 370, 349, 262].forEach((f, i) => tone(f, i * .18, i === 3 ? .6 : .18, 'triangle', .15))
   };
