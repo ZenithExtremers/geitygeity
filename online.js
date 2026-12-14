@@ -84,7 +84,7 @@ window.Online = function (X) {
     fail: bad,
     bye(id) { rjClear(); const g = !!(M && M.role), host = M && M.host, w = M && M.quitBy != null ? who(M.quitBy) : M && id ? who(id) : '相手'; if (M && M.host && !M.started) { if (M.skins) delete M.skins[id]; return; } if (host && g && Net.ids.length) tx({ t: 'quitby', id }); end(); stop(); X.title(); if (g) open(`<h2>おしまい</h2><p>${w}が対戦をやめました。</p><button class="b" data-a="close">とじる</button>`); else if (M === null && !host) open('<h2>オンライン対戦</h2><p>部屋を作った人が部屋を閉じました。</p><button class="b" data-a="close">とじる</button>'); },   // quitby：3人のとき、だれがやめたかをほかの人にも伝える
     lost() { if (!M) return; M.lostT = Date.now(); if (!M.started) { if (M.host) room(Net.code); return; } if (until) M.pause = until - Date.now(); until = 0; net('つなぎ直しています…<button data-a="onQuit">やめる</button>'); },
-    up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) { hiTo(id); if (M.started) setTimeout(() => { if (!M) return; if (isA()) push(); else tx({ t: 'need' }); }, 600); } else tx({ t: 'hi', p: PROTO, skin: mine() }, 0); },
+    up(id) { if (!M) return Net.close(); if (whole()) net(''); if (M.pause && whole()) { until = Date.now() + Math.max(8000, M.pause); M.pause = 0; } if (M.host) { hiTo(id); if (M.started) setTimeout(() => { if (!M) return; if (isA()) push(); else tx({ t: 'need', r: M.round }); }, 600); } else tx({ t: 'hi', p: PROTO, skin: mine() }, 0); },
     data: got
   };
   // 部屋を作った人から：あなたの id・決まりごと・みんなのスキン・今の回
@@ -104,9 +104,9 @@ window.Online = function (X) {
     for (const k in lostAt) if (!miss.includes(+k)) delete lostAt[k];
     miss.forEach(i => { if (!lostAt[i]) lostAt[i] = now; });
     const long = miss.filter(i => now - lostAt[i] > 20000);
-    if (M.host && M.setter >= 0 && long.includes(M.setter) && !M.qAuto) { M.qAuto = now; if (M.owner === M.me) qAway(); else tx({ t: 'qaway' }, M.owner); } else if (!long.includes(M.setter)) M.qAuto = 0;
-    if (M.host && M.qAuto && now - M.qAuto > 15000 && long.includes(M.setter)) { M.qAuto = now; if (M.owner === M.me) qAway(); else tx({ t: 'qaway' }, M.owner); }
-    if (M.host) { const a = long.filter(i => M.cfg.mode === 'trio' && M.ans.includes(i) && i !== M.owner); if (JSON.stringify(a) !== JSON.stringify(M.away || [])) { M.away = a; tx({ t: 'away', a }); awayTurn(); } else if (a.length) awayTurn(); }
+    if (M.host && M.setter >= 0 && long.includes(M.setter) && !M.qAuto) { M.qAuto = now; if (M.owner === M.me) qAway(); else tx({ t: 'qaway', r: M.round }, M.owner); } else if (!long.includes(M.setter)) M.qAuto = 0;
+    if (M.host && M.qAuto && now - M.qAuto > 15000 && long.includes(M.setter)) { M.qAuto = now; if (M.owner === M.me) qAway(); else tx({ t: 'qaway', r: M.round }, M.owner); }
+    if (M.host) { const a = long.filter(i => M.cfg.mode === 'trio' && M.ans.includes(i) && i !== M.owner); if (JSON.stringify(a) !== JSON.stringify(M.away || [])) { M.away = a; tx({ t: 'away', r: M.round, a }); awayTurn(); } else if (a.length) awayTurn(); }
     const dead = miss.filter(i => now - lostAt[i] > (M.host ? 45000 : 90000) && !(M.away || []).includes(i) && !(M.host && i === M.setter));   // 出題者がいなくても、返事はアプリが代わりにするので続ける。部屋を作った人が戻らないときは90秒で終える（部屋を作った人は戻れないため）
     if (dead.length) { const w = M.host ? who(dead[0]) : '部屋を作った人'; rjClear(); end(); stop(); X.title(); open(`<h2>おしまい</h2><p>${w}との接続が戻らないので、試合を終えました。</p>${dead[0] === 0 ? '<p class="note">部屋を作った人は、読み込み直すと同じ部屋に戻れません。もう一度部屋を作ってください。</p>' : ''}<button class="b" data-a="close">OK</button>`); }
   }, 2000);
