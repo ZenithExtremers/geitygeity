@@ -270,7 +270,7 @@
     const gap = Math.min(.36, 2.6 / a.length), L = list(); let t = Math.max(clock, ...jobs.map(j => j.at)) + (still() ? .1 : .55);
     a.forEach(({ i, id, v: va }, k) => {
       const it = L[i]; if (!it) return; const o = figure(id, va, it.s * .92), p = it.g.position; it.g.add(o); const b = { o, it, ghost: true }; bits.push(b); react(o, 'scared', t + k * gap - clock + .2, it.s * .92, true);   // 壊される直前はおびえる
-      work([p.x, p.y + .25, p.z - it.s * .5 - .75], t + k * gap, () => { const n = bits.indexOf(b); if (n >= 0) { bits.splice(n, 1); drop(o); } burst(p.x, p.y, p.z, it.s); bang('brk'); }, it);
+      work([p.x, p.y + .25, p.z - it.s * .5 - .75], t + k * gap, () => { const n = bits.indexOf(b); if (n >= 0) { bits.splice(n, 1); drop(o); } burst(p.x, p.y, p.z, it.s); bang('brk'); if (V.onBroke) V.onBroke(id); }, it);
     });
     wake((t - clock + a.length * gap + 1.6) * 1000);
   }

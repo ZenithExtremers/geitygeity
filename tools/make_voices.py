@@ -194,6 +194,11 @@ clips['q.zurusuna'] = say('q', 'ズルすんな！', 1.1, UP); clips['c.zurusuna
 clips['q.shikata'] = say('q', 'しかたないなあ。', 1.2, UP)
 for k, t in [('ham', 'オベシティ！'), ('tabe', '食べ物じゃないだろ！'), ('nan', 'なんだそれ！'), ('tei', 'ティじゃないだろ！'), ('dare', 'だれだよ！')]:
     clips['q.jk.' + k] = say('q', t, 1.15, 1 + UP)
+# 23 キャラの口ぐせ（kuchi.js）：置いたとき k.<id>、壊されるとき k.<id>.x。キャラの声は高くてかわいい声（出題者の声をもっと上げる）
+KUCHI = json.loads(subprocess.check_output(['node', '-e', 'console.log(JSON.stringify(require(process.argv[1])))', os.path.join(ROOT, 'kuchi.js')]))
+for cid, (t1, t2) in KUCHI.items():
+    clips[f'k.{cid}'] = say('q', t1, 1.2, 9, '？' in t1)
+    clips[f'k.{cid}.x'] = say('q', t2, 1.25, 10, '？' in t2)
 clips['q.dokkiri'] = say('q', 'ドッキリ大成功！全部同じでした！', 1.15, 1 + UP)
 clips['q.kanning'] = say('q', 'カンニング手伝うな！', 1.15, UP)
 clips['q.duelgo'] = say('q', 'さあ、勝負！', 1.1, UP)

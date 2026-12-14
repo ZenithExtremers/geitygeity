@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.49.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.49.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -241,8 +241,17 @@
     el.classList.remove('pop', 'empty'); void el.offsetWidth; el.classList.add('pop');
     const n = BY[id].name, m = $('#mut');
     if (m && scr === 'game') mutter(id);
-    snd('put'); goBtn(); keep();
+    snd('put'); goBtn(); keep(); if (st && !botNow) { kSeq++; if (Math.random() < .25) kuchi(id, false); }
   }
+  // 23 キャラの口ぐせ：置いたときにたまに、壊されるときに言う。だれも話していないときだけ（声が重ならないように）
+  const kRate = id => { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; return .9 + h / 255 * .25; };
+  function kuchi(id, x) {
+    id = base(id); const L = (window.KUCHI || {})[id]; if (!L || !G) return; const g = G;
+    const t0 = Date.now(), my = ++kSeq, go = () => { if (G !== g || my !== kSeq && !x) return; if (Voice.left() > 80 || (!x && busy)) { if (Date.now() - t0 < (x ? 1800 : 3000)) later(go, 250); return; } cap1('c', `${BY[id].name}「${L[x ? 1 : 0]}」`); Voice.say('k.' + id + (x ? '.x' : ''), kRate(id)); };   // だれも話していない瞬間まで少し待つ（次のキャラを置いたら前の口ぐせはやめる）
+    later(go, x ? 0 : 700);
+  }
+  let kSeq = 0;
+  View3D.onBroke = id => { if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; kuchi(id, true); };   // 壊されるときは1回の返事で1体まで
   const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
   let mutT = 0, mutId = '';
   function mutter(id) {
