@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.46.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -18,7 +18,7 @@
     const d = fresh();
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s === 'object') Object.assign(d, s); } catch (_) { }
     if (!JN[d.judge]) d.judge = 'movie'; if (![0, 30, 60].includes(d.limit)) d.limit = 60; if (!['trio', 'face'].includes(d.onmode)) d.onmode = 'duel'; d.oncpu = !!d.oncpu; d.mine = Array.isArray(d.mine) ? d.mine.filter(x => Skin.valid(x)).slice(0, 12) : [];
-    if (!['own', 'idk'].includes(d.menuBgm) || !d.m2) { d.menuBgm = 'idk'; d.m2 = 1; }   /* 初期は「I Don't Know」 */ if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
+    if (!['own', 'idk'].includes(d.menuBgm) || !d.m2) { d.menuBgm = 'idk'; d.m2 = 1; }   /* 初期は「I Don't Know」 */ if (!['', 'diet', 'opp'].includes(d.rule)) d.rule = ''; if (!['', 'line', 'stairs', 'tower', 'stack'].includes(d.shape)) d.shape = ''; if (![1, 2, 3, 4, 5].includes(d.bgmVol)) d.bgmVol = 3;
     { const v = d.lvc || {}, ok = (k, x) => LVOPT[k].some(o => o[0] === x); d.lvc = { n: ok('n', v.n) ? v.n : 5, p: ok('p', v.p) ? v.p : 8, t: ok('t', v.t) ? v.t : 10, g: v.g === undefined ? Array.isArray(d.genre) && d.genre.length > 0 : !!v.g }; }
     d.genre = Array.isArray(d.genre) ? d.genre.filter(g => CATS.some(c => c[0] === g)) : [];
     { const f = fresh().skin, k = d.skin || {}; d.skin = { a: Skin.valid(k.a) ? k.a : f.a, q: Skin.valid(k.q) ? k.q : f.q }; }
@@ -130,6 +130,7 @@
       ${S.onmode === 'trio' && S.oncpu ? '' : `<div class="opt"><h3>出題者の返事の時間</h3>${seg('limit', String(S.limit), On.LIM.map(([k, n]) => [String(k), n]))}<p class="note">${S.limit ? '時間が過ぎたら、アプリが代わりに壊して返事する。' : 'いつまでも待つ。'}</p></div>`}` : `<div class="opt"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>`}
       ${!duo && S.judge === 'movie' ? `<div class="opt"><h3>ライバル</h3>${seg('rival', S.rival === 'duel' ? 'duel' : S.rival ? '1' : '0', [['0', 'なし'], ['1', 'CPUと同じ棚'], ['duel', 'CPUと対面']])}<p class="note">${S.rival === 'duel' ? 'お互いに答えを並べて、交代で相手の答えを当て合う。CPUが聞いてきたら、ちがうのを自分で壊す。先に全部当てたほうの勝ち。' : S.rival ? 'CPUと交代で同じ棚に置く。手数は無制限で、最後に当てたほうの勝ち。相手をタップで殴れる。' : '1人で当てる。'}</p></div>${S.rival === true ? `<div class="opt"><h3>CPUが殴ってくる</h3>${seg('botHit', S.botHit === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}</div>` : ''}` : ''}
       ${duo && !net ? `<div class="opt"><h3>だれが判定する？</h3>${seg('manual', S.manual ? '1' : '0', [['0', '自動'], ['1', '出題者が返す']])}<p class="note">${S.manual ? '1手ごとに出題者へ渡して、セリフを選んで返してもらう。上の判定は使わない。' : 'アプリがすぐに判定する。'}</p></div>` : ''}
+      ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>棚の形</h3>${seg('shape', S.shape === 'stack' ? 'stack' : '', [['', '横一列'], ['stack', '縦タワー']])}<p class="note">${S.shape === 'stack' ? '縦1列の棚に下から積む。立てるのはタワーの横の足場だけ（ほかはマグマ）。横の三色の柱が残り手数。2段目はなし。ダイエット回はいつも縦タワー。' : '横に並んだ棚。'}</p></div>` : ''}
       ${!duo && S.judge === 'movie' && S.rival !== 'duel' ? `<div class="opt"><h3>特別ルール</h3>${seg('rule', S.rule, [['', 'なし'], ['diet', 'ダイエット回'], ['opp', '反対ギミック']])}<p class="note">${S.rule === 'diet' ? 'あなたは強制でオベシティになる。食べ物だけを当てる（ジャンルは使わない）。' : S.rule === 'opp' ? 'マスの上にお題が出る。答えは、お題の「反対」のキャラ。' : 'ふつうのルール。'}</p></div>` : ''}
       ${lvUI(duo, net)}</div>`);
     $('.scroll').scrollTop = y;
@@ -294,7 +295,8 @@
     const L = LEVELS[g.lv], ru = rule1();
     if (ru) sel = g.pool.find(x => x !== 'hamster') || STAR;
     if (ru === 'opp') { g.rule = 'opp'; g.odai = makeAnswer(Object.keys(OPP), g.ans.length).map(base).map(x => OPP[x] ? x : 'verity'); g.ans = g.odai.map(x => OPP[x]); }
-    else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); if (movie() && !L.long && g.ans.length <= 8) g.shape = 'stack'; }   // 縦1列に下から積む棚（動画どおり）
+    else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); }
+    if (movie() && !L.long && g.ans.length <= 8 && (ru === 'diet' || S.shape === 'stack') && S.rival !== 'duel') { g.shape = 'stack'; g.topCh = ru === 'diet' ? 'burger' : pick(['rarity', 'gaiety', 'calamity', 'subscribity', 'verity']); }   // 縦1列に下から積む棚（動画どおり）。三色の柱のてっぺん：ダイエット回はハンバーガー、ほかは大事なティ
     if (L.long && movie()) {
       g.shape = 'line';   // 元ネタの長い棚は横一列・1段（階段・縦タワーは別の形式なので使わない）
       if (!ru) {   // 区間ごとにジャンルが変わる（4マスずつ）
@@ -319,7 +321,7 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ tries: G.rule === 'diet' && G.shape === 'stack' && !G.free && !G.fin ? { left: LEVELS[G.lv].turns - G.rows.length, max: LEVELS[G.lv].turns } : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ tries: G.shape === 'stack' && !G.free && !G.fin ? { left: LEVELS[G.lv].turns - G.rows.length, max: LEVELS[G.lv].turns, top: G.topCh || 'burger' } : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); el.setAttribute('aria-label', label(i)); }); tried(); goBtn(); }
@@ -823,7 +825,7 @@
   View3D.onLava = () => { if (!G || G.rule !== 'diet') return; snd('zero'); cap1('a', 'オベシティ「あちっ！」'); };   // マグマに乗ったら足場に戻される
   // ダイエット回（動画）：残り手数の柱を壊すときの出題者、オベシティのひとこと
   function dietTalk(g, row, win, kb) {
-    if (G !== g || g.rule !== 'diet' || g.shape !== 'stack' || win || g.done || g.fin) return;
+    if (G !== g || g.rule !== 'diet' || g.shape !== 'stack' || win || g.done || g.fin) return;   // セリフはダイエット回だけ
     const n = g.ans.length, hit = row.r.hit, rest = n - hit, two = hit - kb >= 2, say1 = (w, t, k) => { if (G !== g) return 0; w === 'q' ? subtitle(t, 0) : cap1('a', 'オベシティ「' + t + '」'); return Voice.say(k); };
     let p = Promise.resolve();
     if (two && Math.random() < .4) p = p.then(() => say1('q', 'どうやってんだよ。', 'q.d.how')).then(d => wait1(d, .3));
@@ -1066,7 +1068,7 @@
     pal(d) { if (busy) return; choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },
     judge(d) { S.judge = d.k; save(); scr === 'conf' ? conf() : levels(scr === 'lv2'); },
-    shape(d) { if (S.rival === true) return; S.shape = ['line', 'stairs', 'tower'].includes(d.k) ? d.k : ''; save(); levels(false); },
+    shape(d) { S.shape = ['line', 'stairs', 'tower', 'stack'].includes(d.k) ? d.k : ''; save(); levels(false); },
     lvPre(d) { if (LEVELS[d.k]) { S.lvc = { ...lvOf(d.k), g: S.lvc.g }; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); } },
     lvN(d) { S.lvc.n = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvP(d) { if (d.k === 'g') S.lvc.g = true; else { S.lvc.p = +d.k; S.lvc.g = false; } save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); }, lvT(d) { S.lvc.t = +d.k; save(); levels(scr === 'lv3' ? 'on' : scr === 'lv2'); },
     sniff() {   // ダイエット回の能力：1ゲームに1回、においでまだ当てていないマスの食べ物と、同じ食べ物のマスが全部わかる（隣の部屋では使えない）
