@@ -283,7 +283,16 @@
       cfg.pil.fl = [0, 1, 2, 3, 4, 5, 6, 7].map(k => { const a = k / 8 * Math.PI * 2, o = box(.22, .5, .22, FIRE[k % 3], X + Math.cos(a) * .58, -.1, Z + Math.sin(a) * .58); o.userData.ph = k * 1.7; return o; });   // 燃える炎
     }
     const P = cfg.pil, L = Math.max(0, Math.min(max, left));
-    let hit = false; P.b.forEach((o, k) => { const on = k < L; if (o.visible && !on && P.left > L) { hit = true; const f = o.clone(); world.add(f); bits.push({ o: f, t: clock + .9, vx: 0, vy: 1.5, vz: 0, burn: true }); } o.visible = on; });   // 崩れた段はマグマに落ちて燃える
+    const shatter = o => {   /* 段を弾けさせる：段の色のかけらが四方に飛び散り、白い光がはじける */
+      const c = o.material.color.getHex(), p = o.position, h = P.h;
+      for (let k = 0; k < 44; k++) { const q = .06 + Math.random() * .16, ax = (Math.random() - .5) * .8, ay = (Math.random() - .5) * h, az = (Math.random() - .5) * .8, r = Math.hypot(ax, az) || .1, sp = 3 + Math.random() * 4.5;
+        const m = box(q, q, q, k % 7 ? c : 0xffffff, p.x + ax, p.y + ay, p.z + az); m.rotation.set(Math.random() * 3, Math.random() * 3, 0);
+        bits.push({ o: m, t: clock + .9 + Math.random() * .5, vx: ax / r * sp, vy: 1.5 + Math.random() * 4 + ay * 4, vz: az / r * sp, burn: k === 0 }); }
+      for (let k = 0; k < 14; k++) { const q = .05 + Math.random() * .08, m = box(q, q, q, FIRE[k % 4], p.x, p.y, p.z); bits.push({ o: m, t: clock + .45, vx: (Math.random() - .5) * 9, vy: (Math.random() - .3) * 7, vz: (Math.random() - .5) * 9 }); }
+      const fl = box(1.1, h * 1.1, 1.1, new T.MeshBasicMaterial({ color: 0xfff3c0, transparent: true, opacity: .85 }), p.x, p.y, p.z); bits.push({ o: fl, t: clock + .12, vx: 0, vy: 9, vz: 0 });
+      if (typeof bang === 'function') bang('brk');
+    };
+    let hit = false; P.b.forEach((o, k) => { const on = k < L; if (o.visible && !on && P.left > L) { hit = true; shatter(o); } o.visible = on; });   // 崩れた段は弾けて砕け、かけらがマグマで燃える
     if (hit) { cut = { t: clock, dur: L === 0 ? 5 : 2, fin: L === 0, X, Z, y0: P.top.position.y }; wake(5500); }   // 燃える専用ムービー（1段ずつは短く、全部崩れたら長め）
     if (hit && V.onPillar) V.onPillar(topId, L);
     P.left = L; if (!(cut && cut.fin)) P.top.position.set(X, -.36 + P.h * L, Z); wake(400);

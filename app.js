@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.47.4', KEY = 'geitygeity.v1';
+  const VERSION = '2.47.5', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -824,7 +824,7 @@
     p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => { if (lol && G === g) { cap1(D ? 'c' : 'q', '＊笑う＊'); snd('laugh'); return sleep(1300); } }).then(() => react(key, win)).then(() => dietTalk(g, row, win, kb));
     if (win || over) wrap(win, more);
   }
-  View3D.onPillar = (id, left) => { if (!G || !id || isFood(id)) return; { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; Voice.say('t.scream.' + (Math.random() * 3 | 0), .9 + h / 255 * .25, true); }   /* ティの悲鳴（声）。ティごとに高さを変える */ cap1('a', `${BY[id].name}「ぎゃああああ！」`); };   // 柱が崩れると、てっぺんのティが悲鳴
+  View3D.onPillar = (id, left) => { if (!G || !id) return; if (isFood(id)) { if (rule1() === 'diet') { Voice.say('o.d.scream.' + (Math.random() * 2 | 0), 0, true); cap1('a', 'オベシティ「やめろおおお！」'); } return; }   /* ランチが燃えるとオベシティが悲鳴 */ { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; Voice.say('t.scream.' + (Math.random() * 3 | 0), .9 + h / 255 * .25, true); }   /* ティの悲鳴（声）。ティごとに高さを変える */ cap1('a', `${BY[id].name}「ぎゃああああ！」`); };   // 柱が崩れると、てっぺんのティが悲鳴
   View3D.onLava = () => { if (!G || G.rule !== 'diet') return; snd('zero'); cap1('a', 'オベシティ「あちっ！」'); };   // マグマに乗ったら足場に戻される
   // 縦タワーで三色の柱が全部崩れた：燃えるムービー（約5秒）を見せてから結果へ
   function burnLose() { busy = true; lock(); const g = G, go = () => { if (G !== g) return; if (g.burnShown < 3) return later(go, 300); later(() => { if (G !== g) return; subtitle('そこまで！', 0); snd('lose'); Voice.say('q.end'); }, 5200); later(result, 7600); }; later(go, 300); }

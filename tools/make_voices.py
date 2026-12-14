@@ -14,7 +14,7 @@ eng = {'q': HTSEngine(sys.argv[1].encode()), 'a': HTSEngine(sys.argv[2].encode()
 class Lazy:
     def __init__(self, *a): self.a = a
     def key(self): return __import__('hashlib').md5(json.dumps(self.a, ensure_ascii=False).encode()).hexdigest()[:12]
-    def make(self): return _fast1(*self.a[1:4]) if self.a[0] == 'fast' else _scream(*self.a[1:4]) if self.a[0] == 'scream' else _say(*self.a[1:7])
+    def make(self): return _fast1(*self.a[1:4]) if self.a[0] == 'fast' else _scream(*self.a[1:5]) if self.a[0] == 'scream' else _say(*self.a[1:7])
 def say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     global LAST; LAST = (who, text, speed, ask, fixed, tone); return Lazy('say', who, text, speed, tone, ask, fixed) if not tone else Lazy('say', who, text, speed, tone, ask, fixed, 'tone')   # 'tone'：声の高さが効いていなかった分を作り直す印
 def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
@@ -41,9 +41,9 @@ def _say(who, text, speed=1.15, tone=0.0, ask=False, fixed=False):
     return subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-', '-ar', '24000', '-b:a', '40k', '-map_metadata', '-1', '-f', 'mp3', '-'],
                           input=(np.clip(x, -1, 1) * 32000).astype('<i2').tobytes(), stdout=subprocess.PIPE, check=True).stdout, len(x) / sr
 
-def _scream(text, top, seed):
+def _scream(text, top, seed, who='a'):
     # ティの悲鳴：高い声で「ぎゃああ」と伸ばし、ふるえながら上がって最後に落ちる。息まじりにしてかすれさせる
-    rng = np.random.default_rng(seed); e = eng['a']; e.set_speed(.5); e.add_half_tone(6)
+    rng = np.random.default_rng(seed); e = eng[who]; e.set_speed(.5 if who == 'a' else .6); e.add_half_tone(6 if who == 'a' else 0)   # o：オベシティ（低めの太い声で叫ぶ）
     x = np.asarray(e.synthesize(pyopenjtalk.extract_fullcontext(text)), dtype=np.float64) / 32768
     sr = e.get_sampling_frequency(); loud = np.where(np.abs(x) > .012)[0]; x = x[max(0, loud[0] - int(sr * .01)):loud[-1] + int(sr * .03)]
     f0, t = pyworld.harvest(x, sr, f0_floor=120, f0_ceil=900); sp = pyworld.cheaptrick(x, f0, t, sr); ap = pyworld.d4c(x, f0, t, sr)
@@ -118,6 +118,9 @@ for k, t in [('stop', 'やめろやめろやめろ！'), ('yoyu', 'あっ、余�
 # ティの悲鳴（三色の柱が崩れたとき）。3通りから選び、ティごとに速さ（高さ）を変えて鳴らす
 for i, (t, top) in enumerate([('ぎゃああああああああ！', 560), ('いやあああああああああ！', 620), ('ぎゃあああああああっ！', 520)]):
     clips[f't.scream.{i}'] = Lazy('scream', t, top, i)
+# オベシティの悲鳴（ダイエット回で柱が崩れ、ランチが燃えるとき）
+for i, (t, top) in enumerate([('やめろおおおおおお！', 360), ('やめろおおおおっ！', 400)]):
+    clips[f'o.d.scream.{i}'] = Lazy('scream', t, top, 10 + i, 'o')
 clips['a.sub'] = say('a', '登録。', ask=True)
 clips['a.zenbu'] = say('a', '全部。', 1.2)
 for k, t in [('iya', 'いや。'), ('dan2', '2段目だよ。'), ('congrats', 'おめでとう！！')]:
