@@ -4,7 +4,7 @@
   'use strict';
   const T = window.THREE, EYE = 1.62, FOV = 72, RAD = Math.PI / 180;
   let R = null, dead = false, scene, cam, world, canvas, stage = null, raf = 0, last = 0, awake = 0;
-  let sink = null, gi = null; const orb = { yaw: 0, pitch: 0, zoom: 1 };   // gi：勝ったとき最後の1体が巨大化して出題者を踏みつぶす   // 負けたときのオチ：足もとがマグマになって沈む
+  let sink = null, gi = null, emo = null, remo = null;   // emo：自分のエモート、remo：相手のエモート const orb = { yaw: 0, pitch: 0, zoom: 1 };   // gi：勝ったとき最後の1体が巨大化して出題者を踏みつぶす   // 負けたときのオチ：足もとがマグマになって沈む
   let cfg = null, items = [], bossItem = null, door = [], self = null, ghost = null, glow = null, aim = -1, jobs = [], bits = [], setter = null, help = null, hand = null, st = null, talkT = 0, swing = 0, jumpT = 0, clock = 0;
   // オンライン：rem＝相手のいる所、dash＝殴りに行く予定、base＝出題者が溝の上で浮く高さ
   // 回答者2人：riv＝もう1人の回答者、kn＝殴られて飛ぶ勢い、flatT＝ハンマーでぺちゃんこの間、punchT＝殴った時刻、ham＝落ちてくるハンマー
@@ -111,7 +111,7 @@
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
-    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; faces = []; sink = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
+    if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; faces = []; sink = null; emo = remo = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
     const half = n / 2 + 1.5, z0 = -.95, back = 4.6, A = 0xd3d8dc, B = 0xaeb4ba, C = 0xbfc5ca, bx0 = half + .3, bw = 6.4, bx = bx0 + bw / 2;
     mItems = []; mAns = []; oAns = []; qAns = []; wideS = null; fallS = null; cfg = { shape: shape || 'line', segs: segs || null, top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     // 溝の手前の壁の下に、出題者側から掘った空間（答えのティが座る）。nw：幅、nh：高さ
@@ -234,6 +234,22 @@
   const open1 = () => { door.forEach(drop); door = []; cfg.open = true; };
   // 出題者の仕事：近くまで飛んできて、1つずつこわし、もどる
   const work = (pos, at, run, it) => jobs.push({ pos, at, run, it });
+  // エモートの動き（a：始まってからの秒）
+  let skelMat = null;
+  function skel(fig, on) { fig.traverse(m => { if (!m.isMesh) return; if (on) { if (!m.userData.mat0) m.userData.mat0 = m.material; m.material = skelMat = skelMat || new T.MeshLambertMaterial({ color: 0xf2f2ea }); } else if (m.userData.mat0) { m.material = m.userData.mat0; delete m.userData.mat0; } }); }
+  function emoAnim(f, k, a, y0, yaw) {
+    if (!f || !f.arms) return; const s = Math.sin(a * 8), A = f.arms, Lg = f.legs; let y = 0, rz = 0, ry = yaw;
+    A.forEach(m => { m.rotation.set(0, 0, 0); }); Lg.forEach(m => { m.rotation.set(0, 0, 0); }); if (f.head) f.head.rotation.set(0, 0, 0);
+    if (k === 'dance') { rz = s * .15; y = Math.abs(s) * .12; A[0].rotation.x = -2.6 + s * .5; A[1].rotation.x = -2.6 - s * .5; Lg[0].rotation.x = s * .4; Lg[1].rotation.x = -s * .4; }
+    else if (k === 'disco') { const up = Math.sin(a * 5) > 0; A[0].rotation.set(up ? -2.8 : -.4, 0, up ? -.5 : 0); A[1].rotation.set(up ? -.4 : -2.8, 0, up ? 0 : .5); rz = Math.sin(a * 5) * .12; y = Math.abs(Math.sin(a * 10)) * .06; }
+    else if (k === 'taunt') { ry += Math.PI; y = Math.abs(Math.sin(a * 12)) * .1; rz = Math.sin(a * 12) * .1; A[0].rotation.x = A[1].rotation.x = .6; }
+    else if (k === 'lol') { A[0].rotation.x = -1.57; A[1].rotation.set(-.6, 0, .6); y = Math.abs(Math.sin(a * 22)) * .04; if (f.head) f.head.rotation.x = -.35; rz = Math.sin(a * 22) * .04; }
+    else if (k === 'cry') { A[0].rotation.set(-2.1, 0, .5); A[1].rotation.set(-2.1, 0, -.5); if (f.head) f.head.rotation.x = .35; rz = Math.sin(a * 30) * .03; }
+    else if (k === 'cheer') { A[0].rotation.x = -2.6 - Math.max(0, Math.sin(a * 9)) * .5; A[1].rotation.set(-.3, 0, .3); y = a < .5 ? Math.sin(a / .5 * Math.PI) * .5 : 0; }
+    else if (k === 'skel') { const st = Math.floor(a * 7); A[0].rotation.set(-1.5 - (st % 3) * .6, 0, -(st % 2) * .8); A[1].rotation.set(-.5 - ((st + 1) % 3) * .7, 0, (st % 2) * .8); Lg[st % 2].rotation.x = -.8; if (f.head) f.head.rotation.z = (st % 2 ? .3 : -.3); y = st % 2 ? .08 : 0; }
+    else if (k === 'spin') { ry += a * 12; A[0].rotation.z = -1.5; A[1].rotation.z = 1.5; y = .05; }
+    f.position.y = y0 + y; f.rotation.set(0, ry, rz);
+  }
   // 20 リアクション顔：キャラの頭の上に出す表情（自作の絵）。smile=当たり、trouble=はずれ、scared=壊される直前、smug=最後の1体
   const FACE = {};
   function faceTex(k) {
@@ -449,6 +465,13 @@
       const p = bossItem.g.position, s = bossItem.s, k = Math.min(1, (clock - close.t) / 1.1), e = still() ? 1 : k * k * (3 - 2 * k); cam.position.set(close.f[0] + (p.x - close.f[0]) * e, close.f[1] + (p.y + s * .5 + .35 - close.f[1]) * e, close.f[2] + (p.z + 3.1 - close.f[2]) * e); cam.lookAt(p.x, p.y + s * .5, p.z);   // 寄りすぎないように半歩引く
     }
     if (win) { const a = clock - win.t, d = 2.7, s = Math.sin(me.yaw), c = Math.cos(me.yaw), fz = Math.max(-5, me.z - c * d); cam.position.set(me.x - s * d, 1.5, fz); cam.rotation.set(-.12, me.yaw + Math.PI, 0); self.position.set(me.x, still() ? 0 : Math.abs(Math.sin(a * 6)) * .45, me.z); self.rotation.y = me.yaw + Math.PI; self.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * (.25 + Math.sin(a * 12) * .2); }); }
+    if (emo) {   // 自分のエモート：一人称のときは前から自分を映す
+      const a = clock - emo.t; if (a > 2.8 || !stage) { if (self) { skel(self, false); if (!V.tps) self.visible = false; } emo = null; }
+      else { if (!self && st) { self = person(st.skins.a); world.add(self); } if (self) { self.visible = true; if (emo.k === 'skel' && !emo.sk) { emo.sk = 1; skel(self, true); } self.position.x = me.x; self.position.z = me.z; emoAnim(self, emo.k, a, base + me.y, me.yaw + Math.PI); }
+        if (!V.tps) { const sn = Math.sin(me.yaw), cs = Math.cos(me.yaw), k = 3.1; cam.position.set(me.x - sn * k, EYE + base + .2 + me.y, me.z - cs * k); cam.rotation.set(-.2, me.yaw + Math.PI, 0); hand.visible = false; }   /* 前（棚のがわ）から全身を映す */
+        awake = Math.max(awake, now + 120); }
+    }
+    if (remo && riv) { const a = clock - remo.t; if (a > 2.8) { skel(riv.o, false); remo = null; } else { if (remo.k === 'skel' && !remo.sk) { remo.sk = 1; skel(riv.o, true); } if (remo.y0 == null) { remo.y0 = riv.o.position.y; remo.yaw = riv.o.rotation.y; } emoAnim(riv.o, remo.k, a, remo.y0, remo.yaw); awake = Math.max(awake, now + 120); } }
     if (gi && setter) {   // 巨大化：大きくなって、出題者に飛びかかって踏みつぶす
       const a = clock - gi.t, G1 = gi.g, sp = setter.position, gr = Math.min(1, a / 1.3), sc = .9 + 4.6 * gr * gr * (3 - 2 * gr);
       G1.scale.setScalar(sc); const jump = Math.max(0, Math.min(1, (a - 1.5) / .55)), back = Math.max(0, Math.min(1, (a - 2.6) / .5));   // 飛びかかって踏みつぶし、そのあと横へどいて、つぶれた出題者を見せる
@@ -532,7 +555,7 @@
     if (!stage || !stage.contains(e.target)) return;
     if (e.target.closest('.jump1')) { hop(); return; }
     const zb = e.target.closest('.zb button'); if (zb) { orb.zoom = Math.max(.45, Math.min(2.2, orb.zoom * (+zb.dataset.z > 0 ? 1.2 : 1 / 1.2))); wake(300); return; }
-    if (e.target.closest('.cam1')) return;
+    if (e.target.closest('.cam1,.emo1,.emoRing')) return;
     if (e.target.closest('.put1,.goto,.pun1,.ham1,.tau1,.taunts,.hbar')) return;
     const s = e.target.closest('.stick');
     if (s) { if (stick.id == null) { stick.id = e.pointerId; stick.el = s; tilt(e); } return; }
@@ -577,6 +600,8 @@
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
     wake(ms) { wake(ms || 400); },
+    emote(k) { if (!stage || win || rv || cut || gi || sink) return false; if (emo && self) skel(self, false); emo = { k, t: clock }; wake(3000); return true; },
+    emoteBy(k) { if (!riv) return; if (remo) skel(riv.o, false); remo = { k, t: clock }; wake(3000); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; react(bossItem.g, 'smug', 6, bossItem.s); wake(1600); },
     joke(i, id) { if (!cfg) return; const it = list()[i]; if (!it) return; const o = figure(id, 0, it.s * .92); o.position.y = it.g.children.length > 2 ? it.s * .9 : 0; it.g.add(o); bang('put'); react(o, 'trouble', 2.2, it.s * .92); setTimeout(() => { if (o.parent) { const p = it.g.position; o.parent.remove(o); burst(p.x, p.y + o.position.y, p.z, it.s * .7); } }, 2300); wake(2600); },   // ネタ絵：少しだけ現れて消える
     react(i, k, dur) { if (!cfg) return; const it = list()[i]; if (it) react(it.g, k, dur || 1.8, it.s); },

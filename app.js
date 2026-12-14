@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.50.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.50.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -380,6 +380,12 @@
   }
   const hamBtn = () => { const b = $('.ham1'); if (b) { const n = hamLeft(); b.disabled = !n; b.querySelector('b').textContent = n; } };
   /* ---------- CPUのライバル（1人用：交代で答える。殴る・ハンマー・あおる） ---------- */
+  // エモート：長押し（またはタップ）で輪っかのメニュー。ダンス・あおり・リアクション・ネタ
+  const EMO = [['dance', 'くねくね<br>ダンス'], ['disco', 'ディスコ'], ['taunt', 'おしり<br>ふりふり'], ['lol', '指さし<br>笑い'], ['cry', '泣く'], ['cheer', 'ガッツ<br>ポーズ'], ['skel', '骸骨<br>ダンス'], ['spin', 'くるくる']];
+  const EMO_T = { dance: 'フゥー！', disco: 'イェーイ！', taunt: 'ほれほれ～！', lol: 'あはははは！', cry: 'うえーん！', cheer: 'よっしゃー！', skel: 'カタカタカタ！', spin: 'ぐるぐる～！' };
+  let emoAt = 0;
+  function emote(k) { const r = $('.emoRing'); if (r) r.hidden = true; if (!EMO_T[k] || Date.now() - emoAt < 2900 || !G) return; if (!View3D.emote(k)) return; emoAt = Date.now(); cap1('a', EMO_T[k]); Voice.say('a.em.' + k); if (G.mode === 3) On.emote(k); }
+  function emoteBy(k, who) { if (!EMO_T[k]) return; View3D.emoteBy(k); const c = $('#cap'); if (c) { c.innerHTML = ''; const sp = document.createElement('span'); sp.className = 'c'; sp.textContent = `${who}「${EMO_T[k]}」`; c.append(sp); capOff(); } }
   const ASK = { hint: 'ヒントちょうだい', ask: '答え教えてよ', rich: 'めっちゃ金持ちだよ', wait: 'ちょっと待って', nice: 'ナイス！', hard: 'むずすぎ！', got: 'わかったかも', uso: 'うそだろ！？', give: '降参…' }, NOPE = { ask: ['教えるわけないでしょ', 'q.noans'], rich: ['お金じゃ教えないよ', 'q.norich'] };
   const TAUNT = { dama: '黙れ！', baka: 'バカ！', doke: 'どけ！', osoi: 'おっそ！', heta: 'へたくそ！', zama: 'ざまあ！' };
   const TALKS = { ...ASK, ...TAUNT };
@@ -588,7 +594,7 @@
   }, 350);
   View3D.onBotPunch = () => { if (Math.random() < .35) botSays(pick(['doke', 'osoi', 'heta', 'baka'])); };
   const toNext = () => !!(G.fin && scr === 'game' && !$('.stage.boss'));   // 全部当てて、隣の部屋へ向かうところ
-  const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><button class="cam1" data-a="cam1" aria-label="視点の切りかえ">${View3D.tps ? '三人称' : '一人称'}</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
+  const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><button class="round emo1" data-a="emo1" aria-label="エモート">エモート</button><div class="emoRing" hidden>${EMO.map(([k, t], i) => `<button data-a="emo" data-k="${k}" style="--a:${i * 45}deg">${t}</button>`).join('')}</div><button class="cam1" data-a="cam1" aria-label="視点の切りかえ">${View3D.tps ? '三人称' : '一人称'}</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
   function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
   function caption(who, t) { if (G && G.mode === 3) On.cap(who, t); if ($('.stage.fp') && (G && G.duel ? who === 'c' : who === 'q')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = `<span class="${who}">${t}</span>`; capOff(); } }
   // 字幕はしばらくしたら消す（新しい字幕が出たら、その分だけ延びる）
@@ -1097,7 +1103,7 @@
 
   /* ---------- オンライン（online.js） ---------- */
   const On = Online({
-    $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, toast, nmOf, capOff, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, duelLive(s, v) { const D = G && G.duel; if (!D || !D.on) return; D.live = s; D.liveV = v; if (!busy) v3(); }, other, fixAt(i) { if (G && !busy && G.semi && G.semi[i]) fix(i); }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, soloHint: k => { if (G && scr === 'game' && !G.done) soloHintAsk(k); }, hintsFor, hintKey, hintText: (id, n) => { const L = (window.HINTS || {})[id]; return n >= 0 && L && L[n] ? L[n][1] : BY[id] ? BY[id].desc.split('。')[0] : ''; }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
+    $, show, head, seg, svg, later, stop, open, close, snd, BY, CATS, VARIANTS, LEVELS, LINES, judge, reply, talk, base, rand, on3, title, toast, nmOf, capOff, levels, save, newGame, opening, game, goBtn, v3, caption, confetti, moves, answer, bossMiss, setRound, face, makeAnswer, paint, submit, rebuild() { fresh3 = true; }, duelLive(s, v) { const D = G && G.duel; if (!D || !D.on) return; D.live = s; D.liveV = v; if (!busy) v3(); }, other, fixAt(i) { if (G && !busy && G.semi && G.semi[i]) fix(i); }, hint, short, duelSet, duelSetBy, duelAskBy, duelReplyBy, duelHintBy, duelPass(i) { const D = G && G.duel; if (!D || !D.on) return; if (Number.isInteger(i) && i >= 0 && i < D.mine.length) D.op.kept[i] = true; D.turn = 0; if (!busy) stage(); }, emoteBy, soloHint: k => { if (G && scr === 'game' && !G.done) soloHintAsk(k); }, hintsFor, hintKey, hintText: (id, n) => { const L = (window.HINTS || {})[id]; return n >= 0 && L && L[n] ? L[n][1] : BY[id] ? BY[id].desc.split('。')[0] : ''; }, duelHintGot: x => cap1('c', x ? `相手「${x}」` : '相手「教えないよ」'), duelOver: () => !!(G && G.duel && G.done), bossRe() { if ($('.stage.boss')) boss(); else { v3(); goBtn(); } }, enterToo() { if (toNext()) View3D.enter(); },
     get TAUNT() { return TALKS; }, dietSkin: () => diet() ? obesSkin() : null,   // オンラインのダイエット回：ほかの回答者もオベシティの絵
 
     get S() { return S; }, get G() { return G; }, get sel() { return sel; }, get busy() { return busy; }, set busy(x) { busy = x; }, setG(g) { G = g; }, setT(t) { T = t; }, genre(g) { gen1 = g; }
@@ -1130,6 +1136,7 @@
     slot(d) { if (G && G.duel && G.duel.view) return duelHit(+d.i); put(+d.i, sel); },
  ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
     cam1() { View3D.tps = !View3D.tps; const b = $('.cam1'); if (b) b.textContent = View3D.tps ? '三人称' : '一人称'; View3D.wake && View3D.wake(600); },   // 15 自由カメラ：一人称と三人称を切りかえ
+    emo1() { const r = $('.emoRing'); if (r) r.hidden = !r.hidden; }, emo(d) { emote(d.k); },
     finTalk() { finTalk(); }, finAsk(d) { finAsk(d.k, d.id); },
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },

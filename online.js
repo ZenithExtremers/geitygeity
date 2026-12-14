@@ -140,6 +140,7 @@ window.Online = function (X) {
       if (d.k === 'hint' && Q && !M.over) hintAskQ(fr); else if ((d.k === 'hint' || d.k === 'ask') && M.cfg.cpu && isA()) X.soloHint(d.k);   // ヒントを頼まれた：人の出題者は選んで教える、CPUの出題者は持ち主の画面で答える
       return;
     }
+    if (d.t === 'emo') { if (d.r === M.round && fr !== M.me && typeof d.k === 'string') { X.emoteBy(d.k, who(fr)); Voice.say('b.em.' + d.k, 0, true); } return; }   // 相手のエモート
     if (d.t === 'qh') {   // 出題者のヒント（または「教えないよ」）
       if (d.r !== M.round || fr !== M.setter) return; const c = $('#cap'), no = !!d.no, id = typeof d.id === 'string' && BY[d.id] ? d.id : null, n = Number.isInteger(d.n) ? d.n : -1;
       if (!no && !id) return; const t = no ? '教えないよ' : X.hintText(id, n); if (!t) return;
@@ -480,7 +481,7 @@ window.Online = function (X) {
   }
   View3D.poseOn = () => rival() >= 0;
   View3D.onPose = p => { if (M && M.role && !M.over) tx({ t: 'pos', p }); };
-  Voice.onSay = (k, v) => { if (mute || !M || M.over) return; if (isA()) { if (!/^[ab]\.t\./.test(k)) tx({ t: 'vo', r: M.round, k, v: v || 0 }); }   /* あおり・「ヒントちょうだい」は 'tau' で届くので、声は送らない（二重に聞こえていた） */ else if ((M.role === 'b' || M.role === 'd') && CHANT.test(k)) tx({ t: 'vo2', r: M.round, k, v: v || 0 }); };   // もう1人の回答者・対面の相手が置くときの名前も、ほかの人に聞こえるように
+  Voice.onSay = (k, v) => { if (mute || !M || M.over) return; if (isA()) { if (!/^[ab]\.(t|em)\./.test(k)) tx({ t: 'vo', r: M.round, k, v: v || 0 }); }   /* あおり・「ヒントちょうだい」は 'tau' で届くので、声は送らない（二重に聞こえていた） */ else if ((M.role === 'b' || M.role === 'd') && CHANT.test(k)) tx({ t: 'vo2', r: M.round, k, v: v || 0 }); };   // もう1人の回答者・対面の相手が置くときの名前も、ほかの人に聞こえるように
   const CHANT = /^[ab]\.([a-z0-9]+\.(c|f|o|of|z|zd|0|1|2)|r\.[a-z]+|zenbu|dokkan|sub|unsub)$/;
   // 出題者（人）：回答者に「ヒントちょうだい」と頼まれた。答えから選んで教えるか、教えない
   function hintAskQ(fr) {
@@ -502,6 +503,7 @@ window.Online = function (X) {
     duelEnd(win) { if (!M) return; M.over = { win }; if (win) M.wins[M.me] = (M.wins[M.me] || 0) + 1; else { const o = M.me ? 0 : 1; M.wins[o] = (M.wins[o] || 0) + 1; } },
     duelScore: () => M ? `あなた ${M.wins[M.me] || 0}勝 / 相手 ${M.wins[M.me ? 0 : 1] || 0}勝` : '',
     oppSkin: () => Skin.get((M && M.skins[M.me ? 0 : 1] || skinOf()).a, 'a'), get face() { return !!(M && M.cfg && M.cfg.face); },
+    emote(k) { if (M && !M.over) tx({ t: 'emo', r: M.round, k }); },
     cpuOwner: () => !!(M && M.cfg && M.cfg.cpu && isA()),
     taunt(k) { if (M && !M.over) tx({ t: 'tau', r: M.round, k }); },
     // 殴る：近くて前にいたら、相手を飛ばす（体力はないので死なない）

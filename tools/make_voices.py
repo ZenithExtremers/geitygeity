@@ -87,7 +87,7 @@ class Clips(dict):
     def __setitem__(self, k, v):
         super().__setitem__(k, v)
         L0 = LAST; p = k.split('.')
-        if k.startswith('a.') and L0 and L0[0] == 'a' and (len(p) == 3 and p[1] in CID and p[2] in ('f', 'of', 'zd', 'z', '0', '1', '2', 'c') or p[1] in ('r', 't') or k in ('a.dokkan', 'a.kachii', 'a.zenbu', 'a.sub', 'a.unsub')):   # 回答者2人の2人目の声（高い女声）
+        if k.startswith('a.') and L0 and L0[0] == 'a' and (len(p) == 3 and p[1] in CID and p[2] in ('f', 'of', 'zd', 'z', '0', '1', '2', 'c') or p[1] in ('r', 't', 'em') or k in ('a.dokkan', 'a.kachii', 'a.zenbu', 'a.sub', 'a.unsub')):   # 回答者2人の2人目の声（高い女声）
             w, t, sp, ask, fx, tn = L0; super().__setitem__('b.' + k[2:], fast('b', t, fx) if fx else say('b', t, sp, tn + 5, ask))
         globals()['LAST'] = L0
         p = k.split('.'); cid = p[3] if p[1] == 'rep' and len(p) > 3 else p[1]
@@ -202,6 +202,9 @@ for cid, (t1, t2) in KUCHI.items():
 # 9 答えの部屋で会話：隠れている最後の1体の声（だれかわからないように、同じ声）
 for k, t in [('yes', 'はい。'), ('no', 'いいえ。'), ('saa', 'さあね。'), ('himitsu', 'ヒミツだよ。'), ('fufu', 'ふふふ。'), ('shiran', '知らないなあ。'), ('hm', 'うーん、そうだなあ。')]:
     clips['z.' + k] = say('h', t, 1.1, 2)
+# エモートの声（回答者。2人目の高い声・オベシティの声も自動で作る）
+for k, t in [('dance', 'フゥー！'), ('disco', 'イェーイ！'), ('taunt', 'ほれほれ～！'), ('lol', 'あはははは！'), ('cry', 'うえーん！'), ('cheer', 'よっしゃー！'), ('skel', 'カタカタカタ！'), ('spin', 'ぐるぐる～！')]:
+    clips['a.em.' + k] = say('a', t, 1.15, 1)
 clips['q.dokkiri'] = say('q', 'ドッキリ大成功！全部同じでした！', 1.15, 1 + UP)
 clips['q.kanning'] = say('q', 'カンニング手伝うな！', 1.15, UP)
 clips['q.duelgo'] = say('q', 'さあ、勝負！', 1.1, UP)
