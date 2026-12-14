@@ -90,6 +90,11 @@ clips['a.like'] = say('a', 'ライク。', ask=True)
 clips['a.unlike'] = say('a', 'ライク取り消し。', ask=True)
 for k, t in [('ok', '腹へったなあ。'), ('smell', '食べ物のにおいがする！'), ('none', '食べ物はないなあ。'), ('cut', 'こいつらはちがうなあ。'), ('genre', 'なんとなく、においでわかる。')]:
     clips['o.' + k] = say('o', t, .92, OB)
+# ダイエット回（動画）：残り手数の柱を壊すときの出題者と、オベシティのひとこと
+for k, t in [('burn', 'ランチ燃やすからな。'), ('yaru', '今からやるからな。'), ('how', 'どうやってんだよ。'), ('eat', 'オベシティ、それ食えないだろ！')]:
+    clips['q.d.' + k] = say('q', t, 1.1, UP)
+for k, t in [('stop', 'やめろやめろやめろ！'), ('yoyu', 'あっ、余裕じゃん！')]:
+    clips['o.d.' + k] = say('o', t, .92, OB)
 clips['a.sub'] = say('a', '登録。', ask=True)
 clips['a.zenbu'] = say('a', '全部。', 1.2)
 for k, t in [('iya', 'いや。'), ('dan2', '2段目だよ。'), ('congrats', 'おめでとう！！')]:

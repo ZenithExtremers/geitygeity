@@ -141,8 +141,10 @@
     box(2.6, 2.6, .1, new T.MeshBasicMaterial({ color: 0xfffbe6 }), 15, 19, -42);
     const cell = cellAt = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
     // 長い棚の形：line＝まっすぐ、stairs＝階段（右へ上がる）、tower＝2列の縦タワー（下から積む）
-    const sx = x => MIR ? -x : x, at = i => cfg.shape === 'stairs' ? [sx(i - (n - 1) / 2), -.36 + i * .34] : cfg.shape === 'tower' ? [sx((i % 2) - .5), -.36 + Math.floor(i / 2) * 1.02] : [sx(i - (n - 1) / 2), -.36 + up];
+    const sx = x => MIR ? -x : x, at = i => cfg.shape === 'stairs' ? [sx(i - (n - 1) / 2), -.36 + i * .34] : cfg.shape === 'tower' ? [sx((i % 2) - .5), -.36 + Math.floor(i / 2) * 1.02] : cfg.shape === 'stack' ? [0, -.36 + i * 1.02] : [sx(i - (n - 1) / 2), -.36 + up];
     for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
+    if (cfg.shape === 'stack') { const h = n * 1.02; box(1.3, h + .2, .12, B, 0, -.36 + h / 2, z0 - 1.12); box(.12, h + .2, 1.1, B, -.65, -.36 + h / 2, z0 - .55); box(.12, h + .2, 1.1, B, .65, -.36 + h / 2, z0 - .55); for (let k = 1; k < n; k++) box(1.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55); }   // ダイエット回：縦1列の細い棚に下から積む（動画どおり）
+    cfg.pil = null;
     if (cfg.shape === 'tower') { const h = Math.ceil(n / 2) * 1.02; box(2.3, h + .2, .12, B, 0, -.36 + h / 2, z0 - 1.12); for (let k = 1; k < Math.ceil(n / 2); k++) box(2.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55); }
     if (false && cfg.segs) cfg.segs.forEach(sg => { const p = items[sg.from].g.position, tw = cfg.shape === 'tower'; label(sg.name, tw ? -2.2 : p.x + (Math.min(sg.to, n - 1) - sg.from) / 2, tw ? p.y + .5 : p.y + 1.5, z0 - .55); });   // ジャンルが変わるところに札
     bossItem = cell(bx, 2.3, -.7, z0 - 1.2);
@@ -151,7 +153,7 @@
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     okPos = null; Object.assign(me, { x: (MIR ? -side : side) * Math.min(1.1, half - 1.2), y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
-    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
+    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.shape === 'stack') Object.assign(me, { z: back - .4, pitch: .22 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
     if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-8.2, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.34 : -.2 }); proj();
     if (keepR) { riv = { o: person(keepR[1]), c: keepR[1], flatT: -9, punch: -9, p: keepR[0] }; world.add(riv.o); riv.o.position.set(keepR[0][0], 0, keepR[0][2]); }
   }
@@ -198,6 +200,7 @@
       const k2 = (s.duel.opp || []).map(x => x.id + x.v).join();
       if (k2 !== cfg.oppK) { cfg.oppK = k2; oAns.forEach(drop); oAns = (s.duel.opp || []).map((x, i) => { const p = items[i].g.position, o = figure(x.id, x.v, .92); o.position.set(p.x, p.y - UP, p.z); world.add(o); return o; }); }   // 相手の答え：相手の台の下の段
     }
+    if (s.tries && cfg.shape === 'stack') pillar(s.tries.left, s.tries.max);
     if (isQ()) {   // 出題者：答えは棚の下（溝の手前の壁）に並べて見せる
       const qr = s.qans && Array.isArray(s.qans[0]) ? s.qans : [s.qans || []], k3 = qr.map(r => r.map(x => x ? x.id + x.v : '-').join()).join('/') + '|' + (s.qlast ? s.qlast.id + s.qlast.v : '') + (cfg.top ? 't' : '');
       if (k3 !== cfg.qaK) { cfg.qaK = k3; qAns.forEach(drop); qAns = [];
@@ -258,6 +261,19 @@
     if (!cfg || still()) return; const it = i === 'boss' ? bossItem : list()[i]; if (!it) return; const p = it.g.position, s = it.s, y = p.y + s * .5;
     for (let k = 0; k < 26; k++) { const q = (.08 + Math.random() * .14) * s, m = box(q, q, q, FIRE[k % 4], p.x + (Math.random() - .5) * s * .5, y + (Math.random() - .5) * s * .5, p.z + .2); bits.push({ o: m, t: clock + 1, vx: (Math.random() - .5) * 6, vy: 1.5 + Math.random() * 4, vz: (Math.random() - .2) * 5 }); }
     it.pop = clock; wake(1200);
+  }
+  // 残り手数の三色の柱（ダイエット回）：上から緑・黄・赤。手を使うと上から壊れ、てっぺんのハンバーガーが下がる
+  function pillar(left, max) {
+    const X = 1.55, Z = -.95 - .55, H = 3.2;
+    if (!cfg.pil || cfg.pil.max !== max) {
+      if (cfg.pil) cfg.pil.b.forEach(drop), drop(cfg.pil.top);
+      const h = H / max, b = [];
+      for (let k = 0; k < max; k++) { const f = (k + .5) / max; b.push(box(.8, h - .01, .8, f > 2 / 3 ? 0x3aa640 : f > 1 / 3 ? 0xe2a91c : 0x9b1b2a, X, -.36 + h * k + h / 2, Z)); }
+      const top = figure('burger', 0, .8); world.add(top); cfg.pil = { max, b, top, h, left: max };
+    }
+    const P = cfg.pil, L = Math.max(0, Math.min(max, left));
+    P.b.forEach((o, k) => { const on = k < L; if (o.visible && !on && P.left > L) burst(X, o.position.y, Z, 1); o.visible = on; });
+    P.left = L; P.top.position.set(X, -.36 + P.h * L, Z); wake(400);
   }
   function burst(x, y, z, s) {
     if (still()) return;
