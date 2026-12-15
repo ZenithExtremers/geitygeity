@@ -21,6 +21,7 @@
     if (Math.abs(b.kn.x) + Math.abs(b.kn.z) > .05) { const nx = b.x + b.kn.x * dt, nz = b.z + b.kn.z * dt; if (free(nx, b.z, b.far)) b.x = nx; else b.kn.x = 0; if (free(b.x, nz, b.far)) b.z = nz; else b.kn.z = 0; const q = Math.exp(-dt * 4.5); b.kn.x *= q; b.kn.z *= q; }
     if (b.vy || b.y) { b.vy -= 16 * dt; b.y += b.vy * dt; if (b.y <= 0) b.y = b.vy = 0; }
     if (!fl) {
+      if (cfg.run && cfg.pad) { if (!b.atPad) { b.x = cfg.pad.x + cfg.pad.rx - .35; b.z = cfg.pad.z; b.atPad = true; } b.goal = [b.x, b.z]; } else if (b.atPad) { b.atPad = false; b.goal = null; }   /* マグマ渡りの間、CPUは先にタワーの足場で待つ（視界をふさがない） */
       const g = b.goal, tx = g ? g[0] : b.aggro ? me.x : me.x + 1.5, tz = g ? g[1] : b.far && !cfg.inBoss ? Math.min(-2.2, b.aggro ? me.z : -2.4) : b.aggro ? me.z : me.z + .2, dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz), stop = g ? .05 : b.aggro ? .85 : .5;
       if (d > stop) { const st = Math.min(d - stop, (g ? 3.2 : 2.5) * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st; if (free(nx, b.z, b.far)) b.x = nx; if (free(b.x, nz, b.far)) b.z = nz; }
       const fy = g && d < .15 ? (b.far && !cfg.inBoss ? Math.PI : 0) : Math.atan2(-dx, -dz); let a = fy - b.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); b.yaw += a * (1 - Math.exp(-dt * 10));
