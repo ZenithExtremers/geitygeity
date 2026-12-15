@@ -382,3 +382,14 @@ h1{-webkit-text-stroke:0}
 .stage.chase{height:min(70vh,560px)}.stage.fp.chase.dark,.stage.fp.chase.dark canvas{background:#07060b!important}.stage.chase.dark .chnear,.stage.chase.dark .chbar{display:none}.chbar{position:absolute;left:10px;right:10px;top:8px;height:14px;border:2px solid #fff;border-radius:999px;background:#14142880;z-index:5;overflow:hidden}.chbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34c759,#ffd60a)}.chbar span{position:absolute;right:6px;top:-2px;font-size:10px;font-weight:800;color:#fff}
 .chnear{position:absolute;left:0;right:0;top:30px;text-align:center;font-weight:900;font-size:22px;color:#ff3b30;text-shadow:0 2px 0 #fff;z-index:5;margin:0;opacity:0}.chnear.on{opacity:1;animation:chn .4s infinite alternate}@keyframes chn{to{transform:scale(1.15)}}.chhelp{margin:6px 10px}
 .b.chase1{background:#7fd1ff}
+
+/* v2.53.4 ホームのつめこみ解消：ボタンを3列・4列にまとめ、吹き出しはつぶさない（絵のほうが縮む） */
+.title .logo,.title .bubble,.title .menu,.title .ver{flex:none}
+.title .kv{flex:1 1 0;min-height:170px}
+.title .menu{grid-template-columns:repeat(12,1fr);gap:8px;margin-top:11px}
+.title .menu .b{grid-column:span 6}.title .menu .wide{grid-column:1/-1;min-height:48px;font-size:21px}
+.title .menu .m3{grid-column:span 4;min-height:46px;font-size:16px;padding:0 4px;white-space:nowrap}
+.title .menu .m4{grid-column:span 3;min-height:44px;font-size:14.5px;padding:2px 2px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.title .menu .m4 small{font-size:11px;font-weight:800;opacity:.75;margin-top:1px}
+.title .ver{margin-top:6px;font-size:11px}
+@media (max-height:740px){.title .menu .wide{min-height:44px;font-size:19px}.title .menu .m3{min-height:42px}.title .menu .m4{min-height:40px}}

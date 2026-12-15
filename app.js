@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.53.3', KEY = 'geitygeity.v1';
+  const VERSION = '2.53.4', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -96,8 +96,8 @@
         <button class="kg" data-a="kvBurst" aria-label="ゲイティ（タップでみんな飛び出す）"><span class="cshadow"></span><span class="gbob">${svg(STAR)}</span></button><div class="flash"></div></div>
       <div class="bubble" id="bubble" aria-live="polite"><div class="bh"><span class="bn">気になるティをタップ！</span></div><p class="bl">ゲイティをタップすると、もう一度みんなが飛び出すよ。</p></div>
       <nav class="menu">${On.rejoinInfo() ? `<button class="b main wide" data-a="onRejoin">オンラインの試合に戻る（部屋${On.rejoinInfo().c}）</button>` : ''}${g ? `<button class="b main wide" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
-      <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button><button class="b main wide chase1" data-a="chaseGo">ヴェリティから逃げろ！</button>
-      <button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></nav><p class="ver">v${VERSION}</p>`, 'title');
+      <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main m3" data-a="duo">2人で遊ぶ</button><button class="b main m3" data-a="on">オンライン</button><button class="b main m3 chase1" data-a="chaseGo" aria-label="ヴェリティから逃げろ！">逃げろ！</button>
+      <button class="b m4" data-a="dex">図鑑<small>${dexN()}/${IDS.length}</small></button><button class="b m4" data-a="skin">スキン</button><button class="b m4" data-a="conf">設定</button><button class="b m4" data-a="help">遊び方</button></nav><p class="ver">v${VERSION}</p>`, 'title');
     kvSub = false; kvPlay();
   }
   // ホームの飛び出す絵：ゲイティのまわりに定番・TikTok系・動画の25体（奥は小さく、手前は大きく）
