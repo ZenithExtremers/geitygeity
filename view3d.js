@@ -110,29 +110,16 @@
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const BRZ = -10, BRY = 1.3, BRW = 1;   // オンラインの出題者が立つ橋（奥行き・高さ・幅）
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
-  // 6 マグマ渡り（動画2081の前半）：マグマに浮かぶ食べ物の絵のブロック（2×2のかたまり）を跳んで渡る。毎回2つのうち片方はダミーで、乗ると沈んでスタートに戻される
-  const FOODS = ['fries', 'melon', 'pizza', 'candy', 'donut', 'burger', 'cookie', 'kiwi', 'ice'], FT = {};
-  function foodTex(k) {
-    if (FT[k]) return FT[k]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), C = (col, f) => { g.fillStyle = col; g.beginPath(); f(); g.fill(); };
-    g.fillStyle = '#17121c'; g.fillRect(0, 0, 64, 64); g.lineWidth = 3;
-    if (k === 'fries') { C('#d92b2b', () => { g.moveTo(16, 30); g.lineTo(48, 30); g.lineTo(44, 58); g.lineTo(20, 58); }); g.fillStyle = '#ffd24a'; [18, 24, 30, 36, 42].forEach((x, i) => g.fillRect(x, 8 + (i % 2) * 5, 5, 24)); C('#d92b2b', () => g.rect(16, 30, 32, 6)); }
-    if (k === 'melon') { C('#2f9e44', () => g.arc(32, 22, 26, 0, Math.PI)); C('#ff4d5e', () => g.arc(32, 22, 21, 0, Math.PI)); g.fillStyle = '#111'; [[22, 30], [32, 36], [42, 30], [27, 40], [37, 40]].forEach(([x, y]) => g.fillRect(x, y, 3, 4)); }
-    if (k === 'pizza') { C('#e8a54a', () => { g.moveTo(8, 10); g.lineTo(56, 10); g.lineTo(32, 58); }); C('#ffd35a', () => { g.moveTo(13, 16); g.lineTo(51, 16); g.lineTo(32, 52); }); [[24, 22], [38, 24], [31, 36]].forEach(([x, y]) => C('#c92a2a', () => g.arc(x, y, 5, 0, 7))); }
-    if (k === 'candy') { g.fillStyle = '#eee'; g.fillRect(30, 36, 4, 26); ['#ff4d8d', '#ffd43b', '#4dabf7', '#69db7c'].forEach((col, i) => C(col, () => g.arc(32, 24, 20 - i * 5, 0, 7))); }
-    if (k === 'donut') { C('#d9a066', () => g.arc(32, 32, 26, 0, 7)); C('#ff8fc7', () => g.arc(32, 32, 22, 0, 7)); C('#17121c', () => g.arc(32, 32, 8, 0, 7)); ['#fff', '#4dabf7', '#ffd43b'].forEach((col, i) => { g.fillStyle = col; g.fillRect(18 + i * 11, 16 + (i % 2) * 26, 6, 3); }); }
-    if (k === 'burger') { C('#e3a14a', () => g.arc(32, 30, 24, Math.PI, 0)); g.fillStyle = '#5cc85c'; g.fillRect(8, 30, 48, 5); g.fillStyle = '#6b3a1e'; g.fillRect(9, 35, 46, 8); C('#e3a14a', () => g.rect(10, 43, 44, 9)); }
-    if (k === 'cookie') { C('#c8894a', () => g.arc(32, 32, 26, 0, 7)); g.fillStyle = '#4a2a14'; [[22, 22], [38, 20], [30, 34], [42, 38], [20, 42], [34, 46]].forEach(([x, y]) => g.fillRect(x, y, 5, 5)); }
-    if (k === 'kiwi') { C('#7a5a2e', () => g.arc(32, 32, 27, 0, 7)); C('#8ccf3c', () => g.arc(32, 32, 23, 0, 7)); C('#f3f9d2', () => g.arc(32, 32, 8, 0, 7)); g.fillStyle = '#111'; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; g.fillRect(32 + Math.cos(a) * 13, 32 + Math.sin(a) * 13, 2, 3); } }
-    if (k === 'ice') { C('#d9a066', () => { g.moveTo(20, 30); g.lineTo(44, 30); g.lineTo(32, 60); }); C('#ffb3d1', () => g.arc(32, 24, 14, 0, 7)); C('#fff3b0', () => g.arc(32, 12, 9, 0, 7)); }
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; return (FT[k] = new T.MeshLambertMaterial({ map: t }));
-  }
-  function foodBlock(k, x, z) {   // 2×2の小さい立方体のかたまり（上の面が足場）
-    const g = new T.Group(), q = .43, geo = new T.BoxGeometry(q, q, q), m = foodTex(k); for (let i = 0; i < 4; i++) { const b = new T.Mesh(geo, m); b.position.set((i % 2 - .5) * q, 0, ((i >> 1) - .5) * q); g.add(b); }
+  // 6 マグマ渡り（動画2081の前半）：マグマに浮かぶティの顔のブロック（2×2のかたまり）を跳んで渡る。毎回2つのうち片方はダミーで、乗ると沈んでスタートに戻される
+  const RUN_IDS = ['gaiety', 'verity', 'falsity', 'lovity', 'cruelty', 'curiosity', 'calamity', 'stupidity', 'kawaiity', 'subscribity', 'sussity', 'bombity'], FT = {};
+  const faceMat = id => FT[id] || (FT[id] = new T.MeshLambertMaterial({ map: texture(id, 0, true) }));   // ティの顔の立方体
+  function faceBlock(k, x, z) {   // ティの顔の小さい立方体を2×2に並べたかたまり（上の面が足場）
+    const g = new T.Group(), q = .43, geo = new T.BoxGeometry(q, q, q), m = faceMat(k); for (let i = 0; i < 4; i++) { const b = new T.Mesh(geo, m); b.position.set((i % 2 - .5) * q, 0, ((i >> 1) - .5) * q); g.add(b); }
     g.position.set(x, .08 - q / 2, z); world.add(g); return g;
   }
   function runCourse(half, back, PX, PZ) {
-    const L = -half + .9, S = { x: L, z: back - .9 }, steps = [], R = .43, OFF = .62, pool = FOODS.slice().sort(() => Math.random() - .5); let fi = 0;
-    const pair = (x, z, ux, nuz) => { const ok = Math.random() < .5 ? 0 : 1, kinds = [pool[fi++ % pool.length], pool[fi++ % pool.length]]; steps.push([0, 1].map(i => { const sg = i ? 1 : -1, bx = x + nuz * OFF * sg, bz = z + ux * OFF * sg; return { x: bx, z: bz, real: i === ok, g: foodBlock(kinds[i], bx, bz) }; })); };
+    const L = -half + .9, S = { x: L, z: back - .9 }, steps = [], R = .43, OFF = .62, pool = RUN_IDS.slice().sort(() => Math.random() - .5); let fi = 0;
+    const pair = (x, z, ux, nuz) => { const ok = Math.random() < .5 ? 0 : 1, kinds = [pool[fi++ % pool.length], pool[fi++ % pool.length]]; steps.push([0, 1].map(i => { const sg = i ? 1 : -1, bx = x + nuz * OFF * sg, bz = z + ux * OFF * sg; return { x: bx, z: bz, real: i === ok, g: faceBlock(kinds[i], bx, bz) }; })); };
     // 道すじ：奥を右へ→ななめにタワーの足場へ。1.45ごとに2択を置く（2つは道の左右）。ほかのかたまりや壁に重なるところは飛ばす
     const Rr = half - 1.2, line = [[L, back - 1.85], [Rr, back - 1.85], [PX, PZ]], segs = [];
     for (let i = 0; i < line.length - 1; i++) { const [x0, z0] = line[i], [x1, z1] = line[i + 1]; segs.push({ x0, z0, dx: x1 - x0, dz: z1 - z0, l: Math.hypot(x1 - x0, z1 - z0) }); }
