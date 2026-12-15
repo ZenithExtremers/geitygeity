@@ -541,6 +541,13 @@
     if (x > -cfg.half + r && x < cfg.half - r) return !cfg.inBoss || x > cfg.half - 1.5; if (x > cfg.bx0 + r && x < cfg.bx1 - r) return cfg.open;
     return cfg.open && x > 0 && x < cfg.bx1 - r && z > DZ + .25 && z < DZ + DW - .25;
   }
+  // 隣の部屋へ行くとき：マグマはそのまま。足場から壁の穴まで石の通路が出る（通路と足場のほかは、乗ると足場に戻される）
+  function walkway() {
+    const p = cfg.pad, xb = p.x + p.rx, zc = DZ + DW / 2, A = [xb - .9, xb, p.z + p.rz - .1, zc + .45], B = [xb - .9, cfg.half + .1, zc - .45, zc + .45];
+    if (cfg.runB) cfg.runB.forEach(b => { if (!b.sunk) b.sunk = clock; });   /* 渡りのブロックは沈めて片づける */
+    cfg.walk = [A, B]; [A, B].forEach(([x0, x1, z0, z1]) => { const o = box(x1 - x0, .42, z1 - z0, 0xd3d8dc, (x0 + x1) / 2, -.15, (z0 + z1) / 2); o.position.y = -.15; }); wake(300);
+  }
+  const padSafe = (x, z) => { const p = cfg.pad; if (Math.abs(x - p.x) <= p.rx && Math.abs(z - p.z) <= p.rz) return true; if (x > cfg.half - .05) return cfg.open; return !!(cfg.open && cfg.walk && cfg.walk.some(([x0, x1, z0, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)); };
   let turn = null, win = null;
   let wideS = null, fallS = null;
   function loop(now) {
@@ -565,9 +572,10 @@
     }
     if (!dash.length) { if (free(me.x, me.z)) okPos = [me.x, me.z]; else if (okPos && Math.hypot(okPos[0] - me.x, okPos[1] - me.z) < 4) { me.x = okPos[0]; me.z = okPos[1]; kn.x = kn.z = 0; } }   // 壁の中に入ってしまったら、最後に立てた場所へ戻す
     if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); }
-    if (cfg && cfg.run) cfg.run.blocks.forEach(b => { if (b.sunk && b.g.position.y > -1.2) { b.g.position.y -= dt * 1.6; b.g.rotation.z = (clock - b.sunk) * .5; awake = Math.max(awake, now + 200); } });   // ダミーはマグマに沈んでいく
-    if (cfg && cfg.run && !me.y && !isQ()) { const on = runOn(me.x, me.z); if (on === 'pad') { cfg.run = null; Object.assign(me, { x: Math.min(me.x, cfg.pad.x - cfg.pad.rx + .55), z: cfg.pad.z, yaw: -Math.atan2(-1, 0), pitch: .12 }); kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onRunDone) V.onRunDone(); }   /* 足場に着いたら、ふつうと同じ立ち位置でタワーのほうを向く */ else if (!on) { burst(me.x, .1, me.z, 1); me.x = cfg.run.S.x; me.z = cfg.run.S.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; bang('brk'); if (V.onLava) V.onLava(); } }   // マグマに落ちたらスタートへ
-    else if (cfg && cfg.pad && !me.y && !cfg.open && !isQ() && (Math.abs(me.x - cfg.pad.x) > cfg.pad.rx || Math.abs(me.z - cfg.pad.z) > cfg.pad.rz)) { burst(me.x, .1, me.z, 1); me.x = cfg.pad.x; me.z = cfg.pad.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onLava) V.onLava(); }   // マグマ：足場に戻す
+    if (cfg && (cfg.run || cfg.runB)) (cfg.run ? cfg.run.blocks : cfg.runB).forEach(b => { if (b.sunk && b.g.position.y > -1.2) { b.g.position.y -= dt * 1.6; b.g.rotation.z = (clock - b.sunk) * .5; awake = Math.max(awake, now + 200); } });   // ダミーはマグマに沈んでいく
+    if (cfg && cfg.run && !me.y && !isQ()) { const on = runOn(me.x, me.z); if (on === 'pad') { cfg.runB = cfg.run.blocks; cfg.run = null; Object.assign(me, { x: Math.min(me.x, cfg.pad.x - cfg.pad.rx + .55), z: cfg.pad.z, yaw: -Math.atan2(-1, 0), pitch: .12 }); kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onRunDone) V.onRunDone(); }   /* 足場に着いたら、ふつうと同じ立ち位置でタワーのほうを向く */ else if (!on) { burst(me.x, .1, me.z, 1); me.x = cfg.run.S.x; me.z = cfg.run.S.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; bang('brk'); if (V.onLava) V.onLava(); } }   // マグマに落ちたらスタートへ
+    else if (cfg && cfg.pad && cfg.open && !cfg.walk && !cfg.inBoss) walkway();
+    if (cfg && cfg.pad && !cfg.run && !me.y && !isQ() && !cfg.inBoss && !padSafe(me.x, me.z)) { burst(me.x, .1, me.z, 1); me.x = cfg.pad.x; me.z = cfg.pad.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onLava) V.onLava(); }   // マグマ：足場に戻す
     if (!isQ() && cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
     if (turn && move) turn = null;   // 自分で歩いているときは、勝手に向きを変えない
     if (turn) { const k = 1 - Math.exp(-dt * 6); let d = turn.yaw - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * k; me.pitch += (turn.pitch - me.pitch) * k; if (clock > turn.t) turn = null; }
@@ -729,7 +737,7 @@
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
     chase(o) { if (!ok() || !stage) return false; chaseEnd(); chaseBuild(o); CH.skin = o.skin; return true; },
     chaseEnd() { chaseEnd(); },
-    wake(ms) { wake(ms || 400); }, get _me() { return me; }, get _ch() { return CH; }, get _run() { return cfg && cfg.run; }, get _pad() { return cfg && cfg.pad; },   // テスト用
+    wake(ms) { wake(ms || 400); }, get _me() { return me; }, get _ch() { return CH; }, get _run() { return cfg && cfg.run; }, get _pad() { return cfg && cfg.pad; }, get _cfg() { return cfg; },   // テスト用
     emote(k) { if (!stage || win || rv || cut || gi || sink) return false; if (emo && self) skel(self, false); emo = { k, t: clock }; wake(3000); return true; },
     emoteBy(k) { if (!riv) return; if (remo) skel(riv.o, false); remo = { k, t: clock }; wake(3000); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; react(bossItem.g, 'smug', 6, bossItem.s); wake(1600); },
