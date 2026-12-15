@@ -268,7 +268,7 @@
     const cell = cellAt = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
     // 長い棚の形：line＝まっすぐ、stairs＝階段（右へ上がる）、tower＝2列の縦タワー（下から積む）
     const sx = x => MIR ? -x : x, at = i => cfg.shape === 'stairs' ? [sx(i - (n - 1) / 2), -.36 + i * .34] : cfg.shape === 'tower' ? [sx((i % 2) - .5), -.36 + Math.floor(i / 2) * 1.02] : cfg.shape === 'stack' ? [0, -.36 + i * 1.02] : [sx(i - (n - 1) / 2), -.36 + up];
-    for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (st && st.cheat && cfg.shape === 'line') items[i].cap = box(.9, .07, .9, 0xc4c9cf, x, y + .99, z0 - .55);   /* カンニング：マスの上のうすいふた（壊すと答えが見える）。視界をふさがないように薄く */ if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
+    for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
     cfg.pil = null; cfg.pad = null;
     if (cfg.shape === 'stack') {   // ダイエット回：縦1列の細い棚に下から積む（動画どおり）。背面は回答者がわ、出題者がわが開いている
       const h = n * 1.02; box(2.8, h + .2, .12, B, -.75, -.36 + h / 2, z0 + .02);   // 背面（回答者がわ）。答えのタワーの後ろまで
