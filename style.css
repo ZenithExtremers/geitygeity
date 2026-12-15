@@ -407,3 +407,5 @@ h1{-webkit-text-stroke:0}
 .round.jump1{width:88px;height:88px;font-size:16px;font-weight:800}
 .put1,.ham1{bottom:108px}.sniff1{bottom:182px}.tau1{right:108px}.emo1{right:108px;bottom:108px}
 @media (max-height:700px){.round.jump1{width:74px;height:74px;font-size:14px}.put1,.ham1{bottom:88px}.sniff1{bottom:148px}.tau1{right:88px}.emo1{right:88px;bottom:88px}}
+.emo1{right:auto;left:12px;bottom:156px}
+@media (max-height:700px){.emo1{right:auto;left:8px;bottom:128px}}

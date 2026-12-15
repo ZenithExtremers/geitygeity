@@ -25,7 +25,7 @@
       if (d > stop) { const st = Math.min(d - stop, (g ? 3.2 : 2.5) * dt), nx = b.x + dx / d * st, nz = b.z + dz / d * st; if (free(nx, b.z, b.far)) b.x = nx; if (free(b.x, nz, b.far)) b.z = nz; }
       const fy = g && d < .15 ? (b.far && !cfg.inBoss ? Math.PI : 0) : Math.atan2(-dx, -dz); let a = fy - b.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); b.yaw += a * (1 - Math.exp(-dt * 10));
       const md = Math.hypot(me.x - b.x, me.z - b.z);
-      if (b.aggro && !g && md < 1.25 && clock > b.cool) {   // 殴る（マイクラのように飛ばす）
+      if (b.aggro && !g && !cfg.run && md < 1.25 && clock > b.cool) {   // マグマ渡りの間は殴らない。殴る（マイクラのように飛ばす）
         b.cool = clock + 1.9 + Math.random() * 1.8; riv.punch = clock; const l = md || 1; kn.x = (me.x - b.x) / l * 7.5; kn.z = (me.z - b.z) / l * 7.5; if (!me.y) { me.vy = 4.2; me.y = .001; } bang('brk'); if (V.onBotPunch) V.onBotPunch();
       }
     }
@@ -565,7 +565,7 @@
     if (!dash.length) { if (free(me.x, me.z)) okPos = [me.x, me.z]; else if (okPos && Math.hypot(okPos[0] - me.x, okPos[1] - me.z) < 4) { me.x = okPos[0]; me.z = okPos[1]; kn.x = kn.z = 0; } }   // 壁の中に入ってしまったら、最後に立てた場所へ戻す
     if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); }
     if (cfg && cfg.run) cfg.run.blocks.forEach(b => { if (b.sunk && b.g.position.y > -1.2) { b.g.position.y -= dt * 1.6; b.g.rotation.z = (clock - b.sunk) * .5; awake = Math.max(awake, now + 200); } });   // ダミーはマグマに沈んでいく
-    if (cfg && cfg.run && !me.y && !isQ()) { const on = runOn(me.x, me.z); if (on === 'pad') { cfg.run = null; okPos = [me.x, me.z]; if (V.onRunDone) V.onRunDone(); } else if (!on) { burst(me.x, .1, me.z, 1); me.x = cfg.run.S.x; me.z = cfg.run.S.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; bang('brk'); if (V.onLava) V.onLava(); } }   // マグマに落ちたらスタートへ
+    if (cfg && cfg.run && !me.y && !isQ()) { const on = runOn(me.x, me.z); if (on === 'pad') { cfg.run = null; Object.assign(me, { x: Math.min(me.x, cfg.pad.x - cfg.pad.rx + .55), z: cfg.pad.z, yaw: -Math.atan2(-1, 0), pitch: .12 }); kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onRunDone) V.onRunDone(); }   /* 足場に着いたら、ふつうと同じ立ち位置でタワーのほうを向く */ else if (!on) { burst(me.x, .1, me.z, 1); me.x = cfg.run.S.x; me.z = cfg.run.S.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; bang('brk'); if (V.onLava) V.onLava(); } }   // マグマに落ちたらスタートへ
     else if (cfg && cfg.pad && !me.y && !cfg.open && !isQ() && (Math.abs(me.x - cfg.pad.x) > cfg.pad.rx || Math.abs(me.z - cfg.pad.z) > cfg.pad.rz)) { burst(me.x, .1, me.z, 1); me.x = cfg.pad.x; me.z = cfg.pad.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onLava) V.onLava(); }   // マグマ：足場に戻す
     if (!isQ() && cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
     if (turn && move) turn = null;   // 自分で歩いているときは、勝手に向きを変えない
