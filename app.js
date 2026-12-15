@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.52.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.53.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -56,7 +56,7 @@
   const poolOf = (lv, ru = rule1()) => ru ? rulePool(ru) : genre().length ? genrePool(CHARS, genre()) : pool(IDS, LEVELS[lv].pool);
   const statKey = (lv, j, g) => lv + '.' + j + (g ? '.g' : '');
   const MATCH = ['game', 'qgame'];   // 試合中の画面
-  const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres', 'onwatch'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
+  const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame', 'chase'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres', 'onwatch'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
   function show(name, html, cls) {
     scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
     app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;
@@ -96,7 +96,7 @@
         <button class="kg" data-a="kvBurst" aria-label="ゲイティ（タップでみんな飛び出す）"><span class="cshadow"></span><span class="gbob">${svg(STAR)}</span></button><div class="flash"></div></div>
       <div class="bubble" id="bubble" aria-live="polite"><div class="bh"><span class="bn">気になるティをタップ！</span></div><p class="bl">ゲイティをタップすると、もう一度みんなが飛び出すよ。</p></div>
       <nav class="menu">${On.rejoinInfo() ? `<button class="b main wide" data-a="onRejoin">オンラインの試合に戻る（部屋${On.rejoinInfo().c}）</button>` : ''}${g ? `<button class="b main wide" data-a="resume">つづきから（${LEVELS[g.lv].name}・${g.rows.length + 1}手目）</button>` : ''}
-      <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button>
+      <button class="b main wide" data-a="solo">1人で遊ぶ</button><button class="b main" data-a="duo">2人で遊ぶ</button><button class="b main" data-a="on">オンライン</button><button class="b main wide chase1" data-a="chaseGo">ヴェリティから逃げろ！</button>
       <button class="b" data-a="dex">図鑑 ${dexN()}/${IDS.length}</button><button class="b" data-a="skin">スキン</button><button class="b" data-a="conf">設定</button><button class="b" data-a="help">遊び方</button></nav><p class="ver">v${VERSION}</p>`, 'title');
     kvSub = false; kvPlay();
   }
@@ -795,7 +795,9 @@
       .then(() => G === g && me && $('.stage.fp') && !G.fin && !g.gi && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
-  const lose = () => { if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); const fall = $('.stage.fp') && !G.duel && !G.trio && !G.mirror && Math.random() < .3;   // 12 負けたときのオチ：たまに足もとがマグマになって落ちる
+  const lose = () => { if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); const pun = $('.stage.fp') && G.mode === 1 && !G.duel && !G.bot && !REP && Math.random() < .2;   // 5 罰ゲーム：たまにヴェリティから逃げる（逃げ切れたら逆転勝利）
+    if (pun) { const g = G; later(() => { if (G !== g) return; caption('q', '罰ゲームだ！<br>ヴェリティから逃げろ！'); Voice.say('q.batsu'); }, 3200); return later(() => { if (G === g) chase(true); }, 6000); }
+    const fall = $('.stage.fp') && !G.duel && !G.trio && !G.mirror && Math.random() < .3;   // 12 負けたときのオチ：たまに足もとがマグマになって落ちる
     if (fall) { later(() => { if (!$('.stage.fp')) return; View3D.sink(); snd('scream'); cap1('a', 'あちちちち！'); $('#fx').innerHTML = '<b class="lava"></b>'; }, 2700); return later(result, 6200); }
     if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };
 
@@ -976,7 +978,7 @@
     View3D.sync({ shape: G.shape, segs: G.segs, odai: G.odai, row: m(hi), boss: null, hold: hi[0][0], helper: null, skins: G.mode === 3 ? On.skins() : { a: askin(), q: qskin() }, top: lo && m(lo), role: 'a', live: false, canPut: false, first: true, fresh: true });
     View3D.result(G.win);
   }
-  const freshHtml = () => G.fresh.length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
+  const freshHtml = () => (G.fresh || []).length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
   function result() {
     stop();
     if (REP && G && G.mode === 1) {
@@ -992,9 +994,31 @@
     }
     if (G.mode === 2) return round();
     const L = LEVELS[G.lv];
-    show('result', `<div class="mid"><p class="big">${G.duel && G.duel.lost ? 'CPUに先に当てられた…' : G.bot && G.win && G.bot.last ? 'CPUに先に当てられた…' : G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${G.title ? `<p class="odaiR">${G.title.replace(/[<>&]/g, '')}</p>` : ''}${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
+    show('result', `<div class="mid"><p class="big">${G.duel && G.duel.lost ? 'CPUに先に当てられた…' : G.bot && G.win && G.bot.last ? 'CPUに先に当てられた…' : G.rev ? '逆転勝利！' : G.win ? `${moves()}手で正解！` : '当てられなかった…'}</p><p>${L.name}・判定：${JN[G.judge]}${G.win && G.best ? '<br>最短記録！' : ''}</p>${G.title ? `<p class="odaiR">${G.title.replace(/[<>&]/g, '')}</p>` : ''}${seeHtml('答え')}${lastHtml()}${freshHtml()}</div>
       <div class="col"><button class="b main" data-a="start1" data-lv="${G.lv}" ${G.win ? 'data-again="1"' : ''}>もう一回</button><div class="two"><button class="b" data-a="solo">難しさを変える</button><button class="b" data-a="home">タイトル</button></div></div>`);
     see();
+  }
+
+
+  /* ---------- 5 ヴェリティから逃げる ---------- */
+  let CHg = null;   // { punish: 罰ゲーム, g: 元のゲーム }
+  function chase(punish) {
+    stop(); const g = G; CHg = { punish: !!punish, g };
+    show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
+    const st = $('#stage'); View3D.calm(); View3D.mount(st); Music.set && Music.play && Music.play();
+    View3D.chase({ skin: askin(), on: (k, v) => {
+      if (k === 'prog') { const b = $('#chp'), n = $('#chn'); if (b) b.style.width = Math.round(v.p * 100) + '%'; if (n) { n.textContent = v.d < 4 ? 'うしろ！' : ''; n.classList.toggle('on', v.d < 4); } return; }
+      if (k === 'talk') { cap1('h', `ヴェリティ「${v[0]}」`); Voice.say(v[1]); return; }
+      if (k === 'fall') { snd('zero'); return; }
+      if (k === 'escape') { snd('win'); confetti(2); cap1('a', 'にげきった！'); Voice.say('a.r.yossha'); later(() => chaseEnd(true), 4200); return; }
+      if (k === 'caught') { snd('scream'); cap1('h', 'ヴェリティ「つかまえた」'); Voice.say('h.ch.tsukamaeta'); return; }
+      if (k === 'dark') { st.classList.add('dark'); snd('laugh'); later(() => chaseEnd(false), 5200); return; }
+    } });
+  }
+  function chaseEnd(win) {
+    View3D.chaseEnd(); const c = CHg; CHg = null;
+    if (c && c.punish && c.g) { G = c.g; if (win) { G.win = true; G.rev = true; } return result(); }   // 罰ゲーム：逃げ切れたら逆転勝利
+    show('result', `<div class="mid"><p class="big">${win ? 'にげきった！' : 'つかまった…'}</p><p>${win ? '巨大ヴェリティから逃げ切った' : '暗い空間で骸骨が踊っている…'}</p></div><div class="col"><button class="b main" data-a="chaseGo">もう一回</button><button class="b" data-a="home">タイトル</button></div>`);
   }
 
   /* ---------- 2人 ---------- */
@@ -1141,6 +1165,7 @@
  ham1() { hammer(); hamBtn(); }, tau1() { const t = $('.taunts'); if (t) t.hidden = !t.hidden; },
     cam1() { View3D.tps = !View3D.tps; const b = $('.cam1'); if (b) b.textContent = View3D.tps ? '三人称' : '一人称'; View3D.wake && View3D.wake(600); },   // 15 自由カメラ：一人称と三人称を切りかえ
     emo1() { const r = $('.emoRing'); if (r) r.hidden = !r.hidden; }, emo(d) { emote(d.k); },
+    chaseGo() { chase(false); },
     finTalk() { finTalk(); }, finAsk(d) { finAsk(d.k, d.id); },
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
@@ -1235,5 +1260,5 @@
   }
   drawSprite(); Sound.set(S.sound); Voice.set(S.voice); Music.vol(S.bgmVol); Music.song(S.menuBgm); Music.set(S.bgm); title();
   { const r = new URLSearchParams(location.search).get('room'); if (r && /^\d{4}$/.test(r)) { history.replaceState(null, '', location.pathname + location.hash); On.A.on(); $('#code') && ($('#code').value = r); if ($('#code')) open(`<h2>オンライン対戦</h2><p>部屋 ${r} に入りますか？</p><div class="two"><button class="b" data-a="close">やめる</button><button class="b main" data-a="onGo">入る</button></div>`); } }
-  window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; }, get busy() { return busy; }, On };
+  window.Game = { get G() { return G; }, get T() { return T; }, get S() { return S; }, get scr() { return scr; }, get busy() { return busy; }, On, _lose: () => lose(), _chaseEnd: w => chaseEnd(w) };
 })();
