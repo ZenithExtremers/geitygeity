@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.51.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.52.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -151,6 +151,7 @@
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>名前</h3><input id="nm" class="nm" maxlength="8" placeholder="プレイヤー" value="${nmOf(S.name)}" autocomplete="off"><p class="note">オンライン対戦で相手に表示されます（8文字まで）。</p></div><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
       <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
+      <div class="opt panel"><h3>ダイエット回のマグマ渡り</h3>${seg('lavaRun', S.lavaRun === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">ダイエット回の最初に、マグマに浮かぶティの顔のブロックを渡ってからタワーへ行きます（1人用）。</p></div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
       <div class="opt panel"><h3>友だちに教える</h3><div class="qr" id="appqr"></div><p class="note url1">${APPURL}</p><button class="b main" data-a="appShare">リンクを送る</button><p class="note">QRコードを読みこむか、リンクを送るとこのゲームを遊べます。</p></div>
       <div class="opt panel"><h3>データ</h3><button class="b warn" data-a="wipe">データを消す</button><p class="note">戦績・図鑑・つづき・設定を全部消します。</p></div></div>`);
@@ -226,6 +227,7 @@
   }
   function put(i, id, v) {
     if (busy || !G || !(i in G.slots) || toNext() || !myT() || !botNow && View3D.busy) return;   // 出題者が壊し終わるまで次の番は置けない
+    if (G.run && on3()) { if (Date.now() - (G.runMsg || 0) > 2500) { G.runMsg = Date.now(); caption('q', 'まずマグマを渡って<br>タワーまで来な！'); } return; }   // マグマ渡りの途中は置けない
     if (BY[id] && BY[id].joke) return jokePut(i, id);
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
@@ -329,7 +331,7 @@
     if (ru === 'opp') { g.rule = 'opp'; g.odai = makeAnswer(Object.keys(OPP), g.ans.length).map(base).map(x => OPP[x] ? x : 'verity'); g.ans = g.odai.map(x => OPP[x]); }
     else if (ru === 'diet') { g.rule = 'diet'; g.helper = pick(['verity', 'subscribity']); g.ans = g.ans.map(x => x === 'hamster' ? pick(rulePool('diet').filter(y => y !== 'hamster')) : x); }
     if (!ru && movie() && !L.long && g.mode === 1 && !g.bot && S.rival !== 'duel' && g.ans.length >= 3 && Math.random() < .07) { const id = pick(g.ans.filter(x => base(x) !== 'hamster')) || g.ans[0]; g.ans = g.ans.map(() => id); g.dokkiri = base(id); }   // 26 ドッキリ回：たまに答えが全部同じキャラ（1段目だけ）
-    if (movie() && !L.long && g.ans.length <= 8 && (ru === 'diet' || S.shape === 'stack') && S.rival !== 'duel') { g.shape = 'stack'; g.helper = null; g.topCh = ru === 'diet' ? 'burger' : pick(['rarity', 'gaiety', 'calamity', 'subscribity', 'verity']); }   // 縦1列に下から積む棚（動画どおり）。三色の柱のてっぺん：ダイエット回はハンバーガー、ほかは大事なティ
+    if (movie() && !L.long && g.ans.length <= 8 && (ru === 'diet' || S.shape === 'stack') && S.rival !== 'duel') { g.shape = 'stack'; g.helper = null; g.topCh = ru === 'diet' ? 'burger' : pick(['rarity', 'gaiety', 'calamity', 'subscribity', 'verity']); if (ru === 'diet' && S.lavaRun !== false) g.run = true; }   /* 6 マグマ渡り：ダイエット回の前半 */   // 縦1列に下から積む棚（動画どおり）。三色の柱のてっぺん：ダイエット回はハンバーガー、ほかは大事なティ
     if (L.long && movie()) {
       g.shape = 'line';   // 元ネタの長い棚は横一列・1段（階段・縦タワーは別の形式なので使わない）
       if (!ru) {   // 区間ごとにジャンルが変わる（4マスずつ）
@@ -354,7 +356,7 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ run: !!G.run, tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); el.setAttribute('aria-label', label(i)); }); tried(); goBtn(); }
@@ -892,6 +894,7 @@
     if (win || over) wrap(win, more);
   }
   View3D.onPillar = (id, left) => { if (!G || !id) return; if (isFood(id)) { if (rule1() === 'diet') { Voice.say('o.d.scream.' + (Math.random() * 2 | 0), 0, true); cap1('a', 'オベシティ「やめろおおお！」'); } return; }   /* ランチが燃えるとオベシティが悲鳴 */ { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; Voice.say('t.scream.' + (Math.random() * 3 | 0), .9 + h / 255 * .25, true); }   /* ティの悲鳴（声）。ティごとに高さを変える */ cap1('a', `${BY[id].name}「ぎゃああああ！」`); };   // 柱が崩れると、てっぺんのティが悲鳴
+  View3D.onRunDone = () => { if (!G || !G.run) return; G.run = false; keep(); snd('pinpon'); caption('q', 'よく来たな。<br>さあ、当ててみな'); };   // マグマ渡りが終わった
   View3D.onLava = () => { if (!G || G.rule !== 'diet') return; snd('zero'); cap1('a', 'オベシティ「あちっ！」'); };   // マグマに乗ったら足場に戻される
   // 縦タワーで三色の柱が全部崩れた：燃えるムービー（約5秒）を見せてから結果へ
   function burnLose() { busy = true; lock(); const g = G, go = () => { if (G !== g) return; if (g.burnShown < 3) return later(go, 300); later(() => { if (G !== g) return; subtitle('そこまで！', 0); snd('lose'); Voice.say('q.end'); }, 5200); later(result, 7600); }; later(go, 300); }
@@ -1163,6 +1166,7 @@
     no2() { if (!T.row1) return; G.slots = T.row1.a; G.v = T.row1.v; T.row1 = null; T.no2 = true; hide(); },   // 2段目は作らない
     no3() { if (!T.set) return; G.slots = T.set.a; G.v = T.set.v; T.set = null; T.no3 = true; hide(); },   // 隣の部屋は作らない
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
+    lavaRun(d) { S.lavaRun = d.k === '1'; save(); conf(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     menuBgm(d) { S.menuBgm = d.k === 'idk' ? 'idk' : 'own'; Music.song(S.menuBgm); save(); conf(); },
     bgmVol(d) { S.bgmVol = +d.k || 3; Music.vol(S.bgmVol); save(); conf(); },

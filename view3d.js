@@ -110,6 +110,22 @@
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const BRZ = -10, BRY = 1.3, BRW = 1;   // オンラインの出題者が立つ橋（奥行き・高さ・幅）
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
+  // 6 マグマ渡り：手前のスタートから、マグマに浮かぶティの顔のブロックを跳んで渡り、タワーの横の足場まで行く
+  const RUN_IDS = ['gaiety', 'verity', 'falsity', 'lovity', 'cruelty', 'curiosity', 'calamity', 'stupidity', 'kawaiity', 'subscribity', 'sussity', 'bombity'];
+  function runCourse(half, back, PX, PZ) {
+    const L = -half + .9, Rr = half - .9, S = { x: L, z: back - .9 }, rows = [back - .9, 1.7, .1], pts = [], rnd = (a, b) => a + Math.random() * (b - a);
+    // ジグザグ：奥の列を右へ→1つ下がって左へ→もう1つ下がって足場の前まで右へ。ブロックの間は約1.35（跳ばないと落ちる）
+    const lane = (z, x0, x1) => { const n = Math.max(2, Math.round(Math.abs(x1 - x0) / 1.35)); for (let k = 1; k <= n; k++) pts.push({ x: x0 + (x1 - x0) * k / n + rnd(-.12, .12), z: z + rnd(-.15, .15) }); };
+    lane(rows[0], S.x, Rr); pts.push({ x: Rr + rnd(-.1, .1), z: (rows[0] + rows[1]) / 2 }); lane(rows[1], Rr, L); pts.push({ x: L + rnd(-.1, .1), z: (rows[1] + rows[2]) / 2 }); lane(rows[2], L, PX); pts.push({ x: PX + rnd(-.1, .1), z: (rows[2] + PZ) / 2 + .15 });
+    const blocks = pts.map((p, i) => { const id = RUN_IDS[i % RUN_IDS.length === 0 ? 0 : (i * 7) % RUN_IDS.length]; const m = new T.Mesh(new T.BoxGeometry(.9, .9, .9), new T.MeshLambertMaterial({ map: texture(id, 0, true) })); m.position.set(p.x, -.41, p.z); world.add(m); return { x: p.x, z: p.z, m }; });   // ティの顔の立方体（上の面が足場）
+    box(1.7, .5, 1.7, 0xd3d8dc, S.x, -.21, S.z);   // スタート
+    cfg.run = { S, blocks };
+  }
+  function runOn(x, z) {
+    const r = cfg.run; if (!r) return 'pad'; if (cfg.pad && Math.abs(x - cfg.pad.x) < cfg.pad.rx && Math.abs(z - cfg.pad.z) < cfg.pad.rz) return 'pad';
+    if (Math.abs(x - r.S.x) < .85 && Math.abs(z - r.S.z) < .85) return 'start';
+    return r.blocks.some(b => Math.abs(x - b.x) < .5 && Math.abs(z - b.z) < .5) ? 'block' : null;
+  }
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
     if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; faces = []; sink = null; emo = remo = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
@@ -153,6 +169,7 @@
       // 立てるのはタワーの真横の足場だけ。ほかはマグマ（乗ったら足場に戻される）
       cfg.pilX = half - .55; const xa = .72, xb = cfg.pilX - .5, PX = (xa + xb) / 2, PZ = z0 - .55; box(half * 2, .02, back - z0, new T.MeshBasicMaterial({ color: 0xff5a14 }), 0, .012, (back + z0) / 2);
       box(xb - xa, .42, 1, A, PX, -.15, PZ); cfg.pad = { x: PX, z: PZ, rx: (xb - xa) / 2 - .05, rz: .42 };   // 幅1マスの足場を横に（縦の棚と三色の柱の間）   // 溝の中、タワーと三色の柱の間の足場
+      cfg.run = null; if (st && st.run) runCourse(half, back, PX, PZ);   // 6 ダイエット回の前半：マグマ渡り
     }
     if (cfg.shape === 'tower') { const h = Math.ceil(n / 2) * 1.02; box(2.3, h + .2, .12, B, 0, -.36 + h / 2, z0 - 1.12); for (let k = 1; k < Math.ceil(n / 2); k++) box(2.3, .06, 1, C, 0, -.36 + k * 1.02 - .03, z0 - .55); }
     if (false && cfg.segs) cfg.segs.forEach(sg => { const p = items[sg.from].g.position, tw = cfg.shape === 'tower'; label(sg.name, tw ? -2.2 : p.x + (Math.min(sg.to, n - 1) - sg.from) / 2, tw ? p.y + .5 : p.y + 1.5, z0 - .55); });   // ジャンルが変わるところに札
@@ -162,7 +179,7 @@
     // はじめは、全部のマスが入るところまで下がって立つ（多いときは歩いて見る）
     const far = (n / 2 + .15) / (Math.tan(FOV * RAD / 2) * cam.aspect) + cfg.z;
     okPos = null; Object.assign(me, { x: (MIR ? -side : side) * Math.min(1.1, half - 1.2), y: 0, vy: 0, z: Math.max(1.3, Math.min(back - .5, far)), yaw: 0, pitch: -.24 });
-    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.pad) Object.assign(me, { x: cfg.pad.x - cfg.pad.rx + .55, z: cfg.pad.z, yaw: -Math.atan2(-1, 0), pitch: .12, y: 0 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
+    if (cfg.shape === 'tower') Object.assign(me, { z: back - .5, pitch: .12 }); else if (cfg.run) { const b = cfg.run.blocks[0], S = cfg.run.S; Object.assign(me, { x: S.x, z: S.z, yaw: Math.atan2(-(b.x - S.x), -(b.z - S.z)), pitch: -.3, y: 0 }); } else if (cfg.pad) Object.assign(me, { x: cfg.pad.x - cfg.pad.rx + .55, z: cfg.pad.z, yaw: -Math.atan2(-1, 0), pitch: .12, y: 0 }); else if (cfg.shape === 'stairs') me.pitch = -.08;
     if (isQ()) Object.assign(me, { x: 0, z: live() ? BRZ : Math.max(-8.2, Math.min(-5, 2 * cfg.z - far)), yaw: Math.PI, pitch: live() ? -.34 : -.2 }); proj();
     if (keepR) { riv = { o: person(keepR[1]), c: keepR[1], flatT: -9, punch: -9, p: keepR[0] }; world.add(riv.o); riv.o.position.set(keepR[0][0], 0, keepR[0][2]); }
   }
@@ -410,6 +427,7 @@
       return x > -cfg.half + .35 && x < cfg.half - .35 || x > cfg.bx0 + .35 && x < cfg.bx1 - .35 || cfg.open && x > 0 && x < cfg.bx1 - .35 && z > DZ + .25 && z < DZ + DW - .25;
     }
     if (cfg.pad && Math.abs(x - cfg.pad.x) < cfg.pad.rx && Math.abs(z - cfg.pad.z) < cfg.pad.rz) return true;   // タワーの横の足場
+    if (cfg.run) return x > -cfg.half + .3 && x < cfg.half - .3 && z < cfg.back - .4 && (z > -.75 || cfg.pad && Math.abs(x - cfg.pad.x) < cfg.pad.rx && z > cfg.pad.z - cfg.pad.rz);   // マグマ渡りの間は、跳んで渡れるようにマグマの上も動ける（落ちたらスタートへ）
     if (cfg.duel && !cfg.inBoss) return z > MZ + .6 && z < cfg.back - .4 && x > -cfg.half + .35 && x < cfg.half - .35;   // 対面：自分の陣地から出られない
     if (z < (cfg.top && cfg.shape === 'line' ? .1 : -.6) || z > cfg.back - .4) return false; const r = .35;
     if (x > -cfg.half + r && x < cfg.half - r) return !cfg.inBoss || x > cfg.half - 1.5; if (x > cfg.bx0 + r && x < cfg.bx1 - r) return cfg.open;
@@ -438,7 +456,8 @@
     }
     if (!dash.length) { if (free(me.x, me.z)) okPos = [me.x, me.z]; else if (okPos && Math.hypot(okPos[0] - me.x, okPos[1] - me.z) < 4) { me.x = okPos[0]; me.z = okPos[1]; kn.x = kn.z = 0; } }   // 壁の中に入ってしまったら、最後に立てた場所へ戻す
     if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); }
-    if (cfg && cfg.pad && !me.y && !cfg.open && !isQ() && (Math.abs(me.x - cfg.pad.x) > cfg.pad.rx || Math.abs(me.z - cfg.pad.z) > cfg.pad.rz)) { burst(me.x, .1, me.z, 1); me.x = cfg.pad.x; me.z = cfg.pad.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onLava) V.onLava(); }   // マグマ：足場に戻す
+    if (cfg && cfg.run && !me.y && !isQ()) { const on = runOn(me.x, me.z); if (on === 'pad') { cfg.run = null; okPos = [me.x, me.z]; if (V.onRunDone) V.onRunDone(); } else if (!on) { burst(me.x, .1, me.z, 1); me.x = cfg.run.S.x; me.z = cfg.run.S.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; bang('brk'); if (V.onLava) V.onLava(); } }   // マグマに落ちたらスタートへ
+    else if (cfg && cfg.pad && !me.y && !cfg.open && !isQ() && (Math.abs(me.x - cfg.pad.x) > cfg.pad.rx || Math.abs(me.z - cfg.pad.z) > cfg.pad.rz)) { burst(me.x, .1, me.z, 1); me.x = cfg.pad.x; me.z = cfg.pad.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onLava) V.onLava(); }   // マグマ：足場に戻す
     if (!isQ() && cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
     if (turn && move) turn = null;   // 自分で歩いているときは、勝手に向きを変えない
     if (turn) { const k = 1 - Math.exp(-dt * 6); let d = turn.yaw - me.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); me.yaw += d * k; me.pitch += (turn.pitch - me.pitch) * k; if (clock > turn.t) turn = null; }
@@ -598,7 +617,7 @@
     sink() { if (!stage || !cfg || win) return; const m = new T.Mesh(new T.CircleGeometry(1, 28), new T.MeshBasicMaterial({ color: 0xff5a14 })); m.rotation.x = -Math.PI / 2; m.position.set(me.x, base + .02, me.z); m.scale.set(.01, .01, 1); world.add(m); sink = { t: clock, m, fx: 0 }; close = null; wake(4500); },
     wide() { if (!cfg) return; wideS = { t: clock, f: cam.position.toArray() }; win = null; close = null; wake(2400); },
     fall() { if (!cfg) return; fallS = { t: clock }; win = null; wake(3200); },
-    wake(ms) { wake(ms || 400); },
+    wake(ms) { wake(ms || 400); }, get _me() { return me; }, get _run() { return cfg && cfg.run; }, get _pad() { return cfg && cfg.pad; },   // テスト用
     emote(k) { if (!stage || win || rv || cut || gi || sink) return false; if (emo && self) skel(self, false); emo = { k, t: clock }; wake(3000); return true; },
     emoteBy(k) { if (!riv) return; if (remo) skel(riv.o, false); remo = { k, t: clock }; wake(3000); },
     closeup() { if (!cfg || !bossItem) return; close = { t: clock, f: cam.position.toArray() }; win = null; react(bossItem.g, 'smug', 6, bossItem.s); wake(1600); },
