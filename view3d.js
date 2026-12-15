@@ -110,21 +110,50 @@
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const BRZ = -10, BRY = 1.3, BRW = 1;   // オンラインの出題者が立つ橋（奥行き・高さ・幅）
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
-  // 6 マグマ渡り：手前のスタートから、マグマに浮かぶティの顔のブロックを跳んで渡り、タワーの横の足場まで行く
-  const RUN_IDS = ['gaiety', 'verity', 'falsity', 'lovity', 'cruelty', 'curiosity', 'calamity', 'stupidity', 'kawaiity', 'subscribity', 'sussity', 'bombity'];
+  // 6 マグマ渡り（動画2081の前半）：マグマに浮かぶ食べ物の絵のブロック（2×2のかたまり）を跳んで渡る。毎回2つのうち片方はダミーで、乗ると沈んでスタートに戻される
+  const FOODS = ['fries', 'melon', 'pizza', 'candy', 'donut', 'burger', 'cookie', 'kiwi', 'ice'], FT = {};
+  function foodTex(k) {
+    if (FT[k]) return FT[k]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), C = (col, f) => { g.fillStyle = col; g.beginPath(); f(); g.fill(); };
+    g.fillStyle = '#17121c'; g.fillRect(0, 0, 64, 64); g.lineWidth = 3;
+    if (k === 'fries') { C('#d92b2b', () => { g.moveTo(16, 30); g.lineTo(48, 30); g.lineTo(44, 58); g.lineTo(20, 58); }); g.fillStyle = '#ffd24a'; [18, 24, 30, 36, 42].forEach((x, i) => g.fillRect(x, 8 + (i % 2) * 5, 5, 24)); C('#d92b2b', () => g.rect(16, 30, 32, 6)); }
+    if (k === 'melon') { C('#2f9e44', () => g.arc(32, 22, 26, 0, Math.PI)); C('#ff4d5e', () => g.arc(32, 22, 21, 0, Math.PI)); g.fillStyle = '#111'; [[22, 30], [32, 36], [42, 30], [27, 40], [37, 40]].forEach(([x, y]) => g.fillRect(x, y, 3, 4)); }
+    if (k === 'pizza') { C('#e8a54a', () => { g.moveTo(8, 10); g.lineTo(56, 10); g.lineTo(32, 58); }); C('#ffd35a', () => { g.moveTo(13, 16); g.lineTo(51, 16); g.lineTo(32, 52); }); [[24, 22], [38, 24], [31, 36]].forEach(([x, y]) => C('#c92a2a', () => g.arc(x, y, 5, 0, 7))); }
+    if (k === 'candy') { g.fillStyle = '#eee'; g.fillRect(30, 36, 4, 26); ['#ff4d8d', '#ffd43b', '#4dabf7', '#69db7c'].forEach((col, i) => C(col, () => g.arc(32, 24, 20 - i * 5, 0, 7))); }
+    if (k === 'donut') { C('#d9a066', () => g.arc(32, 32, 26, 0, 7)); C('#ff8fc7', () => g.arc(32, 32, 22, 0, 7)); C('#17121c', () => g.arc(32, 32, 8, 0, 7)); ['#fff', '#4dabf7', '#ffd43b'].forEach((col, i) => { g.fillStyle = col; g.fillRect(18 + i * 11, 16 + (i % 2) * 26, 6, 3); }); }
+    if (k === 'burger') { C('#e3a14a', () => g.arc(32, 30, 24, Math.PI, 0)); g.fillStyle = '#5cc85c'; g.fillRect(8, 30, 48, 5); g.fillStyle = '#6b3a1e'; g.fillRect(9, 35, 46, 8); C('#e3a14a', () => g.rect(10, 43, 44, 9)); }
+    if (k === 'cookie') { C('#c8894a', () => g.arc(32, 32, 26, 0, 7)); g.fillStyle = '#4a2a14'; [[22, 22], [38, 20], [30, 34], [42, 38], [20, 42], [34, 46]].forEach(([x, y]) => g.fillRect(x, y, 5, 5)); }
+    if (k === 'kiwi') { C('#7a5a2e', () => g.arc(32, 32, 27, 0, 7)); C('#8ccf3c', () => g.arc(32, 32, 23, 0, 7)); C('#f3f9d2', () => g.arc(32, 32, 8, 0, 7)); g.fillStyle = '#111'; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; g.fillRect(32 + Math.cos(a) * 13, 32 + Math.sin(a) * 13, 2, 3); } }
+    if (k === 'ice') { C('#d9a066', () => { g.moveTo(20, 30); g.lineTo(44, 30); g.lineTo(32, 60); }); C('#ffb3d1', () => g.arc(32, 24, 14, 0, 7)); C('#fff3b0', () => g.arc(32, 12, 9, 0, 7)); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; return (FT[k] = new T.MeshLambertMaterial({ map: t }));
+  }
+  function foodBlock(k, x, z) {   // 2×2の小さい立方体のかたまり（上の面が足場）
+    const g = new T.Group(), q = .43, geo = new T.BoxGeometry(q, q, q), m = foodTex(k); for (let i = 0; i < 4; i++) { const b = new T.Mesh(geo, m); b.position.set((i % 2 - .5) * q, 0, ((i >> 1) - .5) * q); g.add(b); }
+    g.position.set(x, .08 - q / 2, z); world.add(g); return g;
+  }
   function runCourse(half, back, PX, PZ) {
-    const L = -half + .9, Rr = half - .9, S = { x: L, z: back - .9 }, rows = [back - .9, 1.7, .1], pts = [], rnd = (a, b) => a + Math.random() * (b - a);
-    // ジグザグ：奥の列を右へ→1つ下がって左へ→もう1つ下がって足場の前まで右へ。ブロックの間は約1.35（跳ばないと落ちる）
-    const lane = (z, x0, x1) => { const n = Math.max(2, Math.round(Math.abs(x1 - x0) / 1.35)); for (let k = 1; k <= n; k++) pts.push({ x: x0 + (x1 - x0) * k / n + rnd(-.12, .12), z: z + rnd(-.15, .15) }); };
-    lane(rows[0], S.x, Rr); pts.push({ x: Rr + rnd(-.1, .1), z: (rows[0] + rows[1]) / 2 }); lane(rows[1], Rr, L); pts.push({ x: L + rnd(-.1, .1), z: (rows[1] + rows[2]) / 2 }); lane(rows[2], L, PX); pts.push({ x: PX + rnd(-.1, .1), z: (rows[2] + PZ) / 2 + .15 });
-    const blocks = pts.map((p, i) => { const id = RUN_IDS[i % RUN_IDS.length === 0 ? 0 : (i * 7) % RUN_IDS.length]; const m = new T.Mesh(new T.BoxGeometry(.9, .9, .9), new T.MeshLambertMaterial({ map: texture(id, 0, true) })); m.position.set(p.x, -.41, p.z); world.add(m); return { x: p.x, z: p.z, m }; });   // ティの顔の立方体（上の面が足場）
+    const L = -half + .9, S = { x: L, z: back - .9 }, steps = [], R = .43, OFF = .62, pool = FOODS.slice().sort(() => Math.random() - .5); let fi = 0;
+    const pair = (x, z, ux, nuz) => { const ok = Math.random() < .5 ? 0 : 1, kinds = [pool[fi++ % pool.length], pool[fi++ % pool.length]]; steps.push([0, 1].map(i => { const sg = i ? 1 : -1, bx = x + nuz * OFF * sg, bz = z + ux * OFF * sg; return { x: bx, z: bz, real: i === ok, g: foodBlock(kinds[i], bx, bz) }; })); };
+    // 道すじ：奥を右へ→ななめにタワーの足場へ。1.45ごとに2択を置く（2つは道の左右）。ほかのかたまりや壁に重なるところは飛ばす
+    const Rr = half - 1.2, line = [[L, back - 1.85], [Rr, back - 1.85], [PX, PZ]], segs = [];
+    for (let i = 0; i < line.length - 1; i++) { const [x0, z0] = line[i], [x1, z1] = line[i + 1]; segs.push({ x0, z0, dx: x1 - x0, dz: z1 - z0, l: Math.hypot(x1 - x0, z1 - z0) }); }
+    const tot = segs.reduce((a, g) => a + g.l, 0), fits = (x, z) => Math.abs(x) < half - .45 && z < back - .45 && z > -.8 && !(Math.abs(x - S.x) < 1.35 && Math.abs(z - S.z) < 1.35) && !steps.flat().some(b => Math.abs(b.x - x) < .9 && Math.abs(b.z - z) < .9);
+    for (let d = 1.45; d < tot - .85; d += 1.3) {
+      let r = d, g = segs[0]; for (const q of segs) { g = q; if (r <= q.l) break; r -= q.l; }
+      const x = g.x0 + g.dx * r / g.l, z = g.z0 + g.dz * r / g.l, ux = g.dx / g.l, uz = g.dz / g.l;
+      if (fits(x - uz * OFF, z + ux * OFF) && fits(x + uz * OFF, z - ux * OFF)) pair(x, z, ux, -uz);
+    }
+    for (let i = steps.length - 2; i >= 0; i--) { const n = steps[i + 1].find(b => b.real), dd = b => Math.hypot(b.x - n.x, b.z - n.z), r = steps[i].find(b => b.real), o = steps[i].find(b => !b.real); if (dd(r) > 2.05 && dd(o) <= 2.05) { r.real = false; o.real = true; } }
+    for (let i = 1; i < steps.length; i++) { const p = steps[i - 1].find(b => b.real), dd = b => Math.hypot(b.x - p.x, b.z - p.z), r = steps[i].find(b => b.real), o = steps[i].find(b => !b.real); if (dd(r) > 2.05 && dd(o) <= 2.05) { r.real = false; o.real = true; } }   // 跳んで届かない並びにならないように
     box(1.7, .5, 1.7, 0xd3d8dc, S.x, -.21, S.z);   // スタート
-    cfg.run = { S, blocks };
+    cfg.run = { S, steps, blocks: steps.flat() };
+    cfg.run.R = R;
   }
   function runOn(x, z) {
     const r = cfg.run; if (!r) return 'pad'; if (cfg.pad && Math.abs(x - cfg.pad.x) < cfg.pad.rx && Math.abs(z - cfg.pad.z) < cfg.pad.rz) return 'pad';
     if (Math.abs(x - r.S.x) < .85 && Math.abs(z - r.S.z) < .85) return 'start';
-    return r.blocks.some(b => Math.abs(x - b.x) < .5 && Math.abs(z - b.z) < .5) ? 'block' : null;
+    const b = r.blocks.find(b => !b.sunk && Math.abs(x - b.x) < r.R + .04 && Math.abs(z - b.z) < r.R + .04); if (!b) return null;
+    if (!b.real) { b.sunk = clock; return null; }   // ダミー：沈む
+    return 'block';
   }
 
   /* ---------- 5 ヴェリティから逃げる（動画1981）：毎回ランダムな空中アスレチック。巨大ヴェリティが追ってくる ---------- */
@@ -523,6 +552,7 @@
     }
     if (!dash.length) { if (free(me.x, me.z)) okPos = [me.x, me.z]; else if (okPos && Math.hypot(okPos[0] - me.x, okPos[1] - me.z) < 4) { me.x = okPos[0]; me.z = okPos[1]; kn.x = kn.z = 0; } }   // 壁の中に入ってしまったら、最後に立てた場所へ戻す
     if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); }
+    if (cfg && cfg.run) cfg.run.blocks.forEach(b => { if (b.sunk && b.g.position.y > -1.2) { b.g.position.y -= dt * 1.6; b.g.rotation.z = (clock - b.sunk) * .5; awake = Math.max(awake, now + 200); } });   // ダミーはマグマに沈んでいく
     if (cfg && cfg.run && !me.y && !isQ()) { const on = runOn(me.x, me.z); if (on === 'pad') { cfg.run = null; okPos = [me.x, me.z]; if (V.onRunDone) V.onRunDone(); } else if (!on) { burst(me.x, .1, me.z, 1); me.x = cfg.run.S.x; me.z = cfg.run.S.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; bang('brk'); if (V.onLava) V.onLava(); } }   // マグマに落ちたらスタートへ
     else if (cfg && cfg.pad && !me.y && !cfg.open && !isQ() && (Math.abs(me.x - cfg.pad.x) > cfg.pad.rx || Math.abs(me.z - cfg.pad.z) > cfg.pad.rz)) { burst(me.x, .1, me.z, 1); me.x = cfg.pad.x; me.z = cfg.pad.z; kn.x = kn.z = 0; okPos = [me.x, me.z]; if (V.onLava) V.onLava(); }   // マグマ：足場に戻す
     if (!isQ() && cfg.open && !cfg.inBoss && !cfg.came && me.x > cfg.bx0 + .5) { cfg.came = true; if (V.onEnter) V.onEnter(); if (!stage) return; }
