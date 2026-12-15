@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.53.4', KEY = 'geitygeity.v1';
+  const VERSION = '2.53.5', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -1004,7 +1004,7 @@
   let CHg = null;   // { punish: 罰ゲーム, g: 元のゲーム }
   function chase(punish) {
     stop(); const g = G; CHg = { punish: !!punish, g };
-    show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
+    show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><div class="chrear" aria-hidden="true"><span>うしろ</span></div><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
     const st = $('#stage'); View3D.calm(); View3D.mount(st); Music.set && Music.play && Music.play();
     View3D.chase({ skin: askin(), on: (k, v) => {
       if (k === 'prog') { const b = $('#chp'), n = $('#chn'); if (b) b.style.width = Math.round(v.p * 100) + '%'; if (n) { n.textContent = v.d < 4 ? 'うしろ！' : ''; n.classList.toggle('on', v.d < 4); } return; }

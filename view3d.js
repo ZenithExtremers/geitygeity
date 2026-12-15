@@ -185,13 +185,11 @@
       c.sp = Math.min(4.05, 3.2 + a * .02); c.vz -= c.sp * dt; c.vx += (me.x - c.vx) * Math.min(1, dt * 1.5); const near = c.vz - me.z;
       if (near > 14) c.vz = me.z + 14;   // 離れすぎない
       c.ver.position.set(c.vx, (c.cp ? c.cp.y : 0) - 1.2 + Math.abs(Math.sin(a * 5)) * .25, c.vz); c.ver.rotation.y = 0;
-      if (!c.vm) { c.vm = []; c.ver.traverse(m => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; c.vm.push(m.material); } }); }
-      const op = near < 6.2 ? Math.max(.28, (near - 1.5) / 4.7) : 1; c.vm.forEach(m => { m.opacity = op; m.depthWrite = op > .99; });   // カメラとプレイヤーの間に来たら透けて、前が見える
       if (c.talks.length && me.z < c.talks[0]) { c.talks.shift(); c.on('talk', CH_TALK[c.said++ % CH_TALK.length]); }
       if (near < 1.3) { c.state = 'caught'; c.tc = clock; c.on('caught'); }
       c.on('prog', { p: Math.max(0, Math.min(1, -me.z / -c.goal.z)), d: Math.max(0, near) });
       if (c.pl) { c.pl.position.set(me.x, me.y, me.z); c.pl.rotation.y = Math.PI + (l > .1 ? Math.atan2(mx, -my) : 0) * 0; const sw = l > .1 && c.gr ? Math.sin(me.bob) * .7 : c.gr ? 0 : -.6; c.pl.arms.forEach((m, i) => { m.rotation.x = i ? sw : -sw; m.rotation.z = 0; }); if (c.pl.legs) c.pl.legs.forEach((m, i) => { m.rotation.x = i ? -sw : sw; }); }
-      cam.position.set(me.x * .7, me.y + 3.1, me.z + 5.4); cam.lookAt(me.x * .85, me.y + .7, me.z - 3.2);   // ヴェリティが近くても視点は変えない
+      cam.position.set(me.x, me.y + 1.5, me.z); cam.lookAt(me.x, me.y + 1.22, me.z - 4);   // 一人称視点（うしろの様子は右上の小窓）
     } else if (c.state === 'win') {
       const t = clock - c.tw; if (c.pl) { c.pl.position.y = me.y + Math.abs(Math.sin(t * 7)) * .35; c.pl.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * .3; }); } c.vz += 2 * dt; c.ver.position.z = c.vz;
       cam.position.set(me.x + Math.sin(t * .6) * 4, me.y + 2.4, me.z + Math.cos(t * .6) * 4); cam.lookAt(me.x, me.y + 1, me.z);
@@ -206,7 +204,16 @@
         cam.position.set(Math.sin(t * .25) * 7.8, 3.2, Math.cos(t * .25) * 7.8); cam.lookAt(0, .8, 0);
       }
     }
-    cam.updateMatrixWorld(); R.render(scene, cam); if (!raf && CH) raf = requestAnimationFrame(loop);
+    const fp = c.state === 'run' && c.pl; if (fp) c.pl.visible = false;
+    cam.updateMatrixWorld(); R.render(scene, cam);
+    const bx = document.querySelector('#stage .chrear'); if (bx) bx.style.display = fp ? '' : 'none'; const box = fp && bx;
+    if (box) {   // 右上の小窓：前に回ったカメラから、うしろ（ヴェリティ）を見る
+      c.pl.visible = true; const rc = c.rc || (c.rc = new T.PerspectiveCamera(72, 4 / 3, .05, 300)), cv = R.domElement.getBoundingClientRect(), b = box.getBoundingClientRect();
+      rc.position.set(me.x, me.y + 2.4, me.z - 3.6); rc.lookAt(me.x, me.y + 1.6, me.z + 6); rc.aspect = b.width / b.height; rc.updateProjectionMatrix(); if (MIR) { rc.projectionMatrix.elements[0] *= -1; rc.projectionMatrixInverse.copy(rc.projectionMatrix).invert(); }   /* 本画面と同じく左右反転（しないとスプライトが裏向きで消える） */ rc.updateMatrixWorld();
+      const pr = R.getPixelRatio(), sz = { x: R.domElement.width / pr, y: R.domElement.height / pr }, kx = sz.x / cv.width, ky = sz.y / cv.height, x = (b.left - cv.left) * kx, y = (cv.bottom - b.bottom) * ky, w = b.width * kx, h = b.height * ky; R.setScissorTest(true); R.setScissor(x, y, w, h); R.setViewport(x, y, w, h); R.render(scene, rc);
+      R.setScissorTest(false); R.setViewport(0, 0, sz.x, sz.y);
+    }
+    if (!raf && CH) raf = requestAnimationFrame(loop);
   }
   const o0skin = () => CH && CH.skin;
   let BONE = null;
