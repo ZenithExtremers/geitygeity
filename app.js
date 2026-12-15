@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.53.9', KEY = 'geitygeity.v1';
+  const VERSION = '2.54.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -356,7 +356,7 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ run: !!G.run, tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ cheat: G.mode === 1 && !G.duel && !G.bot && !G.fin && !G.done && !G.cheat && G.shape !== 'stack' && !G.run, run: !!G.run, tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); el.setAttribute('aria-label', label(i)); }); tried(); goBtn(); }
@@ -1170,6 +1170,11 @@
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
     rival(d) { S.rival = d.k === 'duel' ? 'duel' : d.k === '1'; save(); levels(false); }, botHit(d) { S.botHit = d.k === '1'; save(); levels(false); }, face(d) { S.face = d.k === '1'; save(); levels(false); },
+    cheat(d) {   // カンニング（動画1982）：キャラを入れたマスの上のブロックを壊すと、そのマスの答えがのぞく。1試合に1回。出題者には必ずばれる（罰はなし）
+      const i = +d.i; if (!G || G.cheat || G.done || G.fin || busy) return; if (!G.slots[i]) { caption('q', 'まず棚にキャラを入れな'); return; }
+      G.cheat = true; save(); View3D.breakCap(i, base(G.ans[i])); v3(); const g = G;
+      setTimeout(() => { if (G !== g) return; caption('q', 'おい、カンニングすんな！'); Voice.say('q.cheat'); }, 900);
+    },
     put1() { const i = View3D.aim; if (i < 0 || busy || G.done || !myT()) return; const c = G.fin ? null : G.slots[i]; if (c && base(c) === sel && !pair(sel) && !semi(i)) return; put(G.fin ? 0 : i, sel); },
     pal(d) { if (busy) return; choose(d.id); if (G.fin) bossPut(d.id); },
     tab(d) { tab = d.k; word = ''; $('#word').value = ''; document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tab)); $('#pal').innerHTML = palItems(); $('#pal').scrollLeft = 0; },

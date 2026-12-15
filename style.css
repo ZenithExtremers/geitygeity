@@ -409,3 +409,7 @@ h1{-webkit-text-stroke:0}
 @media (max-height:700px){.round.jump1{width:74px;height:74px;font-size:14px}.put1,.ham1{bottom:88px}.sniff1{bottom:148px}.tau1{right:88px}.emo1{right:88px;bottom:88px}}
 .emo1{right:auto;left:12px;bottom:156px}
 @media (max-height:700px){.emo1{right:auto;left:8px;bottom:128px}}
+
+/* v2.54.0 カンニング：棚の上のブロックのタップ範囲 */
+.capb{position:absolute;left:0;top:0;background:transparent;border:2px dashed #ffffffa0;border-radius:6px;padding:0;min-width:0;min-height:0;box-shadow:none;pointer-events:auto}
+.capb:active{background:#ffffff40}
