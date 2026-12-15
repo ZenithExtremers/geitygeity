@@ -197,9 +197,7 @@
       it.off = !!x.off; it.g.visible = !x.off; if (x.off) return; it.bad = !!x.bad; it.f.visible = !x.id || x.semi || x.bad || x.good; it.f.material.color.set(x.bad ? 0xff2020 : x.good ? 0x12b347 : x.semi ? 0xff8a1f : 0x23262c);
     };
     if (s.top && !cfg.top) {   // 2段目：作り直さずに（視点もそのまま）、当てた1段目はその場に残し、マスだけ真上へ上げる
-      cfg.top = true; items.forEach((it, i) => { const x = s.top[i]; if (it.o) { drop(it.o); it.o = null; it.k = ''; } const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, it.g.position.y, it.g.position.z); world.add(o); if (cfg.shape === 'line') it.g.position.set(it.g.position.x, LEDGE_H, LEDGE_Z); else it.g.position.y += UP; });
-      if (cfg.shape === 'line') box(cfg.n + .2, LEDGE_H + .02, .8, 0xbfc5ca, 0, (LEDGE_H - .02) / 2, LEDGE_Z);   // 2段目は浮かせず、回答者の前の段差の台にのせる
-      if (cfg.shape === 'line' && !isQ() && me.z < .5) me.z = .6;
+      cfg.top = true; items.forEach((it, i) => { const x = s.top[i]; if (it.o) { drop(it.o); it.o = null; it.k = ''; } const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, it.g.position.y, it.g.position.z); world.add(o); it.g.position.y += UP; });   /* 2段目は1段目の真上（間に棚・台なし） */
     }
     if (s.duel && !cfg.duel) duelBuild(s.row.length);
     if (s.duel) {
