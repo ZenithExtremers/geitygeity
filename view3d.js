@@ -185,12 +185,13 @@
       c.sp = Math.min(4.05, 3.2 + a * .02); c.vz -= c.sp * dt; c.vx += (me.x - c.vx) * Math.min(1, dt * 1.5); const near = c.vz - me.z;
       if (near > 14) c.vz = me.z + 14;   // 離れすぎない
       c.ver.position.set(c.vx, (c.cp ? c.cp.y : 0) - 1.2 + Math.abs(Math.sin(a * 5)) * .25, c.vz); c.ver.rotation.y = 0;
+      if (!c.vm) { c.vm = []; c.ver.traverse(m => { if (m.material) { m.material = m.material.clone(); m.material.transparent = true; c.vm.push(m.material); } }); }
+      const op = near < 6.2 ? Math.max(.28, (near - 1.5) / 4.7) : 1; c.vm.forEach(m => { m.opacity = op; m.depthWrite = op > .99; });   // カメラとプレイヤーの間に来たら透けて、前が見える
       if (c.talks.length && me.z < c.talks[0]) { c.talks.shift(); c.on('talk', CH_TALK[c.said++ % CH_TALK.length]); }
       if (near < 1.3) { c.state = 'caught'; c.tc = clock; c.on('caught'); }
       c.on('prog', { p: Math.max(0, Math.min(1, -me.z / -c.goal.z)), d: Math.max(0, near) });
       if (c.pl) { c.pl.position.set(me.x, me.y, me.z); c.pl.rotation.y = Math.PI + (l > .1 ? Math.atan2(mx, -my) : 0) * 0; const sw = l > .1 && c.gr ? Math.sin(me.bob) * .7 : c.gr ? 0 : -.6; c.pl.arms.forEach((m, i) => { m.rotation.x = i ? sw : -sw; m.rotation.z = 0; }); if (c.pl.legs) c.pl.legs.forEach((m, i) => { m.rotation.x = i ? -sw : sw; }); }
-      const side = Math.max(0, Math.min(1, (7.5 - near) / 4)); c.side = (c.side || 0) + (side - (c.side || 0)) * Math.min(1, dt * 3); const sd = c.side;   // ヴェリティが近づいたら、カメラが横に回って両方を映す
-      cam.position.set(me.x * .7 + sd * 5.2, me.y + 3.1 + sd * 1.2, me.z + 5.4 - sd * 4.2); cam.lookAt(me.x * .85 + sd * .2, me.y + .7 + sd * 1.6, me.z - 3.2 + sd * (near * .5 + 3));
+      cam.position.set(me.x * .7, me.y + 3.1, me.z + 5.4); cam.lookAt(me.x * .85, me.y + .7, me.z - 3.2);   // ヴェリティが近くても視点は変えない
     } else if (c.state === 'win') {
       const t = clock - c.tw; if (c.pl) { c.pl.position.y = me.y + Math.abs(Math.sin(t * 7)) * .35; c.pl.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * .3; }); } c.vz += 2 * dt; c.ver.position.z = c.vz;
       cam.position.set(me.x + Math.sin(t * .6) * 4, me.y + 2.4, me.z + Math.cos(t * .6) * 4); cam.lookAt(me.x, me.y + 1, me.z);
@@ -198,8 +199,9 @@
       const t = clock - c.tc;
       if (t < 1) { c.ver.position.z += (me.z + .2 - c.ver.position.z) * Math.min(1, dt * 6); cam.position.set(me.x, me.y + 2, me.z + 3.5); cam.lookAt(c.ver.position.x, me.y + 2.5, c.ver.position.z); }
       else { if (!c.dark) { c.dark = new T.Group(); scene.add(c.dark); c.g.visible = false; c.on('dark'); const fl = new T.Mesh(new T.CircleGeometry(6, 40), new T.MeshBasicMaterial({ color: 0x15121c })); fl.rotation.x = -Math.PI / 2; c.dark.add(fl); const sp = new T.Mesh(new T.CircleGeometry(2.6, 40), new T.MeshBasicMaterial({ color: 0x3b3550, transparent: true, opacity: .8 })); sp.rotation.x = -Math.PI / 2; sp.position.y = .01; c.dark.add(sp);
-          c.sk = []; for (let k = 0; k < 6; k++) { const f = person(o0skin()); skel(f, true); const an = k / 6 * Math.PI * 2; f.position.set(Math.cos(an) * 2.4, 0, Math.sin(an) * 2.4); f.userData.an = an; c.dark.add(f); c.sk.push(f); }
-          const me1 = person(o0skin()); skel(me1, true); me1.position.set(0, 0, 0); me1.userData.an = 0; c.dark.add(me1); c.sk.push(me1); }
+          c.sk = []; for (let k = 0; k < 6; k++) { const f = person(boneSkin()); const an = k / 6 * Math.PI * 2; f.position.set(Math.cos(an) * 2.4, 0, Math.sin(an) * 2.4); f.userData.an = an; c.dark.add(f); c.sk.push(f); }
+          const me1 = person(o0skin() || boneSkin());   // 真ん中はプレイヤーのスキンのまま
+          me1.position.set(0, 0, 0); me1.userData.an = 0; c.dark.add(me1); c.sk.push(me1); }
         c.sk.forEach((f, i) => { const an = f.userData.an + t * .6; if (i < 6) f.position.set(Math.cos(an) * 2.4, 0, Math.sin(an) * 2.4); emoAnim(f, 'skel', t + i * .13, 0, -an + Math.PI / 2 * (i < 6 ? 1 : 0)); });
         cam.position.set(Math.sin(t * .25) * 7.8, 3.2, Math.cos(t * .25) * 7.8); cam.lookAt(0, .8, 0);
       }
@@ -207,6 +209,19 @@
     cam.updateMatrixWorld(); R.render(scene, cam); if (!raf && CH) raf = requestAnimationFrame(loop);
   }
   const o0skin = () => CH && CH.skin;
+  let BONE = null;
+  function boneSkin() {   // 骸骨のスキン（自作）：白い骨と黒いすき間
+    if (BONE) return BONE; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), W = '#e4e1d4', K = '#16141a';
+    const R = (col, x, y, w, h) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    Object.entries(Skin.BOX).forEach(([k, b]) => { const f = Skin.faces(b[0], b[1], b[2], b[3], b[4]);
+      Object.entries(f).forEach(([n, [x, y, w, h]]) => {
+        if (k === 'head') { R(W, x, y, w, h); if (n === 'front') { R(K, x + 1, y + 3, 2, 2); R(K, x + 5, y + 3, 2, 2); R(K, x + 3, y + 5, 2, 1); R(K, x + 1, y + 6, 6, 1); [2, 4].forEach(d => R(W, x + d, y + 6, 1, 1)); } return; }
+        R(K, x, y, w, h);
+        if (k === 'body') { if (n === 'front' || n === 'back') { R(W, x + w / 2 - 1, y, 2, h); [1, 3, 5].forEach(r => R(W, x + 1, y + r, w - 2, 1)); R(W, x + 1, y + h - 3, w - 2, 2); } else if (n === 'left' || n === 'right') [1, 3, 5].forEach(r => R(W, x, y + r, w, 1)); else R(W, x + w / 2 - 1, y + 1, 2, h - 2); return; }
+        R(W, x + Math.floor(w / 2) - 1, y, 2, h); if (n !== 'top' && n !== 'bottom') { R(W, x, y + Math.floor(h / 2), w, 1); R(W, x, y + h - 1, w, 1); }   // 手足は細い骨
+      }); });
+    return (BONE = c);
+  }
   function chaseEnd() { if (!CH) return; drop(CH.g); if (CH.dark) drop(CH.dark); CH = null; if (world) world.visible = true; }
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
