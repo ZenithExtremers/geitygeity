@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.51.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.51.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -247,11 +247,12 @@
   const kRate = id => { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; return .9 + h / 255 * .25; };
   function kuchi(id, x) {
     id = base(id); const L = (window.KUCHI || {})[id]; if (!L || !G) return; const g = G;
-    const t0 = Date.now(), my = ++kSeq, go = () => { if (G !== g || my !== kSeq && !x) return; if (Voice.left() > 80 || (!x && busy)) { if (Date.now() - t0 < (x ? 1800 : 3000)) later(go, 250); return; } cap1('c', `${BY[id].name}「${L[x ? 1 : 0]}」`); Voice.say('k.' + id + (x ? '.x' : ''), kRate(id)); };   // だれも話していない瞬間まで少し待つ（次のキャラを置いたら前の口ぐせはやめる）
+    const t0 = Date.now(), my = ++kSeq, go = () => { if (G !== g || my !== kSeq && !x) return; if (!Voice.quiet(500) || busy) { if (Date.now() - t0 < 3000) later(go, 250); return; }   /* だれかが話している間・返事の流れの途中には割りこまない */   /* 出題者の返事（「いや…」のためや続きのセリフ）の合間に割りこまないように、話し終わって0.9秒静かになってから */ cap1('c', `${BY[id].name}「${L[x ? 1 : 0]}」`); Voice.say('k.' + id + (x ? '.x' : ''), kRate(id)); };   // だれも話していない瞬間まで少し待つ（次のキャラを置いたら前の口ぐせはやめる）
     later(go, x ? 0 : 700);
   }
   let kSeq = 0;
-  View3D.onBroke = id => { if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; kuchi(id, true); };   // 壊されるときは1回の返事で1体まで
+  View3D.onBroke = id => { if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; G.kxp = id; later(() => kxFlush(G), 2600); };   // 壊されるときは1回の返事で1体まで。言うのは返事のあと
+  function kxFlush(g) { if (!g || G !== g || !g.kxp) return; const id = base(g.kxp), L = (window.KUCHI || {})[id]; g.kxp = null; if (!L) return; const go = () => { if (G !== g) return; cap1('c', `${BY[id].name}「${L[1]}」`); Voice.say('k.' + id + '.x', kRate(id)); }; Voice.left() > 80 ? later(go, Voice.left() + 150) : go(); }
   const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
   let mutT = 0, mutId = '';
   function mutter(id) {
@@ -887,7 +888,7 @@
     snd(win ? 'win' : { not: 'zero', there: 'zero', eat: 'zero', right: 'almost', all: 'almost', semi: 'almost', cnt: 'some', thatok: 'almost', chigau: 'zero', ckc: 'zero', hantai: 'zero', chikai: 'zero', niteru: 'zero', chotto: 'some' }[key] || key);
     let p = pre ? (subtitle('いや', 0), Voice.say('q.iya')).then(d => wait1(d, .35)).then(main) : main();
     const lol = !win && (key === 'zero' || key === 'eat') && Math.random() < .35;   // 相手が笑う：読み上げず、ト書き字幕と笑い声
-    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => { if (lol && G === g) { cap1(D ? 'c' : 'q', '＊笑う＊'); snd('laugh'); return sleep(1300); } }).then(() => react(key, win)).then(() => dietTalk(g, row, win, kb));
+    p = Promise.resolve(p).then(d => wait1(d, 1)).then(() => { if (lol && G === g) { cap1(D ? 'c' : 'q', '＊笑う＊'); snd('laugh'); return sleep(1300); } }).then(() => react(key, win)).then(() => dietTalk(g, row, win, kb)).then(() => kxFlush(g));   /* 壊されたキャラの口ぐせは、出題者の返事が終わってから */
     if (win || over) wrap(win, more);
   }
   View3D.onPillar = (id, left) => { if (!G || !id) return; if (isFood(id)) { if (rule1() === 'diet') { Voice.say('o.d.scream.' + (Math.random() * 2 | 0), 0, true); cap1('a', 'オベシティ「やめろおおお！」'); } return; }   /* ランチが燃えるとオベシティが悲鳴 */ { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; Voice.say('t.scream.' + (Math.random() * 3 | 0), .9 + h / 255 * .25, true); }   /* ティの悲鳴（声）。ティごとに高さを変える */ cap1('a', `${BY[id].name}「ぎゃああああ！」`); };   // 柱が崩れると、てっぺんのティが悲鳴

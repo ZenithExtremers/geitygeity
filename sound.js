@@ -76,6 +76,7 @@
   let endAt = 0, chain = Promise.resolve();
   const LOW = /^(a|b|ao|c)\.([a-z]+\.[012]|r\.[a-z]+)$/;   // 回答者の「〇〇か？」やひとこと：声がたまっているときは言わずに飛ばす（前の声を切らない）
   const Voice = {
+    quiet: ms => Date.now() - endAt > ms,   // 最後の声が言い終わってから ms ミリ秒以上たったか
     left: () => Math.max(0, endAt - Date.now()),   // 今の声が言い終わるまでのミリ秒
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); hush('b'); endAt = 0; },
