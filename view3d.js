@@ -177,7 +177,7 @@
       // 足もとの床
       const under = c.P.find(p => !p.gone && Math.abs(me.x - p.x) < p.w / 2 + .05 && Math.abs(me.z - p.z) < p.d / 2 + .05 && me.y >= p.y - .45);
       me.vy -= 16 * dt; const ny = me.y + me.vy * dt;
-      if (under && me.vy <= 0 && ny <= under.y && me.y >= under.y - .3) { me.y = under.y; me.vy = 0; if (!c.gr) bang('land'); c.gr = true; if (under.kind !== 'fall') c.cp = under; if (under.kind === 'fall' && !under.t) under.t = clock; if (under.kind === 'goal' && c.state === 'run') { c.state = 'win'; c.tw = clock; c.on('escape'); } }
+      if (under && me.vy <= 0 && ny <= under.y && me.y >= under.y - .3) { me.y = under.y; me.vy = 0; if (!c.gr) bang('land'); c.gr = true; if (under.kind !== 'fall') c.cp = under; if (under.kind === 'fall' && !under.t) under.t = clock; if (under.kind === 'goal' && c.state === 'run') { c.state = 'win'; c.tw = clock; c.ver.visible = false; c.on('escape'); } }
       else { me.y = ny; c.gr = false; }
       c.P.forEach(p => { if (p.kind === 'fall' && p.t && !p.gone && clock - p.t > .55) { p.vy = (p.vy || 0) - 14 * dt; p.m.position.y += p.vy * dt; if (p.face) p.face.position.y += p.vy * dt; if (clock - p.t > .7) p.gone = true; } else if (p.gone && p.m.position.y > -30) { p.vy -= 14 * dt; p.m.position.y += p.vy * dt; if (p.face) p.face.position.y += p.vy * dt; } });
       if (me.y < -7) { const p = c.cp; me.x = p.x; me.z = p.z; me.y = p.y + .2; me.vy = 0; bang('brk'); c.on('fall'); }   // 落ちたら最後に立った床から（その間にヴェリティが近づく）
@@ -189,14 +189,17 @@
       if (near < 1.3) { c.state = 'caught'; c.tc = clock; c.on('caught'); }
       c.on('prog', { p: Math.max(0, Math.min(1, -me.z / -c.goal.z)), d: Math.max(0, near) });
       if (c.pl) { c.pl.position.set(me.x, me.y, me.z); c.pl.rotation.y = Math.PI + (l > .1 ? Math.atan2(mx, -my) : 0) * 0; const sw = l > .1 && c.gr ? Math.sin(me.bob) * .7 : c.gr ? 0 : -.6; c.pl.arms.forEach((m, i) => { m.rotation.x = i ? sw : -sw; m.rotation.z = 0; }); if (c.pl.legs) c.pl.legs.forEach((m, i) => { m.rotation.x = i ? -sw : sw; }); }
-      cam.position.set(me.x, me.y + 1.5, me.z); cam.lookAt(me.x, me.y + 1.22, me.z - 4);   // 一人称視点（うしろの様子は右上の小窓）
+      cam.position.set(me.x, me.y + 1.45, me.z + .85); cam.lookAt(me.x, me.y + .1, me.z - 2.9);   // 一人称視点：少し下を向いて足もとの床が見えるように（うしろの様子は右上の小窓）
+      { const f = c.foot || (c.foot = (() => { const m = new T.Mesh(new T.CircleGeometry(.2, 20), new T.MeshBasicMaterial({ color: 0x101418, transparent: true, opacity: .45, depthWrite: false })); m.rotation.x = -Math.PI / 2; c.g.add(m); return m; })());   // 足もとの影：どこに立つか・どこに降りるかがわかる
+        const gp = c.P.filter(p => !p.gone && Math.abs(me.x - p.x) < p.w / 2 + .05 && Math.abs(me.z - p.z) < p.d / 2 + .05 && p.y <= me.y + .05).sort((a, b) => b.y - a.y)[0];
+        f.visible = !!gp; if (gp) f.position.set(me.x, gp.m.position.y + .21, me.z); }
     } else if (c.state === 'win') {
       const t = clock - c.tw; if (c.pl) { c.pl.position.y = me.y + Math.abs(Math.sin(t * 7)) * .35; c.pl.arms.forEach((m, i) => { m.rotation.x = -2.9; m.rotation.z = (i ? 1 : -1) * .3; }); } c.vz += 2 * dt; c.ver.position.z = c.vz;
       cam.position.set(me.x + Math.sin(t * .6) * 4, me.y + 2.4, me.z + Math.cos(t * .6) * 4); cam.lookAt(me.x, me.y + 1, me.z);
     } else if (c.state === 'caught') {   // つかまった：暗い空間で骸骨が踊る
       const t = clock - c.tc;
       if (t < 1) { c.ver.position.z += (me.z + .2 - c.ver.position.z) * Math.min(1, dt * 6); cam.position.set(me.x, me.y + 2, me.z + 3.5); cam.lookAt(c.ver.position.x, me.y + 2.5, c.ver.position.z); }
-      else { if (!c.dark) { c.dark = new T.Group(); scene.add(c.dark); c.g.visible = false; c.on('dark'); const fl = new T.Mesh(new T.CircleGeometry(6, 40), new T.MeshBasicMaterial({ color: 0x15121c })); fl.rotation.x = -Math.PI / 2; c.dark.add(fl); const sp = new T.Mesh(new T.CircleGeometry(2.6, 40), new T.MeshBasicMaterial({ color: 0x3b3550, transparent: true, opacity: .8 })); sp.rotation.x = -Math.PI / 2; sp.position.y = .01; c.dark.add(sp);
+      else { if (!c.dark) { c.dark = new T.Group(); scene.add(c.dark); R.setClearColor(0x07060b, 1); c.g.visible = false; c.on('dark'); const fl = new T.Mesh(new T.CircleGeometry(6, 40), new T.MeshBasicMaterial({ color: 0x15121c })); fl.rotation.x = -Math.PI / 2; c.dark.add(fl); const sp = new T.Mesh(new T.CircleGeometry(2.6, 40), new T.MeshBasicMaterial({ color: 0x3b3550, transparent: true, opacity: .8 })); sp.rotation.x = -Math.PI / 2; sp.position.y = .01; c.dark.add(sp);
           c.sk = []; for (let k = 0; k < 6; k++) { const f = person(boneSkin()); const an = k / 6 * Math.PI * 2; f.position.set(Math.cos(an) * 2.4, 0, Math.sin(an) * 2.4); f.userData.an = an; c.dark.add(f); c.sk.push(f); }
           const me1 = person(o0skin() || boneSkin());   // 真ん中はプレイヤーのスキンのまま
           me1.position.set(0, 0, 0); me1.userData.an = 0; c.dark.add(me1); c.sk.push(me1); }
@@ -229,7 +232,7 @@
       }); });
     return (BONE = c);
   }
-  function chaseEnd() { if (!CH) return; drop(CH.g); if (CH.dark) drop(CH.dark); CH = null; if (world) world.visible = true; }
+  function chaseEnd() { if (R) R.setClearColor(0, 0); if (!CH) return; drop(CH.g); if (CH.dark) drop(CH.dark); CH = null; if (world) world.visible = true; }
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
     if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; faces = []; sink = null; emo = remo = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
