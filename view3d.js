@@ -268,7 +268,7 @@
     const cell = cellAt = (x, s, floor, z) => { const g = new T.Group(), e = new T.BoxGeometry(s * .94, s * .94, s * .94), f = new T.LineSegments(new T.EdgesGeometry(e), new T.LineBasicMaterial({ color: 0x23262c })); e.dispose(); g.position.set(x, floor, z); f.position.y = s * .48; g.add(f); world.add(g); return { g, f, o: null, k: '', pop: 0, s }; };
     // 長い棚の形：line＝まっすぐ、stairs＝階段（右へ上がる）、tower＝2列の縦タワー（下から積む）
     const sx = x => MIR ? -x : x, at = i => cfg.shape === 'stairs' ? [sx(i - (n - 1) / 2), -.36 + i * .34] : cfg.shape === 'tower' ? [sx((i % 2) - .5), -.36 + Math.floor(i / 2) * 1.02] : cfg.shape === 'stack' ? [0, -.36 + i * 1.02] : [sx(i - (n - 1) / 2), -.36 + up];
-    for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (st && st.cheat && cfg.shape === 'line') items[i].cap = box(.98, .34, .98, C, x, y + 1.13, z0 - .55);   /* カンニング：棚の上のブロック（壊すと答えが見える） */ if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
+    for (let i = 0; i < n; i++) { const [x, y] = at(i); items.push(cell(x, 1, y, z0 - .55)); if (st && st.cheat && cfg.shape === 'line') items[i].cap = box(.9, .07, .9, 0xc4c9cf, x, y + .99, z0 - .55);   /* カンニング：マスの上のうすいふた（壊すと答えが見える）。視界をふさがないように薄く */ if (cfg.shape === 'stairs' && i) box(1, i * .34, 1, i % 2 ? B : C, x, -.36 + i * .17, z0 - .55); }
     cfg.pil = null; cfg.pad = null;
     if (cfg.shape === 'stack') {   // ダイエット回：縦1列の細い棚に下から積む（動画どおり）。背面は回答者がわ、出題者がわが開いている
       const h = n * 1.02; box(2.8, h + .2, .12, B, -.75, -.36 + h / 2, z0 + .02);   // 背面（回答者がわ）。答えのタワーの後ろまで
@@ -495,7 +495,7 @@
     });
     target(pick);
     { const cb = stage.querySelectorAll('.capb'); if (cb.length !== L.length) { cb.forEach(e => e.remove()); L.forEach((_, i) => { const e = document.createElement('button'); e.className = 'capb'; e.dataset.a = 'cheat'; e.dataset.i = i; e.setAttribute('aria-label', '上のブロックを壊す'); stage.appendChild(e); }); }
-      stage.querySelectorAll('.capb').forEach((el, i) => { const it = L[i], ok = it && it.cap && st && st.cheat && it.o && !isQ(); if (!ok) { el.style.display = 'none'; return; } const p = it.cap.position, q = project(p.x, p.y, p.z); if (q.d < .2) { el.style.display = 'none'; return; } el.style.display = ''; const w = Math.max(26, q.px * .98); place(el, q.x, q.y, w, 61, Math.max(22, q.px * .4)); }); }   // 中身が入ったマスの上のブロックだけ、タップで壊せる
+      stage.querySelectorAll('.capb').forEach((el, i) => { const it = L[i], ok = it && it.cap && st && st.cheat && it.o && !isQ(); if (!ok) { el.style.display = 'none'; return; } const p = it.cap.position, q = project(p.x, p.y, p.z); if (q.d < .2) { el.style.display = 'none'; return; } el.style.display = ''; const w = Math.max(26, q.px * .9); place(el, q.x, q.y, w, 61, Math.max(18, q.px * .22)); }); }   // 中身が入ったマスの上のブロックだけ、タップで壊せる
     { let rt = stage.querySelector('.rivtag'); const on = riv && riv.p && !isQ() && !cfg.duel;   // もう1人の回答者：見えるときは頭の上に札、見えないときは画面のはしに矢印（タップでそっちを向く）
       if (on && !rt) { rt = document.createElement('button'); rt.className = 'rivtag'; rt.type = 'button'; rt.onclick = e => { e.stopPropagation(); if (!riv) return; const p = riv.o.position; me.yaw = Math.atan2(-(p.x - me.x), -(p.z - me.z)); wake(300); }; stage.appendChild(rt); }
       if (rt) { rt.hidden = !on; if (on) { const p = riv.o.position, q = project(p.x, 2.05, p.z), out = q.d < .3 || q.x < 30 || q.x > W - 30 || q.y < 10 || q.y > H - 10;
@@ -759,7 +759,7 @@
     rival(p, c) { if (!cfg || !world) return; if (!riv || riv.c !== c) { if (riv) drop(riv.o); riv = { o: person(c), c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(p[0], 0, p[2]); } riv.p = p; wake(300); },
     rivalPunch() { if (riv) riv.punch = clock; wake(300); },
     breakCap(i, id) { const it = items[i]; if (!it || !it.cap) return; const p = it.cap.position.clone(); drop(it.cap); it.cap = null; burst(p.x, p.y, p.z, 1); bang('brk');   // 上のブロックを壊すと、穴から答えがのぞく
-      const f = figure(id, 0, .62); f.position.set(p.x, p.y - .3, p.z); world.add(f); const w0 = world; setTimeout(() => { if (world === w0) { drop(f); wake(100); } }, 3600); wake(3800); },
+      const f = figure(id, 0, .62); f.position.set(p.x, p.y - .2, p.z); world.add(f); const w0 = world; setTimeout(() => { if (world === w0) { drop(f); wake(100); } }, 3600); wake(3800); },
     // 殴る：前にいて近ければ、飛ばす向きを返す
     punch() { punchT = clock; wake(300); if (!riv || !riv.p || isQ()) return null; const dx = riv.p[0] - me.x, dz = riv.p[2] - me.z, d = Math.hypot(dx, dz); if (d > 1.8 || d < .01) return null; const f = (dx * -Math.sin(me.yaw) + dz * -Math.cos(me.yaw)) / d; return f > .45 ? [dx / d, dz / d] : null; },
     knock(dx, dz) { kn.x = dx * 7.5; kn.z = dz * 7.5; if (!me.y) { me.vy = 4.2; me.y = .001; } wake(900); },
