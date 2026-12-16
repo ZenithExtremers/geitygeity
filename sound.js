@@ -125,7 +125,11 @@
     return new Promise((ok, ng) => { o.oncomplete = e => ok(e.renderedBuffer); const p = o.startRendering(); if (p && p.then) p.then(ok, ng); });
   }
   // 試合中以外のBGM：「I Don't Know」作曲 スエノブ（OpenTracks）。音源はそのまま取り出せないよう変換して bgm.bin に入れてある
-  let menu = null, track = 'menu';
+  let menu = null, chaseB = null, track = 'menu';   // chaseB：逃げるモードの曲「悪魔の囁き」作曲 スエノブ（OpenTracks）。同じく取り出せない形で chase.bin
+  const unpack = b => { const d = new Uint8Array(b, 4), k = [...'GeityGeity-BGM-77'].map(c => c.charCodeAt(0)), o = new Uint8Array(d.length);
+    for (let i = 0; i < d.length; i++) o[i] = d[i] ^ k[i % k.length] ^ ((i * 31) & 255);
+    return new Promise((ok, ng) => { const p = ctx.decodeAudioData(o.buffer, ok, ng); if (p && p.then) p.then(ok, ng); }); };
+  function loadChase() { return chaseB = chaseB || fetch('chase.bin?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(unpack).catch(e => { chaseB = null; throw e; }); }
   function loadMenu() {
     return menu = menu || fetch('bgm.bin?v=1').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const d = new Uint8Array(b, 4), k = [...'GeityGeity-BGM-77'].map(c => c.charCodeAt(0)), o = new Uint8Array(d.length);
@@ -133,8 +137,8 @@
       return new Promise((ok, ng) => { const p = ctx.decodeAudioData(o.buffer, ok, ng); if (p && p.then) p.then(ok, ng); });
     }).catch(e => { menu = null; throw e; });
   }
-  const VOL = { game: .3, menu: .24 }; let pick1 = 'own', vmul = 1;   // pick1：試合中以外の曲（own＝自作の曲、idk＝I Don't Know）。vmul：音量の段階
-  const vol = t => VOL[t === 'menu' && pick1 === 'own' ? 'game' : t] * vmul;
+  const VOL = { game: .3, menu: .24, chase: .26 }; let pick1 = 'own', vmul = 1;   // pick1：試合中以外の曲（own＝自作の曲、idk＝I Don't Know）。vmul：音量の段階
+  const vol = t => (VOL[t === 'menu' && pick1 === 'own' ? 'game' : t] || .25) * vmul;
   window.Music = {
     set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
     // which：'game'＝試合中の自作曲、'menu'＝それ以外（スエノブ「I Don't Know」）。省略すると今の曲
@@ -143,7 +147,7 @@
       const my = track;
       try {
         if (!ac()) return; let b;
-        if (my === 'menu' && pick1 === 'idk') b = await loadMenu(); else { song = song || compose(); b = await song; }
+        if (my === 'chase') b = await loadChase(); else if (my === 'menu' && pick1 === 'idk') b = await loadMenu(); else { song = song || compose(); b = await song; }
         if (!want || !mOn || src || track !== my) return;
         mGain = ctx.createGain(); mGain.gain.value = 0; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination);
         const t = Math.max(ctx.currentTime, from); src.start(t); mGain.gain.setValueAtTime(0, t); mGain.gain.linearRampToValueAtTime(vol(my), t + .6);

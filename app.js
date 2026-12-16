@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.61.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.62.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -60,7 +60,7 @@
   function show(name, html, cls) {
     scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
     app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;
-    Music.play(MATCH.includes(name) ? 'game' : 'menu');   // 試合中は自作曲、それ以外はずっと「I Don't Know」
+    Music.play(name === 'chase' ? 'chase' : MATCH.includes(name) ? 'game' : 'menu');   // 試合中は自作曲、逃げるモードは「悪魔の囁き」、それ以外はずっと「I Don't Know」
     if (pending && !HOLD.includes(name)) location.reload();
   }
   const head = (t, r) => `<div class="hd"><button class="back" data-a="back" aria-label="もどる">◀</button><h2>${t}</h2>${r ? `<span class="r">${r}</span>` : ''}</div>`;
@@ -151,7 +151,7 @@
   function conf() {
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>名前</h3><input id="nm" class="nm" maxlength="8" placeholder="プレイヤー" value="${nmOf(S.name)}" autocomplete="off"><p class="note">オンライン対戦で相手に表示されます（8文字まで）。</p></div><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
-      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
+      <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」・逃げるモードの「悪魔の囁き」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
       <div class="opt panel"><h3>ショート動画の記録</h3>${seg('rec', S.rec === false ? '0' : '1', [['1', 'する'], ['0', 'しない']])}<p class="note">試合を縦長の動画に録り、結果画面の「ショート動画で保存」で保存・共有できます。音は効果音と声だけ（BGMは入りません）。${Rec.ok() ? '' : 'この端末では録れません。'}</p></div>
       <div class="opt panel"><h3>コメントが流れる</h3>${seg('cmt', S.cmt === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">試合中、動画のように視聴者コメント風の文字が右から左へ流れます。</p></div>
       <div class="opt panel"><h3>ダイエット回のマグマ渡り</h3>${seg('lavaRun', S.lavaRun === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">ダイエット回の最初に、マグマに浮かぶティの顔のブロックを渡ってからタワーへ行きます（1人用・縦タワーのとき）。</p></div>
@@ -1049,7 +1049,7 @@
   function chase(punish, endless) {
     stop(); const g = G; CHg = { punish: !!punish, g, endless: !!endless }; if (!punish) Rec.start();
     show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><p class="chword" id="chw"></p><p class="chcount" id="chc"></p><div class="chrear" aria-hidden="true"><span>うしろ</span></div><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
-    const st = $('#stage'); View3D.calm(); View3D.mount(st); Music.set && Music.play && Music.play();
+    const st = $('#stage'); View3D.calm(); View3D.mount(st);
     later(() => { const e = $('#chw'), w = View3D.chaseWord && View3D.chaseWord(); if (e && w) e.innerHTML = [...w].map(() => '<i>？</i>').join(''); }, 50);
     View3D.chase({ skin: askin(), endless: !!endless, on: (k, v) => {
       if (k === 'count') { const e = $('#chc'); if (e) { e.textContent = v > 0 ? v : 'にげろ！'; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); if (!v) later(() => { if (e) e.textContent = ''; }, 900); } snd(v > 0 ? 'tap' : 'go'); return; }
