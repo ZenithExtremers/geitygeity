@@ -413,3 +413,9 @@ h1{-webkit-text-stroke:0}
 /* v2.54.0 カンニング：棚の上のブロックのタップ範囲 */
 .capb{position:absolute;left:0;top:0;background:transparent;border:2px dashed #ffffffa0;border-radius:6px;padding:0;min-width:0;min-height:0;box-shadow:none;pointer-events:auto}
 .capb:active{background:#ffffff40}
+
+/* v2.57.0 文字の床：集めた文字 */
+.stage.chase .chword{position:absolute;left:8px;top:34px;z-index:6;margin:0;display:flex;gap:3px;pointer-events:none}
+.stage.chase .chword b,.stage.chase .chword i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;font-style:normal;border:2px solid var(--ink)}
+.stage.chase .chword b{background:#ffd60a}.stage.chase .chword i{background:#fff7d6c0;color:#15151f80}
+.stage.chase.dark .chword{display:none}

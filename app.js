@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.56.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.57.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -1026,11 +1026,13 @@
   let CHg = null;   // { punish: 罰ゲーム, g: 元のゲーム }
   function chase(punish) {
     stop(); const g = G; CHg = { punish: !!punish, g };
-    show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><div class="chrear" aria-hidden="true"><span>うしろ</span></div><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
+    show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><p class="chword" id="chw"></p><div class="chrear" aria-hidden="true"><span>うしろ</span></div><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
     const st = $('#stage'); View3D.calm(); View3D.mount(st); Music.set && Music.play && Music.play();
+    later(() => { const e = $('#chw'), w = View3D.chaseWord && View3D.chaseWord(); if (e && w) e.innerHTML = [...w].map(() => '<i>？</i>').join(''); }, 50);
     View3D.chase({ skin: askin(), on: (k, v) => {
       if (k === 'prog') { const b = $('#chp'), n = $('#chn'); if (b) b.style.width = Math.round(v.p * 100) + '%'; if (n) { n.textContent = v.d < 4 ? 'うしろ！' : ''; n.classList.toggle('on', v.d < 4); } return; }
       if (k === 'talk') { cap1('h', `ヴェリティ「${v[0]}」`); Voice.say(v[1]); return; }
+      if (k === 'letter') { CHg.w = v; const e = $('#chw'); if (e) e.innerHTML = [...v.w].map((ch, i) => i < v.n ? `<b>${ch}</b>` : '<i>？</i>').join(''); if (v.n === v.w.length) { snd('pinpon'); cap1('a', `「${v.w}」ができた！`); } else snd('pon'); return; }
       if (k === 'fall') { snd('zero'); return; }
       if (k === 'escape') { snd('win'); confetti(2); cap1('a', 'にげきった！'); Voice.say('a.r.yossha'); later(() => chaseEnd(true), 4200); return; }
       if (k === 'caught') { snd('scream'); cap1('h', 'ヴェリティ「つかまえた」'); Voice.say('h.ch.tsukamaeta'); return; }
@@ -1040,7 +1042,7 @@
   function chaseEnd(win) {
     View3D.chaseEnd(); const c = CHg; CHg = null;
     if (c && c.punish && c.g) { G = c.g; if (win) { G.win = true; G.rev = true; } return result(); }   // 罰ゲーム：逃げ切れたら逆転勝利
-    show('result', `<div class="mid"><p class="big">${win ? 'にげきった！' : 'つかまった…'}</p><p>${win ? '巨大ヴェリティから逃げ切った' : '暗い空間で骸骨が踊っている…'}</p></div><div class="col"><button class="b main" data-a="chaseGo">もう一回</button><button class="b" data-a="home">タイトル</button></div>`);
+    show('result', `<div class="mid"><p class="big">${win ? 'にげきった！' : 'つかまった…'}</p><p>${win ? '巨大ヴェリティから逃げ切った' : '暗い空間で骸骨が踊っている…'}</p>${c && c.w ? `<p class="note">文字ボーナス：${c.w.n === c.w.w.length ? `「${c.w.w}」完成！ +${c.w.n * 100}点` : `${c.w.n}文字（+${c.w.n * 100}点）`}</p>` : ''}</div><div class="col"><button class="b main" data-a="chaseGo">もう一回</button><button class="b" data-a="home">タイトル</button></div>`);
   }
 
   /* ---------- 2人 ---------- */
