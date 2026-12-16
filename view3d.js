@@ -346,7 +346,8 @@
     { const k = (s.odai || []).join(); if (k !== cfg.odaiK) { cfg.odaiK = k; (cfg.odaiO || []).forEach(drop); cfg.odaiO = (s.odai || []).map((id, i) => { if (!id || !items[i]) return null; const p = items[i].g.position, o = figure(id, 0, .62); o.position.set(p.x, p.y + 1.15, p.z); world.add(o); return o; }).filter(Boolean); } }   // 反対ギミック：マスの上にお題を小さく
     const mine = isQ() ? s.skins.q : s.skins.a, yours = isQ() ? s.skins.a : s.skins.q;   // setter：向こうに見える相手（1人用では出題者）
     if (!hand || hand.skin !== mine) makeHand(mine);
-    if (!setter || setter.skin !== yours) { const p = setter ? setter.position.toArray() : cfg.home; if (setter) drop(setter); setter = person(yours); setter.position.set(...p); world.add(setter); }
+    if (!setter || setter.skin !== yours || setter.hostK !== (s.host || null)) { const p = setter ? setter.position.toArray() : cfg.home; if (setter) drop(setter); setter = person(yours); setter.position.set(...p); world.add(setter); setter.hostK = s.host || null;
+      if (s.host && !isQ()) { setter.children.forEach(c => { c.visible = false; }); const f = figure(s.host, 0, 1.5); f.position.y = .05; setter.add(f); } }   /* ティが出題者：人の体を隠して、そのティが立つ */
     if (isQ()) { if (s.hold && setter.k !== s.hold) { if (!setter.held) { setter.held = new T.Sprite(new T.SpriteMaterial({ alphaTest: .04 })); setter.held.scale.setScalar(.5); setter.held.position.set(-.38, 1, .62); setter.add(setter.held); } setter.k = s.hold; setter.held.material.map = texture(s.hold, 0); setter.held.material.needsUpdate = true; } }
     hand.held.visible = !isQ();
     if (!isQ() && hand.k !== s.hold) { hand.k = s.hold; hand.held.material.map = texture(s.hold, 0); hand.held.material.needsUpdate = true; }

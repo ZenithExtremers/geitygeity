@@ -101,6 +101,10 @@ for k, t, sp, tn in [('start', 'さあ、当ててみて。', 1.1, 0), ('zero', 
 clips['q.dare'] = say('q', 'これは、だれだ？', 1.1, 1 + UP, True)
 clips['q.cheat'] = say('q', 'おい、カンニングすんな！', 1.05, 1 + UP, True)   # カンニング（動画1982）
 clips['q.iima'] = say('q', 'あ、言いまちがえた！', 1.1, UP)   # おバカ出題者回
+for k, t in [('lovity', 'きょうはラビティが出題するよ。'), ('cruelty', 'クルエルティ様が出題してやる。'), ('verity', 'ヴェリティが正直に出題します。'), ('falsity', 'フォルシティが出題、するかもね。'), ('stupidity', 'スチュピディティが、しゅつだい、する！'), ('obesity', 'オベシティが出題するぞ。もぐもぐ。')]:
+    clips['q.host.' + k] = say('q', t, 1.1, UP)   # ティが出題者のあいさつ
+clips['q.h.cruel'] = say('q', '自分で考えな、バーカ。', 1.1, UP)
+clips['q.h.obe'] = say('q', 'おなかすいて、考えられない。', 1.1, UP)
 clips['q.zurunai'] = say('q', 'ズルなんかしてないよ。', 1.15, UP)
 clips['a.t.zuru'] = say('a', 'ズルだろ！', 1.2)   # 隣の部屋で
 # オンラインで出題者がえらぶ、あおり（z）とリアクション（r）

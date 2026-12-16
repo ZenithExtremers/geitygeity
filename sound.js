@@ -61,7 +61,7 @@
   // 声：1つのファイルから必要な分だけ取り出して鳴らす。出題者(q)・回答者(a)・ヒント役(h)は別々に重ねられる
   let von = true, pack = null, toc = null, loading = null, seq = { q: 0, a: 0, h: 0, o: 0, c: 0, b: 0 }; const bufs = {}, cur = {};
   function load() {
-    if (!loading) loading = fetch('voices.bin?v=52').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
+    if (!loading) loading = fetch('voices.bin?v=53').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => {
       const n = new DataView(b).getUint32(0, true);
       toc = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); pack = b.slice(4 + n);
     }).catch(() => { loading = null; });
@@ -83,6 +83,7 @@
     onSay: null, has: k => !!(toc && toc[k]),
     say(k, rate, raw) { { const t = performance.now(); if (k === Voice._lk && t - Voice._lt < 1200 && /^[qho]\./.test(k)) return Voice._lp; Voice._lk = k; Voice._lt = t; }   /* 同じセリフが続けて頼まれたら1回だけ（二重に聞こえるのを防ぐ） */ if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const p = Voice._lp = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
     async say1(k, rate) {
+      if (!rate && Voice.qRate && /^q\./.test(k)) rate = Voice.qRate() || rate;   // ティが出題者：キャラごとの声の高さ
       const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
       try {
         if (!ac()) return; await load(); if (Voice.obes && k.startsWith('a.') && toc && toc['ao.' + k.slice(2)]) k = 'ao.' + k.slice(2);   // ダイエット回：回答者の声をオベシティに

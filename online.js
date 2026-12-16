@@ -337,7 +337,7 @@ window.Online = function (X) {
     setup(g);
   }
   // CPUが出題：持ち主の端末で答えを作る
-  function cpuBegin() { const n = LEVELS[M.cfg.lv].n, g = X.newGame(3, M.cfg.lv, null); g.rule = M.cfg.rule || undefined; g.ans = X.makeAnswer(g.pool, n); g.ans2 = X.short(X.makeAnswer(g.pool, n)); g.av2 = g.av.slice(); g.cpu = true; const c = g.pool.filter(x => x !== 'hamster'); g.last = X.makeAnswer(c, 1)[0]; setup(g); }   // CPUも隣の部屋の1体を決める
+  function cpuBegin() { const n = LEVELS[M.cfg.lv].n, g = X.newGame(3, M.cfg.lv, null); g.rule = M.cfg.rule || undefined; g.ans = X.makeAnswer(g.pool, n); g.ans2 = X.short(X.makeAnswer(g.pool, n)); g.av2 = g.av.slice(); g.cpu = true; if (!g.rule) X.hostify(g); const c = g.pool.filter(x => x !== 'hamster'); g.last = X.makeAnswer(c, 1)[0]; setup(g); }   // CPUも隣の部屋の1体を決める
   function setup(g) {
     g.judge = 'movie'; g.phase = 'play';
     if (M.cfg.mode === 'trio') { g.trio = { ids: M.ans.slice(), turn: 0 }; g.free = true; }   // 回答者2人：手数は無制限、助っ人はなし
