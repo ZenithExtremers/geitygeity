@@ -68,9 +68,10 @@
     const c = document.createElement('canvas'); c.width = c.height = 256; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (MIR) { t.repeat.x = -1; t.offset.x = 1; }
     const x = c.getContext('2d'); if (block) { x.fillStyle = '#322b45'; x.fillRect(0, 0, 256, 256); }
     const im = new Image(); im.onload = () => { if (block) x.drawImage(im, 14, 14, 228, 228); else x.drawImage(im, 0, 0, 256, 256); t.needsUpdate = true; wake(200); };
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Chars.alone(id, va)); return tex[k] = t;
+    const sv = id === 'verity_nc' ? Chars.alone('verity', va).replace(/<circle[^>]*#34c759[^>]*>(<\/circle>)?/, '').replace(/<path[^>]*M70,81l4\.5,5l8,-9[^>]*>(<\/path>)?/, '') : Chars.alone(id, va);   /* verity_nc：胸のチェックなし（逃げるモード） */
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv); return tex[k] = t;
   }
-  const isBlock = id => Chars.BY[id].cat === 'food' && !['juicity', 'donutity', 'hamster'].includes(id);
+  const isBlock = id => !!Chars.BY[id] && Chars.BY[id].cat === 'food' && !['juicity', 'donutity', 'hamster'].includes(id);
   function figure(id, va, size) {
     const g = new T.Group();
     if (isBlock(id)) { const m = new T.Mesh(new T.BoxGeometry(size * .9, size * .9, size * .9), new T.MeshLambertMaterial({ map: texture(id, va, true) })); m.position.y = size * .45; g.add(m); }
@@ -163,7 +164,7 @@
       if (n % 6 === 2) talks.push(z);
     }
     const goal = plat(x, y, z - 2.2, 4, 3, 0xffd60a, 'goal'); { const pole = new T.Mesh(new T.BoxGeometry(.12, 2.6, .12), new T.MeshLambertMaterial({ color: 0x333333 })); pole.position.set(goal.x + 1.3, goal.y + 1.3, goal.z); g.add(pole); const fl = new T.Mesh(new T.BoxGeometry(.9, .55, .04), new T.MeshLambertMaterial({ color: 0xff3b30 })); fl.position.set(goal.x + 1.3 + .45, goal.y + 2.3, goal.z); g.add(fl); g.add(label('ゴール', goal.x, goal.y + 1.9, goal.z)); }
-    const ver = figure('verity', 0, 1); ver.scale.setScalar(7); g.add(ver);
+    const ver = figure('verity_nc', 0, 1); ver.scale.setScalar(7); g.add(ver);
     let pl = null; if (o.skin) { pl = person(o.skin); g.add(pl); }
     CH = { g, P, walls, talks, goal, ver, pl, on: o.on || (() => { }), vz: 9, vx: 0, sp: 3.2, cp: P[0], gr: true, t0: clock, state: 'run', said: 0, dist: 0 };
     Object.assign(me, { x: 0, y: 0, z: .6, vy: 0, yaw: 0, pitch: 0 }); wake(1000);
