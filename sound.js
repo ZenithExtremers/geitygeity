@@ -2,19 +2,22 @@
 (function () {
   'use strict';
   let ctx = null, on = true;
+  let master = null;   // 効果音と声の出口（BGMは通さない：ショート動画に録るのはここだけ。BGMは録らない）
+  const out = () => master || (master = ctx.createGain(), master.connect(ctx.destination), master);
+  window.SndTap = () => { const c = ac(); if (!c || !c.createMediaStreamDestination) return null; const d = c.createMediaStreamDestination(); out().connect(d); return d; };
   function ac() { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); return ctx; }
   function tone(fr, at, len, type, vol, to) {
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type || 'square'; o.frequency.setValueAtTime(fr, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .08, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
-    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + .03);
+    o.connect(g).connect(out()); o.start(t); o.stop(t + len + .03);
   }
   let nb = null;
   // ざらっとした音（ブロックを置く・こわす・歩く）
   function noise(at, len, freq, vol) {
     if (!nb) { nb = ctx.createBuffer(1, ctx.sampleRate * .3, ctx.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const t = ctx.currentTime + at, s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = nb; s.playbackRate.value = .8 + Math.random() * .4; f.type = 'bandpass'; f.frequency.value = freq * (.9 + Math.random() * .2); f.Q.value = .8;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(ctx.destination); s.start(t, Math.random() * .1, len + .02);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + len); s.connect(f).connect(g).connect(out()); s.start(t, Math.random() * .1, len + .02);
   }
   // 拍手：短いノイズをたくさんの人がばらばらに叩く
   function clap(len, people) { for (let k = 0; k < people; k++) { const r = .32 + Math.random() * .18; for (let t = Math.random() * .3; t < len; t += r * (.9 + Math.random() * .2)) noise(t, .05, 1400 + Math.random() * 900, .05 * Math.min(1, (len - t) / .6 + .2)); } }
@@ -28,7 +31,7 @@
     [2137, 2893, 3371, 4219, 5347, 6173].forEach(f => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f; o.connect(m); o.start(t); o.stop(t + len); });
   }
   const S = {
-    swell: () => swell(ctx, ctx.destination, ctx.currentTime),
+    swell: () => swell(ctx, out(), ctx.currentTime),
     // ピンポンピンポン：正解のチャイム（高い音と低い音を2回）
     pinpon: () => [0, .3].forEach(t => { [[1319, 0], [1047, .15]].forEach(([f, d]) => { tone(f, t + d, .5, 'sine', .2); tone(f * 2, t + d, .25, 'sine', .04); }); }),
     // チーン：仏壇のりんのような音。はずれたとき、たまに
@@ -40,7 +43,7 @@
       h.type = 'sine'; h.frequency.setValueAtTime(1380, t); h.frequency.exponentialRampToValueAtTime(1560, t + .09); h.frequency.setValueAtTime(1560, t + L - .35); h.frequency.exponentialRampToValueAtTime(1380, t + L); hg.gain.value = .25;
       l.frequency.value = 5.5; lg.gain.value = 6; l.connect(lg); lg.connect(o.frequency); lg.connect(h.frequency);
       g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.17, t + .06); g.gain.setValueAtTime(.17, t + L - .3); g.gain.exponentialRampToValueAtTime(.0001, t + L);
-      o.connect(g); h.connect(hg).connect(g); g.connect(ctx.destination); noise(0, .12, 2600, .04); [o, h, l].forEach(x => { x.start(t); x.stop(t + L + .05); });
+      o.connect(g); h.connect(hg).connect(g); g.connect(out()); noise(0, .12, 2600, .04); [o, h, l].forEach(x => { x.start(t); x.stop(t + L + .05); });
     },
     tap: () => tone(520, 0, .05, 'triangle', .09),
     put: () => { noise(0, .05, 900, .3); tone(190, 0, .09, 'sine', .34, 110); tone(520, .012, .05, 'triangle', .07); },
@@ -93,7 +96,7 @@
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
         s.buffer = b; if (rate && rate.fit) rate = Math.max(1, b.duration / rate.fit);   // fit：この秒数に収まるよう早送り
         let wait = Math.max(0, endAt - Date.now()); if (wait > 1500 && LOW.test(k)) return; if (wait > 6000) return;   /* 声がたまりすぎたときは、今の声を切らずに新しい声を飛ばす（切ると出題者の返事やヒントが途中で消えていた） */   // 待ちが長すぎるときだけ、同じ人の前の声を切る
-        if (rate) s.playbackRate.value = rate; s.connect(g).connect(ctx.destination); s.start(ctx.currentTime + wait / 1000); Music.duck(b.duration + wait / 1000); (cur[w] = cur[w] || []).push(s); s.onended = () => { cur[w] = (cur[w] || []).filter(x => x !== s); }; endAt = Date.now() + wait + b.duration / (rate || 1) * 1000; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
+        if (rate) s.playbackRate.value = rate; s.connect(g).connect(out()); s.start(ctx.currentTime + wait / 1000); Music.duck(b.duration + wait / 1000); (cur[w] = cur[w] || []).push(s); s.onended = () => { cur[w] = (cur[w] || []).filter(x => x !== s); }; endAt = Date.now() + wait + b.duration / (rate || 1) * 1000; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
       } catch (_) { }
     }
   };

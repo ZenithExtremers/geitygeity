@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.58.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.59.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -79,6 +79,7 @@
     if (navigator.share) navigator.share({ title: 'ゲイティゲイティ', text: 'ゲイティゲイティで遊ぼう！', url: u }).catch(e => { if (e && e.name !== 'AbortError') copy(); }); else copy();
   }
   function title() {
+    Rec.stop();
     if (REP) {
       Voice.obes = false; stop(); On.end(); G = T = null; S.judge = 'movie'; S.rival = false; S.rule = ''; S.game = null;
       show('title', `<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><h1 class="logo" aria-label="ゲイティゲイティ"><span>国営</span><span>放送</span></h1>
@@ -151,6 +152,7 @@
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>名前</h3><input id="nm" class="nm" maxlength="8" placeholder="プレイヤー" value="${nmOf(S.name)}" autocomplete="off"><p class="note">オンライン対戦で相手に表示されます（8文字まで）。</p></div><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
       <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
+      <div class="opt panel"><h3>ショート動画の記録</h3>${seg('rec', S.rec === false ? '0' : '1', [['1', 'する'], ['0', 'しない']])}<p class="note">試合を縦長の動画に録り、結果画面の「ショート動画で保存」で保存・共有できます。音は効果音と声だけ（BGMは入りません）。${Rec.ok() ? '' : 'この端末では録れません。'}</p></div>
       <div class="opt panel"><h3>コメントが流れる</h3>${seg('cmt', S.cmt === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">試合中、動画のように視聴者コメント風の文字が右から左へ流れます。</p></div>
       <div class="opt panel"><h3>ダイエット回のマグマ渡り</h3>${seg('lavaRun', S.lavaRun === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">ダイエット回の最初に、マグマに浮かぶティの顔のブロックを渡ってからタワーへ行きます（1人用・縦タワーのとき）。</p></div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
@@ -348,6 +350,11 @@
   function hostify(g) { if (Math.random() >= .2) return; const id = pick(Object.keys(HOSTS)), H = HOSTS[id]; g.host = id; if (id === 'stupidity') g.baka = true;
     g.ans = g.ans.map(x => base(x) !== 'hamster' && Math.random() < .4 ? pick(H.fav) : x); }   // 答えに、そのティの仲間や好きなものが入りやすい
   Voice.qRate = () => G && G.host && HOSTS[G.host] ? HOSTS[G.host].r : 0;
+  function offerRec() {   // 結果画面に「ショート動画で保存」を出す
+    if (scr !== 'result' || $('[data-a=recSave]')) return; const col = $('.col'); if (!col) return;
+    const b = document.createElement('button'); b.className = 'b main'; b.dataset.a = 'recSave'; b.textContent = 'ショート動画で保存'; col.prepend(b);
+  }
+  Rec.info = () => ({ title: G && G.title || (scr === 'chase' ? 'ヴェリティから逃げろ' : '') }); Rec.off = () => S.rec === false; View3D.onFrame = Rec.frame;
   function special(g) {
     const L = LEVELS[g.lv], ru = rule1();
     if (ru) sel = g.pool.find(x => x !== 'hamster') || STAR;
@@ -367,6 +374,7 @@
   }
   // はじまり：「しぃ～」と大きくなる音のあとに、声とBGM
   function opening() {
+    Rec.start();   // ショート動画：試合を録りはじめる
     const g = G, wait = 0;
     Promise.race([Voice.load(), sleep(2500)]).then(() => G === g && later(() => { if (G === g && scr === 'game' && !busy && !G.rows.length) { if (G.duel) Voice.say('q.duelgo');   // 1人用の「さあ、当ててみて」はなし
  const x = G.rule === 'diet' ? ['ダイエットの時間だ。<br>当ててみな', 'q.diet'] : G.rule === 'opp' ? ['上のお題の、<br>反対のやつを並べてね', 'q.opp'] : G.segs || G.shape ? ['長いぞ。<br>全部当てられるかな？', 'q.long2'] : null; if (x) later(() => { if (G === g && !G.rows.length) { caption('q', x[0]); Voice.say(x[1]); } }, 150); if (g.again && movie()) { g.again = false; later(() => { if (G === g && !busy && !G.rows.length) chant(STAR); }, 1300); } } }, wait * 1000));   // 声を読みこみ終わってから話しはじめる（前は読みこみ中のセリフが消えていた）   // again：勝ったあとの「もう一回」は、動画のように「ゲイティ、ゲイティ…」から
@@ -1014,7 +1022,7 @@
   }
   const freshHtml = () => (G.fresh || []).length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
   function result() {
-    stop(); { const w = G && G.win && !(G.bot && G.bot.last); later(() => cmt(w ? 'win' : 'lose', null, w ? 9 : 4), 300); }
+    stop(); Rec.finish(ok => { if (ok) offerRec(); }); setTimeout(() => { if (Rec.has()) offerRec(); }, 60); { const w = G && G.win && !(G.bot && G.bot.last); later(() => cmt(w ? 'win' : 'lose', null, w ? 9 : 4), 300); }
     if (REP && G && G.mode === 1) {
       const win = G.win && !(G.bot && G.bot.last), m = moves(), sc = win ? 60 + Math.max(0, 40 - m * 2) : 15;
       if (!repSent) { repSent = true; tell({ type: 'zenith-result', score: sc, text: win ? `${m}手で正解・視聴率うなぎのぼり` : '当てられなかった' }); }
@@ -1037,7 +1045,7 @@
   /* ---------- 5 ヴェリティから逃げる ---------- */
   let CHg = null;   // { punish: 罰ゲーム, g: 元のゲーム }
   function chase(punish) {
-    stop(); const g = G; CHg = { punish: !!punish, g };
+    stop(); const g = G; CHg = { punish: !!punish, g }; if (!punish) Rec.start();
     show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><p class="chword" id="chw"></p><div class="chrear" aria-hidden="true"><span>うしろ</span></div><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
     const st = $('#stage'); View3D.calm(); View3D.mount(st); Music.set && Music.play && Music.play();
     later(() => { const e = $('#chw'), w = View3D.chaseWord && View3D.chaseWord(); if (e && w) e.innerHTML = [...w].map(() => '<i>？</i>').join(''); }, 50);
@@ -1052,7 +1060,7 @@
     } });
   }
   function chaseEnd(win) {
-    View3D.chaseEnd(); const c = CHg; CHg = null;
+    View3D.chaseEnd(); const c = CHg; CHg = null; if (!(c && c.punish)) Rec.finish(ok => { if (ok) offerRec(); });
     if (c && c.punish && c.g) { G = c.g; if (win) { G.win = true; G.rev = true; } return result(); }   // 罰ゲーム：逃げ切れたら逆転勝利
     show('result', `<div class="mid"><p class="big">${win ? 'にげきった！' : 'つかまった…'}</p><p>${win ? '巨大ヴェリティから逃げ切った' : '暗い空間で骸骨が踊っている…'}</p>${c && c.w ? `<p class="note">文字ボーナス：${c.w.n === c.w.w.length ? `「${c.w.w}」完成！ +${c.w.n * 100}点` : `${c.w.n}文字（+${c.w.n * 100}点）`}</p>` : ''}</div><div class="col"><button class="b main" data-a="chaseGo">もう一回</button><button class="b" data-a="home">タイトル</button></div>`);
   }
@@ -1238,6 +1246,8 @@
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
     lavaRun(d) { S.lavaRun = d.k === '1'; save(); conf(); },
     cmt(d) { S.cmt = d.k === '1'; save(); conf(); },
+    rec(d) { S.rec = d.k === '1'; save(); conf(); },
+    async recSave() { const b = $('[data-a=recSave]'); if (b) { b.disabled = true; b.textContent = '保存中…'; } const ok = await Rec.save(); if (b) { b.disabled = false; b.textContent = ok ? '保存した！（もう一度保存）' : 'ショート動画で保存'; } },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     menuBgm(d) { S.menuBgm = d.k === 'idk' ? 'idk' : 'own'; Music.song(S.menuBgm); save(); conf(); },
     bgmVol(d) { S.bgmVol = +d.k || 3; Music.vol(S.bgmVol); save(); conf(); },

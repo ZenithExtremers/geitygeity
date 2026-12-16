@@ -217,7 +217,7 @@
       }
     }
     const fp = c.state === 'run' && c.pl; if (fp) c.pl.visible = false;
-    cam.updateMatrixWorld(); R.render(scene, cam);
+    cam.updateMatrixWorld(); R.render(scene, cam); if (V.onFrame) V.onFrame(R.domElement);
     const bx = document.querySelector('#stage .chrear'); if (bx) bx.style.display = fp ? '' : 'none'; const box = fp && bx;
     if (box) {   // 右上の小窓：前に回ったカメラから、うしろ（ヴェリティ）を見る
       c.pl.visible = true; const rc = c.rc || (c.rc = new T.PerspectiveCamera(72, 4 / 3, .05, 300)), cv = R.domElement.getBoundingClientRect(), b = box.getBoundingClientRect();
@@ -691,7 +691,7 @@
     else if (V.poseOn && V.poseOn()) { const key = [me.x, me.y + base, me.z, me.yaw, me.pitch].map(x => +x.toFixed(2)); if (key.join() !== pose) { if (now - sent > 80) { sent = now; pose = key.join(); if (V.onPose) V.onPose(key); } awake = Math.max(awake, now + 120); } }   // 出題者がCPUでも、もう1人の回答者には自分の動きを送る
     if (help) help.o.position.y = jumpT && clock - jumpT < 1.6 && !still() ? Math.abs(Math.sin((clock - jumpT) * 7)) * .3 : 0;
     { const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw); [setter, riv && riv.o].forEach(o => { if (!o || !o.visible) return; const dx = o.position.x - cam.position.x, dz = o.position.z - cam.position.z, f = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx), op = f > 0 && lat < .55 ? Math.max(.2, Math.min(1, (f - .7) / 1.2)) : 1; if (o.fadeOp === op) return; o.fadeOp = op; o.traverse(m => { if (m.material && !m.material.isLineBasicMaterial) { m.material.transparent = op < 1 || !!m.material.map && m.isSprite; m.material.opacity = op; } }); }); }   // 目の前をふさいでいる人だけ透ける（となりに立つ相手は透けない）
-    cam.updateMatrixWorld(); R.render(scene, cam); overlay();
+    cam.updateMatrixWorld(); R.render(scene, cam); if (V.onFrame) V.onFrame(R.domElement); overlay();
     if (!raf && (now < awake || bits.length || jobs.length || dash.length || move || win || rv && clock - rv.t < 3.4 || close && clock - close.t < 1.4)) raf = requestAnimationFrame(loop);
   }
 
