@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.59.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.60.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -242,7 +242,7 @@
   function put(i, id, v) {
     if (busy || !G || !(i in G.slots) || toNext() || !myT() || !botNow && View3D.busy) return;   // 出題者が壊し終わるまで次の番は置けない
     if (G.run && on3()) { if (Date.now() - (G.runMsg || 0) > 2500) { G.runMsg = Date.now(); caption('q', 'まずマグマを渡って<br>タワーまで来な！<br>片方はニセモノだぞ'); } return; }   // マグマ渡りの途中は置けない
-    if (BY[id] && BY[id].joke) { cmtT = Date.now(); if (Math.random() < .6) cmt('joke'); return jokePut(i, id); }
+    if (BY[id] && BY[id].joke) { Rec.mark('ネタ', 1, 3); cmtT = Date.now(); if (Math.random() < .6) cmt('joke'); return jokePut(i, id); }
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];
@@ -268,7 +268,7 @@
   }
   let kSeq = 0;
   View3D.onBroke = id => { if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; G.kxp = id; later(() => kxFlush(G), 2600); };   // 壊されるときは1回の返事で1体まで。言うのは返事のあと
-  function kxFlush(g) { if (!g || G !== g || !g.kxp) return; const id = base(g.kxp), L = (window.KUCHI || {})[id]; g.kxp = null; if (!L) return; const go = () => { if (G !== g) return; cap1('c', `${BY[id].name}「${L[1]}」`); Voice.say('k.' + id + '.x', kRate(id)); }; Voice.left() > 80 ? later(go, Voice.left() + 150) : go(); }
+  function kxFlush(g) { if (!g || G !== g || !g.kxp) return; if (Math.random() < .3) Rec.mark('断末魔', 1, 3); const id = base(g.kxp), L = (window.KUCHI || {})[id]; g.kxp = null; if (!L) return; const go = () => { if (G !== g) return; cap1('c', `${BY[id].name}「${L[1]}」`); Voice.say('k.' + id + '.x', kRate(id)); }; Voice.left() > 80 ? later(go, Voice.left() + 150) : go(); }
   const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
   let mutT = 0, mutId = '';
   function mutter(id) {
@@ -351,8 +351,9 @@
     g.ans = g.ans.map(x => base(x) !== 'hamster' && Math.random() < .4 ? pick(H.fav) : x); }   // 答えに、そのティの仲間や好きなものが入りやすい
   Voice.qRate = () => G && G.host && HOSTS[G.host] ? HOSTS[G.host].r : 0;
   function offerRec() {   // 結果画面に「ショート動画で保存」を出す
-    if (scr !== 'result' || $('[data-a=recSave]')) return; const col = $('.col'); if (!col) return;
+    if (scr !== 'result' || $('[data-a=recSave]')) return;   /* 名シーン動画のボタンも出す */ const col = $('.col'); if (!col) return;
     const b = document.createElement('button'); b.className = 'b main'; b.dataset.a = 'recSave'; b.textContent = 'ショート動画で保存'; col.prepend(b);
+    if (Rec.segs().length) { const h = document.createElement('button'); h.className = 'b main'; h.dataset.a = Rec.hasHL() ? 'hlSave' : 'hlMake'; h.textContent = Rec.hasHL() ? '名シーン動画を保存' : '名シーン動画を作る'; col.prepend(h); }
   }
   Rec.info = () => ({ title: G && G.title || (scr === 'chase' ? 'ヴェリティから逃げろ' : '') }); Rec.off = () => S.rec === false; View3D.onFrame = Rec.frame;
   function special(g) {
@@ -827,14 +828,14 @@
       subtitle(G.fin && G.fin.id ? `${BY[base(G.fin.id)].name}！<br>${t}` : t, 1);
       { const s = $('#say'); if (s) s.textContent = t.replace('<br>', ''); }   // 最後の1体：当たった名前も字幕に
 
-      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => { if (G !== g || !me || G.mode !== 1 || G.bot || !$('.stage.fp') || Math.random() >= .2) return; const id = G.fin ? G.fin.id : G.ans.filter(Boolean).slice(-1)[0]; if (!View3D.giant(id, G.fin ? G.fin.v || 0 : 0)) return; g.gi = 1; cap1('a', `＊${BY[base(id)].name}が巨大化＊`); View3D.onGiant = () => { if (G === g) { snd('scream'); cap1('q', 'ぐえええっ！'); } }; return sleep(3800); })   /* 11 巨大化：たまに最後の1体が大きくなって出題者を踏みつぶす */
+      Promise.resolve(Voice.say('q.win2')).then(d => { later(() => { if (G === g) subtitle('おめでとう！！', 1); }, (d || 1.2) * 620); return wait1(d, 1.6); }).then(() => G === g && me && G.mode === 1 && !G.bot && Math.random() < .5 && talks([['q', 'ズルしてるからだ。', 'q.zuru1'], ['q', 'ズルしたじゃん！', 'q.zuru2']], g)).then(() => { if (G !== g || !me || G.mode !== 1 || G.bot || !$('.stage.fp') || Math.random() >= .2) return; const id = G.fin ? G.fin.id : G.ans.filter(Boolean).slice(-1)[0]; if (!(Rec.mark('巨大化！', 2, 7), View3D.giant(id, G.fin ? G.fin.v || 0 : 0))) return; g.gi = 1; cap1('a', `＊${BY[base(id)].name}が巨大化＊`); View3D.onGiant = () => { if (G === g) { snd('scream'); cap1('q', 'ぐえええっ！'); } }; return sleep(3800); })   /* 11 巨大化：たまに最後の1体が大きくなって出題者を踏みつぶす */
       .then(() => G === g && me && $('.stage.fp') && !G.fin && !g.gi && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
-  const lose = () => { if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); const pun = $('.stage.fp') && G.mode === 1 && !G.duel && !G.bot && !REP && Math.random() < .2;   // 5 罰ゲーム：たまにヴェリティから逃げる（逃げ切れたら逆転勝利）
+  const lose = () => { Rec.mark('負け…', 3, 5); if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); const pun = $('.stage.fp') && G.mode === 1 && !G.duel && !G.bot && !REP && Math.random() < .2;   // 5 罰ゲーム：たまにヴェリティから逃げる（逃げ切れたら逆転勝利）
     if (pun) { const g = G; later(() => { if (G !== g) return; caption('q', '罰ゲームだ！<br>ヴェリティから逃げろ！'); Voice.say('q.batsu'); }, 3200); return later(() => { if (G === g) chase(true); }, 6000); }
     const fall = $('.stage.fp') && !G.duel && !G.trio && !G.mirror && Math.random() < .3;   // 12 負けたときのオチ：たまに足もとがマグマになって落ちる
-    if (fall) { later(() => { if (!$('.stage.fp')) return; View3D.sink(); snd('scream'); cap1('a', 'あちちちち！'); $('#fx').innerHTML = '<b class="lava"></b>'; }, 2700); return later(result, 6200); }
+    if (fall) { later(() => { if (!$('.stage.fp')) return; Rec.mark('マグマ', 2, 5); View3D.sink(); snd('scream'); cap1('a', 'あちちちち！'); $('#fx').innerHTML = '<b class="lava"></b>'; }, 2700); return later(result, 6200); }
     if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };
 
   function rowHtml(r, i, isNew) {
@@ -889,6 +890,7 @@
     const kb = (G.kept || []).filter(Boolean).length;   // この手の前に当たっていた数
     let rep;
     const zeroHit = G.shape === 'stack' && !G.free && !row.r.win && row.r.hit - kb <= 0 && !row.r.semi; if (zeroHit) G.burn = (G.burn || 0) + 1;   // 縦タワー：正解が1つもない手だけ三色の柱が崩れる。3段なくなったら負け
+    { const hb = row.r.hit - kb; if (row.r.win) Rec.mark('正解！', 5, 4); else if (hb >= Math.max(2, Math.ceil(G.ans.length / 2))) Rec.mark('大当たり', 4, 3); }   // 名シーンの印
     const n = G.ans.length, win = row.r.win, mv = movie(), over = !win && !G.free && (G.rows.length >= LEVELS[G.lv].turns || G.burn >= 3) && !(mv && row.r.hit + row.r.semi === n),   // あとは切りかえるだけなら、まだ終わらない
       rep0 = mv && !row.say ? reply(G.ans, row.g, G.ans.map((_, i) => kept(i) || semi(i))) : null, _r = (rep = rep0), newSemi = !mv && row.r.semi, two = win && mv && !!G.ans2 && !G.top;   // two：1段目を全部当てた。2段目へ
     if (rep && G.mode !== 3 && !(G.duel && G.duel.on) && !win) {   // 部分一致の言い回し（反対・近い・似てる・ちょっと正解）
@@ -976,7 +978,7 @@
   // 段を全部当てたけど、まだ最後じゃない：返事は言わずに「しぃ～」。
   // 2段目：ヒント役がヴェリティなら、しばらく何も起きずに、ヴェリティが「まだ2段目があるぞ」と教える
   // ドッキリ回のネタばらし（1段目を当てたとき1回だけ）
-  function dokkiri(g) { if (!g.dokkiri || g.dkSaid || G !== g) return Promise.resolve(); g.dkSaid = 1; snd('pinpon'); return talks([['q', `＊ドッキリ＊<br>全部${BY[g.dokkiri].name}でした！`, 'q.dokkiri']], g).then(() => sleep(500)); }
+  function dokkiri(g) { if (!g.dokkiri || g.dkSaid || G !== g) return Promise.resolve(); g.dkSaid = 1; Rec.mark('ドッキリ', 1, 6); snd('pinpon'); return talks([['q', `＊ドッキリ＊<br>全部${BY[g.dokkiri].name}でした！`, 'q.dokkiri']], g).then(() => sleep(500)); }
   function rowDone(two) {
     const g = G, sw = two || !G.top; busy = true; lock(); Voice.stop(); if (sw) { snd('swell'); On.snd('swell'); }   // 2段目が終わったときは「しぃ～」なし
     const after = new Promise(ok => later(ok, sw ? Sound.SWELL * 1000 + 300 : 700)).then(() => !G.top && dokkiri(g));
@@ -1054,8 +1056,8 @@
       if (k === 'talk') { cap1('h', `ヴェリティ「${v[0]}」`); Voice.say(v[1]); return; }
       if (k === 'letter') { CHg.w = v; const e = $('#chw'); if (e) e.innerHTML = [...v.w].map((ch, i) => i < v.n ? `<b>${ch}</b>` : '<i>？</i>').join(''); if (v.n === v.w.length) { snd('pinpon'); cap1('a', `「${v.w}」ができた！`); } else snd('pon'); return; }
       if (k === 'fall') { snd('zero'); return; }
-      if (k === 'escape') { snd('win'); confetti(2); cap1('a', 'にげきった！'); Voice.say('a.r.yossha'); later(() => chaseEnd(true), 4200); return; }
-      if (k === 'caught') { snd('scream'); cap1('h', 'ヴェリティ「つかまえた」'); Voice.say('h.ch.tsukamaeta'); return; }
+      if (k === 'escape') { Rec.mark('にげきった', 4, 4); snd('win'); confetti(2); cap1('a', 'にげきった！'); Voice.say('a.r.yossha'); later(() => chaseEnd(true), 4200); return; }
+      if (k === 'caught') { Rec.mark('つかまった', 3, 6); snd('scream'); cap1('h', 'ヴェリティ「つかまえた」'); Voice.say('h.ch.tsukamaeta'); return; }
       if (k === 'dark') { st.classList.add('dark'); snd('laugh'); later(() => chaseEnd(false), 5200); return; }
     } });
   }
@@ -1213,7 +1215,7 @@
     finTalk() { finTalk(); }, finAsk(d) { finAsk(d.k, d.id); },
     zuru() {   // おバカ出題者回：言い間違えに「ズルだろ！」。間違えていたら言い直す（判定はそのまま・罰なし）
       const t = $('.taunts'); if (t) t.hidden = true; if (!G || !G.baka) return; cap1('a', 'ズルだろ！'); Voice.say('a.t.zuru'); const g = G, b = G.bakaLast; G.bakaLast = null;
-      later(() => { if (G !== g) return; if (b) talks([['q', 'あ、言いまちがえた！', 'q.iima'], ['q', b.key === 'there' ? `${BY[b.id].name}は、あるけど、そこじゃない` : `${BY[b.id].name}じゃない`, `q.${b.key}.${b.id}`]], g); else { caption('q', 'ズルなんかしてないよ'); Voice.say('q.zurunai'); } }, 1100);
+      later(() => { if (G !== g) return; if (b) talks([['q', 'あ、言いまちがえた！', 'q.iima'], ['q', b.key === 'there' ? `${BY[b.id].name}は、あるけど、そこじゃない` : `${BY[b.id].name}じゃない`, `q.${b.key}.${b.id}`]], g); else { caption('q', 'ズルなんかしてないよ'); Voice.say('q.zurunai'); } }, 1100); Rec.mark('ズルだろ', 1, 5);
     },
     tau(d) { const t = $('.taunts'), w = TALKS[d.k]; if (t) t.hidden = true; if (!w) return; cap1('a', w); Voice.say('a.t.' + d.k); if (d.k === 'hint' && G && G.duel) return duelHintAsk(); if (G && G.mode === 3) On.taunt(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && scr === 'game' && !G.done && (G.mode !== 3 || On.cpuOwner())) return soloHintAsk(d.k); if ((d.k === 'hint' || d.k === 'ask') && G && G.mode === 3) return;   /* オンライン：人の出題者が選んで教える／CPUの出題者は持ち主が答える */ if (NOPE[d.k] && !(G && G.mode === 3 && On.live)) { const g = G; later(() => { if (G === g) { caption('q', NOPE[d.k][0]); Voice.say(NOPE[d.k][1]); } }, 1300); } else if (G && G.bot && TAUNT[d.k] && Math.random() < .5) later(() => botSays(pick(Object.keys(TAUNT).filter(k => k !== d.k))), 1100); },
     hintGive(d) { duelHintGive(d.k); },
@@ -1247,6 +1249,10 @@
     lavaRun(d) { S.lavaRun = d.k === '1'; save(); conf(); },
     cmt(d) { S.cmt = d.k === '1'; save(); conf(); },
     rec(d) { S.rec = d.k === '1'; save(); conf(); },
+    async hlMake() { const b = $('[data-a=hlMake]'); if (!b || b.disabled) return; b.disabled = true; b.textContent = '名シーン動画を作成中…';
+      const ok = await Rec.highlight((d, t) => { b.textContent = `名シーン動画を作成中… ${Math.round(d)}/${Math.round(t)}秒`; }); b.disabled = false;
+      if (ok) { b.dataset.a = 'hlSave'; b.textContent = '名シーン動画を保存'; } else b.textContent = '名シーン動画を作れなかった'; },
+    async hlSave() { const b = $('[data-a=hlSave]'); if (b) b.disabled = true; const ok = await Rec.save('hl'); if (b) { b.disabled = false; b.textContent = ok ? '保存した！（もう一度保存）' : '名シーン動画を保存'; } },
     async recSave() { const b = $('[data-a=recSave]'); if (b) { b.disabled = true; b.textContent = '保存中…'; } const ok = await Rec.save(); if (b) { b.disabled = false; b.textContent = ok ? '保存した！（もう一度保存）' : 'ショート動画で保存'; } },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     menuBgm(d) { S.menuBgm = d.k === 'idk' ? 'idk' : 'own'; Music.song(S.menuBgm); save(); conf(); },
