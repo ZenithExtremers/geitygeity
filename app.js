@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.57.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.58.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -151,6 +151,7 @@
     show('conf', head('設定') + `<div class="scroll"><div class="opt panel"><h3>名前</h3><input id="nm" class="nm" maxlength="8" placeholder="プレイヤー" value="${nmOf(S.name)}" autocomplete="off"><p class="note">オンライン対戦で相手に表示されます（8文字まで）。</p></div><div class="opt panel"><h3>判定のしかた</h3>${seg('judge', S.judge, Object.entries(JN))}<p class="note">${JD[S.judge]}</p></div>
       <div class="opt panel"><h3>効果音</h3>${seg('sound', S.sound ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}</div>
       <div class="opt panel"><h3>BGM</h3>${seg('bgm', S.bgm ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<h4>試合中以外の曲</h4>${seg('menuBgm', S.menuBgm, [['own', '自作の曲'], ['idk', 'I Don’t Know']])}<h4>BGMの音量</h4>${seg('bgmVol', String(S.bgmVol), [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']])}<p class="note">試合中の曲は自作。「I Don’t Know」作曲 スエノブ（OpenTracks）。このゲームの音源をぬき出して、ゲームの外で使うことは禁止します。</p></div>
+      <div class="opt panel"><h3>コメントが流れる</h3>${seg('cmt', S.cmt === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">試合中、動画のように視聴者コメント風の文字が右から左へ流れます。</p></div>
       <div class="opt panel"><h3>ダイエット回のマグマ渡り</h3>${seg('lavaRun', S.lavaRun === false ? '0' : '1', [['1', 'あり'], ['0', 'なし']])}<p class="note">ダイエット回の最初に、マグマに浮かぶティの顔のブロックを渡ってからタワーへ行きます（1人用・縦タワーのとき）。</p></div>
       <div class="opt panel"><h3>セリフの声</h3>${seg('voice', S.voice ? '1' : '0', [['1', 'オン'], ['0', 'オフ']])}<p class="note">声：HTS Voice “Mei”（MMDAgent Project）・“NIT ATR503 M001”（HTS Working Group）© Nagoya Institute of Technology、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。Open JTalk で作成し、音量と語尾を調整。</p></div>
       <div class="opt panel"><h3>友だちに教える</h3><div class="qr" id="appqr"></div><p class="note url1">${APPURL}</p><button class="b main" data-a="appShare">リンクを送る</button><p class="note">QRコードを読みこむか、リンクを送るとこのゲームを遊べます。</p></div>
@@ -225,10 +226,21 @@
     if (Date.now() - jkAt < 2600 || G.done) return; jkAt = Date.now(); snd('put'); View3D.joke(i, id);
     const l = pick(JK[id] || JK.jk_tofu), g = G; later(() => { if (G === g) { caption('q', l[0]); Voice.say(l[1]); } }, 450);
   }
+  /* コメントが流れる（動画のような視聴者コメント）：置いたティ・当たり／はずれ・勝ち負け・何もしていないときに、右から左へ流れる。自動で作る */
+  const CMT = { put: ['〇きた', 'また〇かよ', '〇すこ', '〇は草', 'そこに〇？', '〇推し', '〇でいけ'], hit: ['うまい', '天才か', 'ナイス', 'その調子', 'わかってる', '神'], miss: ['www', 'なんでそうなる', '草', 'ちがうだろw', '見てられない', 'おしい？', 'どんまい'],
+    win: ['88888888', 'おめでとう！', '神回', 'GG', 'うおおおお', 'すげえ', '天才', '888'], lose: ['草', 'おつかれ', 'どんまい', '次がんばれ', 'あーあ', 'これは負け', '乗り越えろ'], idle: ['はよ置け', '初見です', '寝た？', '考えすぎ', 'ヒントもらえ', 'まだ？', '〇じゃね？'], joke: ['なにそれw', '草', 'ネタ枠きた', 'www'] };
+  let cmtT = Date.now(), cmtLane = 0;
+  function cmt(kind, name, n) {
+    if (S.cmt === false || !G || scr === 'chase') return; const L = CMT[kind]; if (!L) return; const st = $('#stage') || document.body;
+    let box = st.querySelector('.nico'); if (!box) { box = document.createElement('div'); box.className = st === document.body ? 'nico fix' : 'nico'; box.setAttribute('aria-hidden', 'true'); st.appendChild(box); }
+    for (let k = 0; k < (n || 1); k++) setTimeout(() => { const e = document.createElement('span'); e.textContent = pick(L).replace('〇', name || pick(G.pool.map(x => BY[base(x)] && BY[base(x)].name).filter(Boolean)) || 'ゲイティ');
+      cmtLane = (cmtLane + 1 + Math.floor(Math.random() * 3)) % 6; e.style.top = (6 + cmtLane * 11) + '%'; e.style.animationDuration = (4.2 + Math.random() * 1.8) + 's'; box.appendChild(e); setTimeout(() => e.remove(), 6500); }, k * (220 + Math.random() * 380));
+  }
+  setInterval(() => { if (G && scr === 'game' && !G.done && Date.now() - cmtT > 9000) { cmtT = Date.now(); cmt('idle'); } }, 1500);
   function put(i, id, v) {
     if (busy || !G || !(i in G.slots) || toNext() || !myT() || !botNow && View3D.busy) return;   // 出題者が壊し終わるまで次の番は置けない
     if (G.run && on3()) { if (Date.now() - (G.runMsg || 0) > 2500) { G.runMsg = Date.now(); caption('q', 'まずマグマを渡って<br>タワーまで来な！<br>片方はニセモノだぞ'); } return; }   // マグマ渡りの途中は置けない
-    if (BY[id] && BY[id].joke) return jokePut(i, id);
+    if (BY[id] && BY[id].joke) { cmtT = Date.now(); if (Math.random() < .6) cmt('joke'); return jokePut(i, id); }
     if (G.fin) return bossPut(id, v == null);
     if (kept(i)) { const m = $('#mut'); if (m) m.textContent = 'そこはもう正解'; return; }
     const st = scr === 'game' && movie(), cur = G.slots[i];
@@ -237,7 +249,7 @@
     if (st) walk(i);
     if (v == null && pair(id) && cur && base(cur) === base(id) && (cur === base(id) || !st)) return flip(i);
     if (st) { if (v == null && cur && base(cur) === base(id)) return unput(i); }   // 同じキャラをもう一度タップ＝取る
-    G.slots[i] = id; G.v[i] = v == null ? rand(VARIANTS) : v;
+    G.slots[i] = id; G.v[i] = v == null ? rand(VARIANTS) : v; cmtT = Date.now(); if (Math.random() < .3) cmt('put', BY[base(id)] && BY[base(id)].name);
     const el = document.querySelector(`.slot[data-i="${i}"]`);
     el.innerHTML = svg(id, G.v[i]); el.setAttribute('aria-label', label(i));
     el.classList.remove('pop', 'empty'); void el.offsetWidth; el.classList.add('pop');
@@ -862,7 +874,7 @@
     const r = judge(G.ans, G.slots), row = { g: G.slots.slice(), v: G.v.slice(), r };
     if (G.mode === 2 && T.manual && !r.win) { T.row = row; snd('go'); return pass(setter(), '出題者', '予想が決まりました。判定してもらおう。', 'judge'); }
     if (G.mode === 3 && !G.cpu) return On.ask(row);
-    G.rows.push(row); answer(row);
+    G.rows.push(row); cmtT = Date.now(); later(() => cmt(row.r.hit ? 'hit' : 'miss', null, row.r.hit ? 1 + (Math.random() < .4) : 1 + (Math.random() < .5)), 1500); answer(row);
   }
   function answer(row) {
     if (row.g.includes('hamster')) { S.dex.hamster = 1; save(); }   // 答えに出ないので、聞いたら図鑑に入れる
@@ -1002,7 +1014,7 @@
   }
   const freshHtml = () => (G.fresh || []).length ? `<p class="note">図鑑に${G.fresh.length}体ふえた（${dexN()}/${IDS.length}）</p>` : '';
   function result() {
-    stop();
+    stop(); { const w = G && G.win && !(G.bot && G.bot.last); later(() => cmt(w ? 'win' : 'lose', null, w ? 9 : 4), 300); }
     if (REP && G && G.mode === 1) {
       const win = G.win && !(G.bot && G.bot.last), m = moves(), sc = win ? 60 + Math.max(0, 40 - m * 2) : 15;
       if (!repSent) { repSent = true; tell({ type: 'zenith-result', score: sc, text: win ? `${m}手で正解・視聴率うなぎのぼり` : '当てられなかった' }); }
@@ -1225,6 +1237,7 @@
     no3() { if (!T.set) return; G.slots = T.set.a; G.v = T.set.v; T.set = null; T.no3 = true; hide(); },   // 隣の部屋は作らない
     sound(d) { S.sound = d.k === '1'; Sound.set(S.sound); save(); conf(); },
     lavaRun(d) { S.lavaRun = d.k === '1'; save(); conf(); },
+    cmt(d) { S.cmt = d.k === '1'; save(); conf(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     menuBgm(d) { S.menuBgm = d.k === 'idk' ? 'idk' : 'own'; Music.song(S.menuBgm); save(); conf(); },
     bgmVol(d) { S.bgmVol = +d.k || 3; Music.vol(S.bgmVol); save(); conf(); },
