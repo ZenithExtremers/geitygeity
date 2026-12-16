@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.63.2', KEY = 'geitygeity.v1';
+  const VERSION = '2.63.3', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -58,6 +58,7 @@
   const MATCH = ['game', 'qgame'];   // 試合中の画面
   const PLAY = ['game', 'set', 'pass', 'judge', 'round', 'qgame', 'chase'], HOLD = [...PLAY, 'on0', 'onroom', 'onwait', 'onres', 'onwatch'];   // PLAY：BGMを鳴らす画面、HOLD：更新を待つ画面
   function show(name, html, cls) {
+    if (name !== 'chase' && View3D.chasing && View3D.chasing()) { View3D.chaseEnd(); CHg = null; }   /* 逃げるモードを戻るボタンなどでぬけたとき、骸骨の部屋が次の試合に残らないように */
     scr = name; document.body.dataset.s = name; if (name !== 'game') $('#sub').textContent = '';
     app.innerHTML = `<section class="scr ${cls || ''}">${html}</section>`;
     Music.play(name === 'chase' ? 'chase' : MATCH.includes(name) ? 'game' : 'menu');   // 試合中は自作曲、逃げるモードは「悪魔の囁き」、それ以外はずっと「I Don't Know」
@@ -834,7 +835,7 @@
     }, wait + Sound.SWELL * 1000 + 100);
   }
   const lose = () => { Rec.mark('負け…', 3, 5); if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Voice.say('q.end'); }, 1900); const pun = $('.stage.fp') && G.mode === 1 && !G.duel && !G.bot && !REP && Math.random() < .2;   // 5 罰ゲーム：たまにヴェリティから逃げる（逃げ切れたら逆転勝利）
-    if (pun) { const g = G; later(() => { if (G !== g) return; caption('q', '罰ゲームだ！<br>ヴェリティから逃げろ！'); Voice.say('q.batsu'); }, 3200); return later(() => { if (G === g) chase(true); }, 6000); }
+    if (pun) { const g = G; later(() => { if (G !== g) return; caption('q', '罰ゲームだ！<br>ヴェリティから逃げろ！'); Voice.say('q.batsu'); }, 3200); return later(() => { if (G === g && MATCH.includes(scr)) chase(true); }, 6000); }
     const fall = $('.stage.fp') && !G.duel && !G.trio && !G.mirror && Math.random() < .3;   // 12 負けたときのオチ：たまに足もとがマグマになって落ちる
     if (fall) { later(() => { if (!$('.stage.fp')) return; Rec.mark('マグマ', 2, 5); View3D.sink(); snd('scream'); cap1('a', 'あちちちち！'); $('#fx').innerHTML = '<b class="lava"></b>'; }, 2700); return later(result, 6200); }
     if (Math.random() < .5) later(() => { cap1('a', '＊叫ぶ＊'); snd('scream'); }, 3000); later(() => { if ($('.stage.fp')) View3D.wide(); }, 3200); later(result, 5000); };
