@@ -75,6 +75,9 @@
       run = false; await new Promise(r => { mr.onstop = r; mr.resume(); mr.stop(); }); URL.revokeObjectURL(v.src); if (A) A.close().catch(() => { });
       hl = ch.length ? new Blob(ch, { type: mime.split(';')[0] }) : null; return !!hl;
     },
+    url(which) { const b = which === 'hl' ? hl : blob; if (!b) return ''; return b._u || (b._u = URL.createObjectURL(b)); },   // プレビュー用
+    name(which) { const b = which === 'hl' ? hl : blob, d = new Date(), p = n => String(n).padStart(2, '0'); return `geitygeity_${which === 'hl' ? 'meiscene_' : ''}${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.${b && b.type.includes('mp4') ? 'mp4' : 'webm'}`; },
+    download(which) { const u = Rec.url(which); if (!u) return false; const a = document.createElement('a'); a.href = u; a.download = Rec.name(which); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000); return true; },
     async save(which) {   // 共有できる端末は共有シート（写真に保存・そのまま投稿）、できなければダウンロード。which='hl' で名シーン
       const blob = which === 'hl' ? hl : this.blob; if (!blob) return false; const d = new Date(), p = n => String(n).padStart(2, '0'), ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       const name = `geitygeity_${which === 'hl' ? 'meiscene_' : ''}${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.${ext}`, f = new File([blob], name, { type: blob.type });

@@ -155,11 +155,17 @@
     plat(0, 0, 0, 3.2, 3.2, 0x9ad17a, 'start');
     let x = 0, y = 0, z = -1.6, n = 0; const walls = [], talks = []; const N = 30;
     const more = k => { const end = n + k; while (n < end) {   // コースを k こぶん先へのばす（エンドレスは走るたびに足していく）
-      n++; const kind = n % 7 === 3 ? 'wall' : n % 7 === 5 ? 'fall' : n % 9 === 0 ? 'wide' : 'norm';
+      n++; const gr = Math.random(), kind = n % 7 === 3 ? 'wall' : n % 7 === 5 ? 'fall' : n % 9 === 0 ? 'wide' : n < 3 ? 'norm' : gr < .15 ? 'move' : gr < .25 ? 'spring' : gr < .35 ? 'dash' : gr < .45 ? 'sweep' : 'norm';   /* 動く床・ジャンプ台・加速の床・回る棒は、ふつうの床の4割ほどに */
       const gap = rnd(.7, kind === 'fall' ? 1 : 1.6), w = kind === 'wide' ? 4 : rnd(1.3, 2.3), d = kind === 'wall' ? 4.2 : kind === 'fall' ? 1.3 : rnd(1.4, 2.6);
       x = Math.max(-4, Math.min(4, x + rnd(-1.6, 1.6))); y = Math.max(-1.5, Math.min(2.5, y + rnd(-.45, .45))); z -= gap + d / 2;
       if (kind === 'fall') { for (let k = 0; k < 3; k++) { plat(x + (k - 1) * 0, y, z, 1.3, 1.3, 0xe8c27a, 'fall', JK[k % 3]); z -= 1.3 + rnd(.6, .9); } z += 1.3 / 2; }   /* ネタ絵の床：乗ると少しして落ちる */
-      else { const p = plat(x, y, z, w, d, kind === 'wide' ? 0xc7e3ff : n % 2 ? 0xf2f2f2 : 0xdedede, kind); z -= d / 2;
+      else { const ww = kind === 'sweep' ? 3.6 : kind === 'move' ? 1.6 : w, dd = kind === 'sweep' ? 3.4 : d, col = { wide: 0xc7e3ff, move: 0x9fd8ff, spring: 0xffa6c9, dash: 0xfff1a8, sweep: 0xd9ccff }[kind] || (n % 2 ? 0xf2f2f2 : 0xdedede);
+        if (kind === 'sweep') z -= (3.4 - d) / 2;
+        const p = plat(x, y, z, ww, dd, col, kind); z -= dd / 2;
+        if (kind === 'move') { p.x0 = p.x; p.ph = Math.random() * 6; p.amp = 1.7; }   /* 左右に動く床：乗ると一緒に運ばれる */
+        if (kind === 'spring') { const sp = new T.Mesh(new T.BoxGeometry(.85, .18, .85), new T.MeshLambertMaterial({ color: 0xff2d70 })); sp.position.set(p.x, p.y + .09, p.z); g.add(sp); p.deco = sp; y = Math.min(3.6, y + 1.1); z -= 1.6; }   /* ジャンプ台：大きく跳ぶ。次の床は遠くて高い */
+        if (kind === 'dash') { const ar = new T.Group(); [-1, 1].forEach(k => { const b = new T.Mesh(new T.BoxGeometry(.62, .06, .16), new T.MeshLambertMaterial({ color: 0xff9500 })); b.position.set(k * .2, 0, 0); b.rotation.y = k * .7; ar.add(b); }); ar.position.set(p.x, p.y + .04, p.z); g.add(ar); p.deco = ar; }   /* 加速の床：少しの間速く走れる */
+        if (kind === 'sweep') { const bar = new T.Mesh(new T.BoxGeometry(3.4, .22, .22), new T.MeshLambertMaterial({ color: 0xff3b30 })), hub = new T.Mesh(new T.BoxGeometry(.3, .9, .3), new T.MeshLambertMaterial({ color: 0x333333 })); bar.position.set(p.x, p.y + .45, p.z); hub.position.set(p.x, p.y + .45, p.z); g.add(bar); g.add(hub); p.bar = bar; p.deco = hub; }   /* 回る棒：当たると横に吹き飛ばされる */
         if (kind === 'wall') { const id = JK[n % 3], wm = new T.Mesh(new T.BoxGeometry(w, .62, .25), new T.MeshLambertMaterial({ map: texture(id, 0, true) })); wm.position.set(p.x, p.y + .31, p.z); g.add(wm); walls.push({ x: p.x, y: p.y, z: p.z, w, h: .62, m: wm }); } }   /* ネタ絵の壁：跳びこえる */
       if (n % 6 === 2) talks.push(z);
     } return z; };
@@ -169,10 +175,10 @@
       Object.assign(me, { x: 0, y: 0, z: .6, vy: 0, yaw: 0, pitch: 0 }); wake(1000); return; }
     const goal = plat(x, y, z - 2.2, 4, 3, 0xffd60a, 'goal'); { const pole = new T.Mesh(new T.BoxGeometry(.12, 2.6, .12), new T.MeshLambertMaterial({ color: 0x333333 })); pole.position.set(goal.x + 1.3, goal.y + 1.3, goal.z); g.add(pole); const fl = new T.Mesh(new T.BoxGeometry(.9, .55, .04), new T.MeshLambertMaterial({ color: 0xff3b30 })); fl.position.set(goal.x + 1.3 + .45, goal.y + 2.3, goal.z); g.add(fl); g.add(label('ゴール', goal.x, goal.y + 1.9, goal.z)); }
     // 文字の床（動画1981の床の文字）：ひらがなの言葉の文字が床に散らばる。順番どおりに踏むと言葉ができる（点数だけ。まちがえて踏んでも何も起きない）
-    const WORDS = ['にげろ', 'たすけて', 'はしれ', 'まって', 'こわい', 'いそげ', 'あぶない', 'さよなら'], word = WORDS[Math.floor(Math.random() * WORDS.length)], nm = P.filter(p => p.kind === 'norm' || p.kind === 'wide');
+    const WORDS = ['にげろ', 'たすけて', 'はしれ', 'まって', 'こわい', 'いそげ', 'あぶない', 'さよなら'], word = WORDS[Math.floor(Math.random() * WORDS.length)], nm = P.filter(p => p.kind === 'norm' || p.kind === 'wide' || p.kind === 'dash');
     const tile = (p, ch) => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d'); x.fillStyle = '#fff7d6'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.lineWidth = 8; x.strokeStyle = '#15151f'; x.stroke(); x.fillStyle = '#15151f'; x.font = 'bold 78px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, 64, 68);
-      const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; if (MIR) { t.repeat.x = -1; t.offset.x = 1; } const sz = Math.min(p.w, p.d) * .55, m = new T.Mesh(new T.PlaneGeometry(sz, sz), new T.MeshLambertMaterial({ map: t, transparent: true }));
-      m.rotation.x = -Math.PI / 2; m.position.set(p.x, p.y + .01, p.z); g.add(m); p.ch = ch; p.tile = m; };
+      const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; const m = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true }));
+      m.scale.setScalar(.75); m.position.set(p.x, p.y + 1, p.z); g.add(m); p.ch = ch; p.tile = m; };   /* 床の上に浮かぶ文字（スプライトなのでいつもこちらを向く） */
     { const L = [...word], step = nm.length / (L.length + 1); L.forEach((ch, i) => { const p = nm[Math.min(nm.length - 1, Math.floor(step * (i + .5) + Math.random() * step * .8))]; if (p && !p.ch) tile(p, ch); });   // 順番どおりに一回は並ぶ
       nm.forEach(p => { if (!p.ch && Math.random() < .35) tile(p, L[Math.floor(Math.random() * L.length)]); }); }   // ほかにも散らばる
     const ver = figure('verity_nc', 0, 1); ver.scale.setScalar(7); g.add(ver);
@@ -184,18 +190,25 @@
     const c = CH; if (c.state === 'count') {   // 始まる前の 3・2・1
       const k = 3 - Math.floor(clock - c.t0); if (k !== c.cnt) { c.cnt = k; c.on('count', k > 0 ? k : 0); }
       if (k <= 0) { c.state = 'run'; c.t0 = clock; }
-      c.ver.position.set(0, -1.2, c.vz); if (c.pl) c.pl.position.set(me.x, me.y, me.z); cam.position.set(me.x, me.y + 1.45, me.z + .85); cam.lookAt(me.x, me.y + .1, me.z - 2.9);
+      c.ver.position.set(0, -1.2, c.vz); if (c.pl) { c.pl.position.set(me.x, me.y, me.z); c.pl.rotation.y = Math.PI; }
+      if (c.cnt >= 3) { cam.position.set(me.x, me.y + 1.5, me.z - 3.2); cam.lookAt(me.x, me.y + 1.05, me.z); }   /* 3：少し離れて正面から自分 */
+      else if (c.cnt === 2) { cam.position.set(me.x + 1.3, me.y + 2.2, me.z - 2.4); cam.lookAt(c.vx, 3.2, c.vz); }   /* 2：うしろのヴェリティ */
+      else { cam.position.set(me.x, me.y + 1.45, me.z + .85); cam.lookAt(me.x, me.y + .1, me.z - 2.9); }   /* 1：ふつうの視点 */
     }
     const a = clock - c.t0;
     if (c.state === 'run') {
       let mx = (MIR ? -1 : 1) * (stick.x + (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0)), my = stick.y + (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0); const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
-      const sp = 4.3, nx = me.x + mx * sp * dt, nz = me.z + my * sp * dt;
+      const sp = 4.3 * (clock < (c.boost || 0) ? 1.65 : 1); c.kx = (c.kx || 0) * Math.pow(.04, dt); const nx = me.x + mx * sp * dt + c.kx * dt, nz = me.z + my * sp * dt;
       const blocked = c.walls.some(w => Math.abs(nx - w.x) < w.w / 2 + .2 && Math.abs(nz - w.z) < .35 && me.y < w.y + w.h - .05);   // 壁は跳びこえないと通れない
       if (!blocked) { me.x = nx; me.z = nz; } if (l > .1) me.bob += dt * 11;
+      c.P.forEach(p => { if (p.kind === 'move') { const nx2 = p.x0 + Math.sin(a * 1.15 + p.ph) * p.amp, dx = nx2 - p.x; p.x = nx2; p.m.position.x = nx2; if (p.tile) p.tile.position.x = nx2; if (c.cp === p && c.gr) me.x += dx; }   /* 動く床 */
+        if (p.bar) { p.bar.rotation.y = a * 1.7 + p.z; const ang = p.bar.rotation.y, dxp = me.x - p.x, dzp = me.z - p.z, along = dxp * Math.cos(ang) - dzp * Math.sin(ang), perp = dxp * Math.sin(ang) + dzp * Math.cos(ang);
+          if (Math.abs(along) < 1.7 && Math.abs(perp) < .32 && me.y < p.y + .75 && me.y > p.y - .3 && clock > (c.hitT || 0)) { c.hitT = clock + .6; c.kx = (along > 0 ? 1 : -1) * 9; me.vy = 4; bang('brk'); c.on('hit'); } }   /* 回る棒に当たった */
+        if (p.tile) p.tile.position.y = p.y + 1 + Math.sin(a * 2.4 + p.z) * .12; });
       // 足もとの床
       const under = c.P.find(p => !p.gone && Math.abs(me.x - p.x) < p.w / 2 + .05 && Math.abs(me.z - p.z) < p.d / 2 + .05 && me.y >= p.y - .45);
       me.vy -= 16 * dt; const ny = me.y + me.vy * dt;
-      if (under && me.vy <= 0 && ny <= under.y && me.y >= under.y - .3) { me.y = under.y; me.vy = 0; if (!c.gr) bang('land'); c.gr = true; if (under.ch && under !== c.lastCh) { c.lastCh = under; if (c.wi < c.word.length && under.ch === c.word[c.wi]) { c.wi++; under.tile.material.color.setHex(0xffd60a); c.on('letter', { w: c.word, n: c.wi }); } } if (under.kind !== 'fall') c.cp = under; if (under.kind === 'fall' && !under.t) under.t = clock; if (under.kind === 'goal' && c.state === 'run') { c.state = 'win'; c.tw = clock; c.ver.visible = false; c.on('escape'); } }
+      if (under && me.vy <= 0 && ny <= under.y && me.y >= under.y - .3) { me.y = under.y; me.vy = 0; if (!c.gr) bang('land'); c.gr = true; if (under.kind === 'spring') { me.vy = 12.5; c.gr = false; bang('jump'); c.on('spring'); } if (under.kind === 'dash' && clock > (c.boost || 0)) { c.boost = clock + 1.3; c.on('dash'); } if (under.ch && under !== c.lastCh) { c.lastCh = under; if (c.wi < c.word.length && under.ch === c.word[c.wi]) { c.wi++; under.tile.material.color.setHex(0xffd60a); c.on('letter', { w: c.word, n: c.wi }); } } if (under.kind !== 'fall') c.cp = under; if (under.kind === 'fall' && !under.t) under.t = clock; if (under.kind === 'goal' && c.state === 'run') { c.state = 'win'; c.tw = clock; c.ver.visible = false; c.on('escape'); } }
       else { me.y = ny; c.gr = false; }
       c.P.forEach(p => { if (p.kind === 'fall' && p.t && !p.gone && clock - p.t > .55) { p.vy = (p.vy || 0) - 14 * dt; p.m.position.y += p.vy * dt; if (p.face) p.face.position.y += p.vy * dt; if (clock - p.t > .7) p.gone = true; } else if (p.gone && p.m.position.y > -30) { p.vy -= 14 * dt; p.m.position.y += p.vy * dt; if (p.face) p.face.position.y += p.vy * dt; } });
       if (me.y < -7) { const p = c.cp; me.x = p.x; me.z = p.z; me.y = p.y + .2; me.vy = 0; bang('brk'); c.on('fall'); }   // 落ちたら最後に立った床から（その間にヴェリティが近づく）
@@ -229,7 +242,7 @@
         cam.position.set(Math.sin(t * .25) * 7.8, 3.2, Math.cos(t * .25) * 7.8); cam.lookAt(0, .8, 0);
       }
     }
-    const fp = c.state === 'run' && c.pl; if (fp) c.pl.visible = false;
+    const fp = (c.state === 'run' || c.state === 'count' && c.cnt <= 1) && c.pl; if (fp) c.pl.visible = false;
     cam.updateMatrixWorld(); R.render(scene, cam); if (V.onFrame) V.onFrame(R.domElement);
     const bx = document.querySelector('#stage .chrear'); if (bx) bx.style.display = fp ? '' : 'none'; const box = fp && bx;
     if (box) {   // 右上の小窓：前に回ったカメラから、うしろ（ヴェリティ）を見る

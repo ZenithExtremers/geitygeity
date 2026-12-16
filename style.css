@@ -431,3 +431,9 @@ h1{-webkit-text-stroke:0}
 .stage.chase .chcount.pop{animation:chpop .9s ease-out}
 @keyframes chpop{0%{transform:scale(1.8);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.9}}
 .stage.chase .chskip{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;color:#fff;font-weight:800;font-size:14px;z-index:9;pointer-events:none;opacity:.8}
+
+/* v2.63.0 結果画面の動画プレビュー */
+.recbox{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px}
+.recbox .rect{margin:0;font-weight:800;font-size:13px}
+.recbox .recv{width:min(46vw,190px);aspect-ratio:9/16;border:3px solid var(--ink);border-radius:12px;background:#000}
+.recbox .recb{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}

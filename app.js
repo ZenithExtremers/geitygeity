@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.62.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.63.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -350,10 +350,11 @@
   function hostify(g) { if (Math.random() >= .2) return; const id = pick(Object.keys(HOSTS)), H = HOSTS[id]; g.host = id; if (id === 'stupidity') g.baka = true;
     g.ans = g.ans.map(x => base(x) !== 'hamster' && Math.random() < .4 ? pick(H.fav) : x); }   // 答えに、そのティの仲間や好きなものが入りやすい
   Voice.qRate = () => G && G.host && HOSTS[G.host] ? HOSTS[G.host].r : 0;
-  function offerRec() {   // 結果画面に「ショート動画で保存」を出す
-    if (scr !== 'result' || $('[data-a=recSave]')) return;   /* 名シーン動画のボタンも出す */ const col = $('.col'); if (!col) return;
-    const b = document.createElement('button'); b.className = 'b main'; b.dataset.a = 'recSave'; b.textContent = 'ショート動画で保存'; col.prepend(b);
-    if (Rec.segs().length) { const h = document.createElement('button'); h.className = 'b main'; h.dataset.a = Rec.hasHL() ? 'hlSave' : 'hlMake'; h.textContent = Rec.hasHL() ? '名シーン動画を保存' : '名シーン動画を作る'; col.prepend(h); }
+  function offerRec() {   // 結果画面に、録った動画のプレビューと「共有」「ダウンロード」「名シーン動画を作る」を出す
+    if (scr !== 'result' || $('.recbox')) return; const col = $('.col'); if (!col) return; const hl = Rec.hasHL(), w = hl ? 'hl' : '';
+    const box = document.createElement('div'); box.className = 'recbox';
+    box.innerHTML = `<p class="rect">${hl ? '名シーン動画' : 'ショート動画'}</p><video class="recv" src="${Rec.url(w)}" controls playsinline muted loop autoplay></video><div class="recb"><button class="b main" data-a="recSave" data-w="${w}">共有・保存</button><button class="b" data-a="recDl" data-w="${w}">ダウンロード</button></div>${!hl && Rec.segs().length ? '<button class="b main" data-a="hlMake">名シーン動画を作る</button>' : ''}${hl ? '<button class="b" data-a="recFull">元のショート動画を見る</button>' : ''}`;
+    col.prepend(box);
   }
   Rec.info = () => ({ title: G && G.title || (scr === 'chase' ? 'ヴェリティから逃げろ' : '') }); Rec.off = () => S.rec === false; View3D.onFrame = Rec.frame;
   function special(g) {
@@ -1259,10 +1260,11 @@
     cmt(d) { S.cmt = d.k === '1'; save(); conf(); },
     rec(d) { S.rec = d.k === '1'; save(); conf(); },
     async hlMake() { const b = $('[data-a=hlMake]'); if (!b || b.disabled) return; b.disabled = true; b.textContent = '名シーン動画を作成中…';
-      const ok = await Rec.highlight((d, t) => { b.textContent = `名シーン動画を作成中… ${Math.round(d)}/${Math.round(t)}秒`; }); b.disabled = false;
-      if (ok) { b.dataset.a = 'hlSave'; b.textContent = '名シーン動画を保存'; } else b.textContent = '名シーン動画を作れなかった'; },
-    async hlSave() { const b = $('[data-a=hlSave]'); if (b) b.disabled = true; const ok = await Rec.save('hl'); if (b) { b.disabled = false; b.textContent = ok ? '保存した！（もう一度保存）' : '名シーン動画を保存'; } },
-    async recSave() { const b = $('[data-a=recSave]'); if (b) { b.disabled = true; b.textContent = '保存中…'; } const ok = await Rec.save(); if (b) { b.disabled = false; b.textContent = ok ? '保存した！（もう一度保存）' : 'ショート動画で保存'; } },
+      const ok = await Rec.highlight((d, t) => { b.textContent = `名シーン動画を作成中… ${Math.round(d)}/${Math.round(t)}秒`; });
+      if (ok) { const box = $('.recbox'); if (box) box.remove(); offerRec(); } else { b.disabled = false; b.textContent = '名シーン動画を作れなかった'; } },
+    async recSave(d) { const b = $('[data-a=recSave]'); if (b) b.disabled = true; const ok = await Rec.save(d.w || ''); if (b) { b.disabled = false; b.textContent = ok ? '保存した！（もう一度）' : '共有・保存'; } },
+    recDl(d) { Rec.download(d.w || ''); },
+    recFull() { const v = $('.recv'), t = $('.rect'); if (v) v.src = Rec.url(''); if (t) t.textContent = 'ショート動画'; document.querySelectorAll('[data-a=recSave],[data-a=recDl]').forEach(e => { e.dataset.w = ''; }); const f = $('[data-a=recFull]'); if (f) f.remove(); },
     bgm(d) { S.bgm = d.k === '1'; Music.set(S.bgm); save(); conf(); if (S.bgm) Music.play(); },
     menuBgm(d) { S.menuBgm = d.k === 'idk' ? 'idk' : 'own'; Music.song(S.menuBgm); save(); conf(); },
     bgmVol(d) { S.bgmVol = +d.k || 3; Music.vol(S.bgmVol); save(); conf(); },
