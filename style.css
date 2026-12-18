@@ -438,3 +438,7 @@ h1{-webkit-text-stroke:0}
 .recbox .recv{width:min(46vw,190px);aspect-ratio:9/16;border:3px solid var(--ink);border-radius:12px;background:#000}
 .recbox .recb{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
 .cap{flex-direction:column}.cap .hold{font-size:.82em;opacity:.95}
+.stage.chase.endl .chword{flex-direction:column;gap:3px}.stage.chase .chw1{display:flex;gap:3px;padding:2px 4px;border-radius:14px;background:var(--c)}
+.stage.chase .chw1 i{background:#fff;color:#15151f}.stage.chase .chw1 i+i{color:#15151f60;background:#ffffffa0}
+.stage.chase .chfx{position:absolute;left:0;right:0;top:30%;z-index:6;margin:0;text-align:center;font-weight:900;font-size:22px;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill;pointer-events:none}
+.stage.chase .chfx.pop{animation:cap .25s}.stage.chase.dark .chfx{display:none}
