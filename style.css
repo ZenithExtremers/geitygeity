@@ -437,3 +437,4 @@ h1{-webkit-text-stroke:0}
 .recbox .rect{margin:0;font-weight:800;font-size:13px}
 .recbox .recv{width:min(46vw,190px);aspect-ratio:9/16;border:3px solid var(--ink);border-radius:12px;background:#000}
 .recbox .recb{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.cap{flex-direction:column}.cap .hold{font-size:.82em;opacity:.95}

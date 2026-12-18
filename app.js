@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.63.3', KEY = 'geitygeity.v1';
+  const VERSION = '2.64.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -39,7 +39,7 @@
   /* ---------- 状態 ---------- */
   let scr = 'title', G = null, T = null, sel = STAR, tab = 'all', word = '', busy = false, pending = false, timers = [];
   const later = (f, ms) => timers.push(setTimeout(f, ms));
-  const stop = () => { Voice.stop(); timers.forEach(clearTimeout); timers = []; busy = false; $('#sub').textContent = ''; $('#fx').textContent = ''; };
+  const stop = () => { Voice.stop(); hintHold = null; timers.forEach(clearTimeout); timers = []; busy = false; $('#sub').textContent = ''; $('#fx').textContent = ''; };
   const snd = k => Sound.play(k);
   let gen1 = null;   // オンラインでは、部屋を作った人のジャンルを使う
   const genre = () => gen1 || (S.lvc && S.lvc.g ? S.genre : []);   // ジャンルは「種類：ジャンル」を選んだときだけ使う
@@ -429,7 +429,7 @@
   const TAUNT = { dama: '黙れ！', baka: 'バカ！', doke: 'どけ！', osoi: 'おっそ！', heta: 'へたくそ！', zama: 'ざまあ！' };
   const TALKS = { ...ASK, ...TAUNT };
   let botNow = false, botBusy = false, botSkin = null;
-  const cap1 = (who, t) => { if (who === 'c' && G && G.duel && $('.stage.fp')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = `<span class="${who}">${t}</span>`; capOff(); } };   // 自分の画面だけに字幕   // CPUが置いている間だけ true（番のチェックを通す）
+  const cap1 = (who, t) => { if (who === 'c' && G && G.duel && $('.stage.fp')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = capHtml(who, t); capOff(); } };   // 自分の画面だけに字幕   // CPUが置いている間だけ true（番のチェックを通す）
   const myT = () => botNow || On.myTurn() && !(G && G.bot && G.bot.turn) && !(G && G.duel && (G.duel.turn || G.duel.view || G.duel.wait));
   const botKey = () => `${G.rows.length}:${G.top ? G.top.rows.length : 0}:${G.fin ? G.fin.out.length : 0}:${G.bot.turn}`;
   const hamLeft = () => !G ? 0 : G.bot ? (G.bot.turn || G.done ? 0 : G.bot.hk === botKey() ? 2 - G.bot.hn : 2) : On.hamLeft();
@@ -569,7 +569,7 @@
   function hintsFor(ans, kept) { const ids = [...new Set(ans.filter((x, i) => x && !(kept && kept[i])).map(base))]; return ids.slice(0, 3).map(hintLine); }
   function duelHintAsk() {
     const D = G.duel, g = G; if (D.on) return On.duelSend({ t: 'dh' });
-    later(() => { if (G !== g) return; if (Math.random() < .5) { const z = Math.random() < .5; cap1('c', z ? 'CPU「ズルすんな！！」' : 'CPU「やだね！」'); Voice.say(z ? 'c.zurusuna' : 'c.t.nope'); return; } const h = hintPick(G.ans, G.kept, 'c'); if (h.pre) talks([['c', 'CPU「しかたないなあ」', 'c.t.hintok'], ['c', `CPU「${h.t}」`, h.k]], g); else { cap1('c', `CPU「${h.t}」`); Voice.say(h.v); } }, Voice.left() + 600);
+    later(() => { if (G !== g) return; if (Math.random() < .5) { const z = Math.random() < .5; cap1('c', z ? 'CPU「ズルすんな！！」' : 'CPU「やだね！」'); Voice.say(z ? 'c.zurusuna' : 'c.t.nope'); return; } const h = hintPick(G.ans, G.kept, 'c'); if (h.pre) talks([['c', 'CPU「しかたないなあ」', 'c.t.hintok'], ['c', `CPU「${h.t}」`, h.k, 1]], g); else talks([['c', `CPU「${h.t}」`, h.v, 1]], g); }, Voice.left() + 600);
   }
   // ひとり・CPUライバル：出題者にヒントを頼む。型5（素直にはくれない）か、型1・型2のヒント。1段で1回まで
   function hintPick(ans, kept, who) {
@@ -582,13 +582,13 @@
     const g = G, row = G.rows.length + (G.top ? 100 : 0) + (G.fin ? 1000 + G.fin.out.length : 0), sub = who1() === 'subscribity' && !G.hint && !G.bot;
     const hk = G.host && HOSTS[G.host] && HOSTS[G.host].hint;
     if (hk === 'no' || hk === 'hungry' && Math.random() < .5) { later(() => { if (G === g) talks([['q', hk === 'no' ? '自分で考えな' : 'おなかすいて考えられない', hk === 'no' ? 'q.h.cruel' : 'q.h.obe']], g); }, 1300); return; }   // 意地悪：教えない
-    if (hk === 'lie' && !G.fin) { later(() => { if (G !== g) return; const no = pick(G.pool.filter(x => !G.ans.map(base).includes(base(x)) && x !== 'hamster')) || 'verity', h = hintPick([no], null, 'q'); keep(); talks([['q', h.t, h.k || h.v]], g); }, 1300); return; }   // うそのヒント
+    if (hk === 'lie' && !G.fin) { later(() => { if (G !== g) return; const no = pick(G.pool.filter(x => !G.ans.map(base).includes(base(x)) && x !== 'hamster')) || 'verity', h = hintPick([no], null, 'q'); keep(); talks([['q', h.t, h.k || h.v, 1]], g); }, 1300); return; }   // うそのヒント
     const lines = G.hinted === row && hk !== 'kind' || hk !== 'kind' && Math.random() < .35 ? (sub && Math.random() < .5 ? [['q', 'ズルすんな！！', 'q.zurusuna'], ['h', 'サブスクライビティ「登録してくれたらな」', 'h.if']] : [['q', k === 'ask' ? '教えるわけないでしょ' : 'ズルすんな！！', k === 'ask' ? 'q.noans' : 'q.zurusuna']]) : null;
     later(() => {
       if (G !== g) return; if (lines) return talks(lines, g);
-      if (G.fin) { G.hinted = row; const h = hintLine(base(G.fin.id)), k1 = hintKey(h, 'q'); return talks([['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, k1]], g); }   /* 隣の部屋：最後の1体のヒント */
+      if (G.fin) { G.hinted = row; const h = hintLine(base(G.fin.id)), k1 = hintKey(h, 'q'); return talks([['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, k1, 1]], g); }   /* 隣の部屋：最後の1体のヒント */
       G.hinted = row; const h = hintPick(G.ans, G.kept, 'q'); keep();
-      talks(h.pre ? [['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, h.k]] : [['q', h.t, h.v]], g).then(() => { if (G === g && $('#mut')) $('#mut').textContent = 'ヒント：' + h.t; });
+      talks(h.pre ? [['q', 'しかたないなあ', 'q.shikata'], ['q', h.t, h.k, 1]] : [['q', h.t, h.v, /ズル/.test(h.t) ? 0 : 1]], g).then(() => { if (G === g && $('#mut')) $('#mut').textContent = 'ヒント：' + h.t; });
     }, Voice.left() + 700);
   }
   // 相手（CPUやオンラインの相手）にヒントを頼まれた：自分の答えから選んで教えるか、教えない
@@ -638,9 +638,11 @@
   const toNext = () => !!(G.fin && scr === 'game' && !$('.stage.boss'));   // 全部当てて、隣の部屋へ向かうところ
   const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><button class="round emo1" data-a="emo1" aria-label="エモート">エモート</button><div class="emoRing" hidden>${EMO.map(([k, t], i) => `<button data-a="emo" data-k="${k}" style="--a:${i * 45}deg">${t}</button>`).join('')}</div><button class="cam1" data-a="cam1" aria-label="視点の切りかえ">${View3D.tps ? '三人称' : '一人称'}</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
   function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
-  function caption(who, t) { if (who === 'q' && G && G.host && HOSTS[G.host] && typeof t === 'string' && t !== HOSTS[G.host].hi) t = HOSTS[G.host].tone(t); if (G && G.mode === 3) On.cap(who, t); if ($('.stage.fp') && (G && G.duel ? who === 'c' : who === 'q')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = `<span class="${who}">${t}</span>`; capOff(); } }
+  function caption(who, t) { if (who === 'q' && G && G.host && HOSTS[G.host] && typeof t === 'string' && t !== HOSTS[G.host].hi) t = HOSTS[G.host].tone(t); if (G && G.mode === 3) On.cap(who, t); if ($('.stage.fp') && (G && G.duel ? who === 'c' : who === 'q')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = capHtml(who, t); capOff(); } }
+  let hintHold = null; const capHtml = (who, t) => (hintHold && Date.now() < hintHold.until ? `<span class="${hintHold.who} hold">${hintHold.t}</span>` : '') + `<span class="${who}">${t}</span>`;   /* ヒントは少しのあいだ字幕に残す（置いたブロックの名前で消えないように） */
+  const holdHint = (who, t) => { hintHold = { who, t, until: Date.now() + Math.max(7000, t.length * 300) }; };
   // 字幕はしばらくしたら消す（新しい字幕が出たら、その分だけ延びる）
-  let capT = 0; const capOff = () => { clearTimeout(capT); const c = $('#cap'), h = c && c.innerHTML; capT = setTimeout(() => { const d = $('#cap'); if (d && d.innerHTML === h) d.innerHTML = ''; }, Math.max(2600, (c ? c.textContent.length : 0) * 160)); };
+  let capT = 0; const capOff = () => { clearTimeout(capT); const c = $('#cap'), h = c && c.innerHTML; capT = setTimeout(() => { const d = $('#cap'); if (d && d.innerHTML === h) d.innerHTML = ''; }, Math.max(2600, (c ? c.textContent.length : 0) * 160, hintHold ? hintHold.until - Date.now() : 0)); };
   function walk(i) { pos = i; const hp = $('.stage .helper'); if (hp) hp.classList.toggle('left', !G.fin && i > (G.slots.length - 1) / 2); const m = $('#man'); if (m) { m.style.setProperty('--p', i); m.classList.remove('hop'); void m.offsetWidth; m.classList.add('hop'); } }
   // 助っ人。1ゲームに1回ヒントをくれる。食べ物が出るゲームはオベシティ、ほかは3体のだれか
   const isFood = id => BY[id].cat === 'food' && id !== 'hamster';
@@ -970,7 +972,7 @@
     const m = []; for (const c of n) { if (m.length && /[ァィゥェォャュョッー]/.test(c)) m[m.length - 1] += c; else m.push(c); }
     if (m.length < 2) return n + n; const k = m.length >= 4 ? m.length >> 1 : m.length - 1; return m.slice(k).join('') + m.slice(0, k).join('');
   }
-  function talks(list, g) { return list.reduce((p, [w, t, k]) => p.then(() => { if (G !== g) return; caption(w, t); return Promise.resolve(k ? Voice.say(k) : 0).then(d => wait1(d, t.length * .11)); }), Promise.resolve()); }
+  function talks(list, g) { return list.reduce((p, [w, t, k, hd]) => p.then(() => { if (G !== g) return; if (hd) hintHold = null; caption(w, t); if (hd) holdHint(w, $('#cap') ? $('#cap').lastChild.innerHTML : t); return Promise.resolve(k ? Voice.say(k) : 0).then(d => wait1(d, t.length * .11)); }), Promise.resolve()); }
   // 2段目：当てた1段目は奥の棚にのこり、手前に新しい段が出る。手数の上限は段ごと
   function row2() {
     if (!G || !G.ans2 || G.top) return;
@@ -1062,7 +1064,7 @@
       if (k === 'fall') { snd('zero'); return; }
       if (k === 'escape') { Rec.mark('にげきった', 4, 4); snd('win'); confetti(2); cap1('a', 'にげきった！'); Voice.say('a.r.yossha'); later(() => chaseEnd(true), 4200); return; }
       if (k === 'caught') { Rec.mark('つかまった', 3, 6); snd('scream'); cap1('h', 'ヴェリティ「つかまえた」'); Voice.say('h.ch.tsukamaeta'); return; }
-      if (k === 'dark') { st.classList.add('dark'); snd('laugh'); const sk = () => chaseEnd(false); st.addEventListener('pointerdown', sk, { once: true }); later(sk, 5200); const tip = document.createElement('p'); tip.className = 'chskip'; tip.textContent = 'タップでスキップ'; st.appendChild(tip); return; }   // 骸骨ダンスはタップで飛ばせる
+      if (k === 'dark') { st.classList.add('dark'); snd('laugh'); const sk = () => { if (!CHg) return; noTap = Date.now() + 600; chaseEnd(false); }; st.addEventListener('pointerdown', sk, { once: true }); later(sk, 5200); const tip = document.createElement('p'); tip.className = 'chskip'; tip.textContent = 'タップでスキップ'; st.appendChild(tip); return; }   // 骸骨ダンスはタップで飛ばせる
     } });
   }
   function chasePick() {   // 逃げるモード：ゴールまで／エンドレスを選ぶ
@@ -1281,7 +1283,9 @@
   View3D.onDrag = () => { skip = Date.now() + 80; };
   Voice.alt = () => !!(G && G.trio && G.trio.turn === 1);   // 回答者2人：2人目の番は高い声
   View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) { caption('q', 'これはだれだ？'); if (!G.mirror) Voice.say('q.dare'); } }, Voice.left());   /* もう1人の回答者には持ち主から声が届くので、自分では言わない（二重になっていた） */ } };   // 声は切らない（言い終わってから「これはだれだ？」）
+  let noTap = 0;   // 画面が切りかわった直後のタップを捨てる（スキップのタップが次の画面のボタンに入らないように）
   document.addEventListener('click', e => {
+    if (Date.now() < noTap) { e.stopPropagation(); e.preventDefault(); return; }
     const b = e.target.closest('[data-a]');
     if (!b) {
       if (e.target === dlg) close();

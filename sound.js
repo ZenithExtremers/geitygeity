@@ -73,7 +73,8 @@
   function buf(k) {
     if (bufs[k]) return bufs[k];
     const [s, n] = toc[k];
-    return bufs[k] = new Promise((ok, ng) => ctx.decodeAudioData(pack.slice(s, s + n), ok, ng)).catch(() => { delete bufs[k]; });
+    const d = new Promise((ok, ng) => ctx.decodeAudioData(pack.slice(s, s + n), ok, ng)), to = new Promise(ok => setTimeout(() => ok(null), 3000));   /* 裏に回ったあと iPhone で読みこみが返ってこないことがある：3秒で見切る */
+    return bufs[k] = Promise.race([d, to]).then(b => { if (!b) delete bufs[k]; return b; }, () => { delete bufs[k]; });
   }
   const hush = w => { seq[w]++; (cur[w] || []).forEach(x => { try { x.stop(); } catch (_) { } }); cur[w] = []; };   // 待っている分も止める
   let endAt = 0, chain = Promise.resolve();
@@ -84,10 +85,10 @@
     log: [], load, set(v) { von = v; if (v) load(); else Voice.stop(); },
     stop() { hush('q'); hush('a'); hush('h'); hush('o'); hush('c'); hush('b'); endAt = 0; },
     onSay: null, has: k => !!(toc && toc[k]),
-    say(k, rate, raw) { { const t = performance.now(); if (k === Voice._lk && t - Voice._lt < 1200 && /^[qho]\./.test(k)) return Voice._lp; Voice._lk = k; Voice._lt = t; }   /* 同じセリフが続けて頼まれたら1回だけ（二重に聞こえるのを防ぐ） */ if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const p = Voice._lp = chain.then(() => Voice.say1(k, rate));   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
-    async say1(k, rate) {
+    say(k, rate, raw) { { const t = performance.now(); if (k === Voice._lk && t - Voice._lt < 1200 && /^[qho]\./.test(k)) return Voice._lp; Voice._lk = k; Voice._lt = t; }   /* 同じセリフが続けて頼まれたら1回だけ（二重に聞こえるのを防ぐ） */ if (!raw && Voice.alt && Voice.alt() && k.startsWith('a.') && toc && toc['b.' + k.slice(2)]) k = 'b.' + k.slice(2); if (Voice.onSay && !raw) Voice.onSay(k, rate); const snap = { ...seq }; const p = Voice._lp = chain.then(() => Promise.race([Voice.say1(k, rate, snap), new Promise(ok => setTimeout(() => ok(0), 4000))]));   /* 1つのセリフで止まって、後ろのセリフ・試合が全部止まらないように */   /* onSay は頼まれたときに（あとで呼ぶと、相手のセリフをまた送り返してしまう） */ chain = p.catch(() => { }); return p; },   // 言った順に1つずつ（同時に頼まれても重ならない）
+    async say1(k, rate, snap) {
       if (!rate && Voice.qRate && /^q\./.test(k)) rate = Voice.qRate() || rate;   // ティが出題者：キャラごとの声の高さ
-      const w = k[0]; if (!von) return; const id = seq[w], at = Date.now();   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
+      const w = k[0]; if (!von || document.hidden) return; const id = snap ? snap[w] : seq[w], at = Date.now(); if (id !== seq[w]) return;   /* 頼んだあとに止められていたら言わない（止まったあとで前の試合の声が鳴らないように） */   // 前の声は切らずに、言い終わるのを待ってから言う（急いでもセリフが重ならない・消えない）
       try {
         if (!ac()) return; await load(); if (Voice.obes && k.startsWith('a.') && toc && toc['ao.' + k.slice(2)]) k = 'ao.' + k.slice(2);   // ダイエット回：回答者の声をオベシティに
         if (!toc || !toc[k]) return;
@@ -95,7 +96,7 @@
         if (!b || id !== seq[w] || Date.now() - at > 1500) return;   // 読み込みが遅れたら、今さら言わない
         const s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = w === 'q' ? 1 : .8;
         s.buffer = b; if (rate && rate.fit) rate = Math.max(1, b.duration / rate.fit);   // fit：この秒数に収まるよう早送り
-        let wait = Math.max(0, endAt - Date.now()); if (wait > 1500 && LOW.test(k)) return; if (wait > 6000) return;   /* 声がたまりすぎたときは、今の声を切らずに新しい声を飛ばす（切ると出題者の返事やヒントが途中で消えていた） */   // 待ちが長すぎるときだけ、同じ人の前の声を切る
+        let wait = Math.max(0, endAt - Date.now()); if (wait > 1500 && LOW.test(k)) return; if (wait > 6000 && !/\.(hint|self)\./.test(k)) return;   /* 声がたまりすぎたときは、今の声を切らずに新しい声を飛ばす（切ると出題者の返事やヒントが途中で消えていた） */   // 待ちが長すぎるときだけ、同じ人の前の声を切る
         if (rate) s.playbackRate.value = rate; s.connect(g).connect(out()); s.start(ctx.currentTime + wait / 1000); Music.duck(b.duration + wait / 1000); (cur[w] = cur[w] || []).push(s); s.onended = () => { cur[w] = (cur[w] || []).filter(x => x !== s); }; endAt = Date.now() + wait + b.duration / (rate || 1) * 1000; Voice.log.push(k); if (Voice.log.length > 50) Voice.log.shift(); return b.duration;
       } catch (_) { }
     }
