@@ -99,6 +99,12 @@
       p('M22,52Q2,32 3,52Q-1,60 8,64Q8,74 24,69zM78,52Q98,32 97,52Q101,60 92,64Q92,74 76,69z', '#dff1ff', K, 2.4) + e(50, 58, 31, 31, '#fdfdff', K, 2.8) + eye.smile(11, 54) + m.u(67, 10, 9) + cheek('#ffa3b8', 65, 4) + halo(17)],
     ['stupidity', 'スチュピディティ', 'tok', 'おバカ', '何も考えていない。でも一番楽しそう。', () =>
       ball(Y, 33, 32, 61) + eye.dot(11, 58) + m.u(71, 13, 12) + p('M21,46Q22,22 50,22Q78,22 79,46Q50,36 21,46z', '#0a84ff', K, 2.6) + f('M38,24Q50,20 62,24L60,39Q50,37 40,39z', '#ff3b30') + p('M50,22V11', 'none', K, 3.4) + e(34, 10, 16, 4.5, '#34c759', K, 2.4) + e(66, 10, 16, 4.5, '#ff9500', K, 2.4) + c(50, 10, 4, W, K, 2.2)],
+    // 動画2125から
+    ['capity', 'キャピティ', 'tok', '帽子（造語）', '青い帽子が自慢。ヒントはたまにバカ。', s => ball(Y) + eye.dot(10, 54) + m.u(67, 15, 13) + (s && s.nocap ? '' : p('M19,44Q19,14 50,14Q81,14 81,44Q50,36 19,44z', '#1f5fd6', K, 2.6) + p('M20,44Q50,34 80,44Q84,50 76,51Q50,44 24,51Q16,50 20,44z', '#1449a8', K, 2.4) + p('M50,15V40M33,19Q38,30 36,41M67,19Q62,30 64,41', 'none', '#0d3a8a', 1.6) + c(50, 14, 3.2, '#1449a8', K, 1.8))],
+    ['glitchity', 'グリッチティ', 'tok', 'バグ（造語）', 'たまに画面からはみ出す。', () =>
+      pat('glitchity', Y, r(8, 30, 30, 7, '#3df2ff', 'none', 0, 0, 'opacity=".8"') + r(58, 46, 34, 6, '#ff3df2', 'none', 0, 0, 'opacity=".8"') + r(14, 70, 40, 5, '#3dff6a', 'none', 0, 0, 'opacity=".8"') + r(60, 76, 22, 8, '#3df2ff', 'none', 0, 0, 'opacity=".7"')) + r(2, 44, 16, 6, '#ff3df2') + r(84, 62, 14, 5, '#3df2ff') + r(76, 26, 10, 10, '#3dff6a', K, 1.6) + g('translate(3 0)', eye.dot(11, 52)) + p('M36,68h8v-3h10v3h10', 'none', K, 3.2)],
+    ['yashity', 'ヤシティ', 'tok', 'ヤシの木っぽさ（造語）', '頭のヤシから、たまにココナッツが落ちる。', () =>
+      ball('#e8b35a', 32, 32, 62) + p('M50,32Q34,14 12,22Q30,20 44,34zM50,32Q66,14 88,22Q70,20 56,34zM50,32Q40,6 22,6Q38,12 47,32zM50,32Q60,6 78,6Q62,12 53,32z', '#34c759', K, 2.2) + c(44, 33, 5, '#7a4a1e', K, 1.8) + c(56, 33, 5, '#7a4a1e', K, 1.8) + p('M28,52q8,3 16,0M56,52q8,3 16,0', 'none', '#a8742a', 2) + eye.dot(11, 58) + m.u(72, 11, 9)],
     ['subscribity', 'サブスクライビティ', 'tok', '登録（造語）', '「登録」すると白くなって、1回だけヒントをくれる。', s => {
       const on = s && s.on;
       return ball(on ? '#f4f4f6' : '#ff2d2d') + eye.dot(10, 50) + m.u(63, 11, 10) + c(80, 73, 16, on ? '#9aa0aa' : W, K, 2.8) + (on ? p('M72,73l6,7l10,-13', 'none', W, 4.6) : f('M75,64l14,9l-14,9z', '#ff2d2d'));
@@ -286,6 +292,8 @@
       p('M50,6v-0', 'none', K, 0) + obes('#b8c2cc', '#7d8792', p('M50,5v-4', 'none', K, 2.4) + c(50, 1, 2.6, '#ff3b30', K, 1.4) + r(36, 18, 28, 9, '#1c2230', K, 2, 3) + c(43, 22.5, 2.4, '#5ac8fa') + c(57, 22.5, 2.4, '#5ac8fa') + p('M41,33h18', 'none', K, 2.6))],
     ['cruelbesity', 'クルエルベシティ', 'besity', '怒ったふくよかさ（造語）', 'おなかがすくと、もっと怒る。', () =>
       p('M30,10q-6,-5 0,-9M70,10q6,-5 0,-9', 'none', W, 4) + obes('#e8322b', '#a51c17', p('M36,17L46,22M64,17L54,22', 'none', K, 3.4) + eye.dot(8, 26) + m.frown(37, 7, 7))],
+    ['uglybesity', 'アグリーオベシティ', 'besity', 'ぶさいくなふくよかさ（造語）', 'でこぼこの体。本人は気にしていない。', () =>
+      obes(Y, '#e8a800', '') + c(26, 60, 6, Y, K, 2.2) + c(74, 72, 7, Y, K, 2.2) + c(40, 14, 4, Y, K, 2) + c(64, 82, 5, Y, K, 2) + c(58, 34, 2.4, '#c98a00') + c(33, 22, 2, '#c98a00') + e(40, 25, 5, 3.4, K) + e(61, 22, 3, 5, K) + p('M40,36q6,-4 9,1t10,-2', 'none', K, 3)],
     ['gaybesity', 'ゲイベシティ', 'besity', '陽気なふくよかさ（造語）', '虹色の腹で、食べ物も明るくする。', () =>
       `<clipPath id="k-gb"><ellipse cx="50" cy="65" rx="35" ry="27"/><ellipse cx="50" cy="27" rx="25" ry="22"/></clipPath>` + obes(Y, '#e8a800', '') + `<g clip-path="url(#k-gb)" opacity=".85">${RB.map((x, i) => r(0, 6 + i * 13, 100, 13, x)).join('')}</g>` + p('M28,44Q50,56 72,44L67,76Q50,88 33,76z', W, K, 2.6) + e(50, 27, 25, 22, 'none', K, 2.8) + e(50, 65, 35, 27, 'none', K, 2.8) + eye.dot(9, 24) + m.u(32, 8, 8)],
     ['falsbesity', 'ファルベシティ', 'besity', 'うそのふくよかさ（造語）', '「ダイエット中」と言いながら食べている。', () =>
@@ -344,6 +352,7 @@
   // 登録ずみのサブスクライビティ（図鑑では同じ1体）
   BY.subscribed = { ...BY.subscribity, id: 'subscribed', name: '登録ずみサブスクライビティ' };
   BY.liked = { ...BY.likity, id: 'liked', name: 'ライクずみライク' };
+  BY.capless = { ...BY.capity, id: 'capless', name: 'キャップなしキャピティ', draw: () => BY.capity.draw({ nocap: 1 }) };   // キャップ没収（答えには出ない）
   // 10 ミーム画像ブロック：自作のネタ絵（実在のミーム画像は使わない）。答えには出ない。置くと出題者がツッコむ
   const JOKES = [
     ['jk_ham', 'ほお袋ハム', () => e(50, 62, 38, 32, '#e3b072', K, 2.8) + c(20, 30, 10, '#e3b072', K, 2.6) + c(80, 30, 10, '#e3b072', K, 2.6) + c(20, 31, 5, '#ffb3a8') + c(80, 31, 5, '#ffb3a8') + e(24, 68, 17, 15, '#f4d19c', K, 2.4) + e(76, 68, 17, 15, '#f4d19c', K, 2.4) + c(40, 50, 3.4, K) + c(60, 50, 3.4, K) + e(50, 60, 4, 3, '#ff8fa0', K, 1.6) + p('M45,66q5,4 10,0') + e(50, 74, 4.5, 6, '#7a4a1e', K, 1.8) + shine(36, 40)],
@@ -358,7 +367,7 @@
     return '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">' +
       CHARS.map(x => x.id === 'randomity'
         ? Array.from({ length: VARIANTS }, (_, v) => `<symbol id="c-randomity-${v}" viewBox="0 0 100 100">${x.draw({ v })}</symbol>`).join('')
-        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + ['subscribed', 'liked'].map(x => `<symbol id="c-${x}" viewBox="0 0 100 100">${BY[x].draw({ on: 1 })}</symbol>`).join('') + JOKES.map(x => `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + '</svg>';
+        : `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + ['subscribed', 'liked', 'capless'].map(x => `<symbol id="c-${x}" viewBox="0 0 100 100">${BY[x].draw({ on: 1 })}</symbol>`).join('') + JOKES.map(x => `<symbol id="c-${x.id}" viewBox="0 0 100 100">${x.draw({})}</symbol>`).join('') + '</svg>';
   }
   const svg = (id, v) => `<svg class="ch" viewBox="0 0 100 100" aria-hidden="true"><use href="#c-${id}${id === 'randomity' ? '-' + (v || 0) % VARIANTS : ''}"/></svg>`;
 

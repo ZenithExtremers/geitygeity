@@ -242,6 +242,19 @@ for cid, L in HINTS.items():
     for n, (col, t) in enumerate(L): clips[f'q.hint.{cid}.{n}'] = say('q', t, 1.1, 1 + UP); clips[f'c.hint.{cid}.{n}'] = say('a', t, 1.2, 4)
 clips['q.noans'] = say('q', '教えるわけないでしょ。', 1.15, UP)
 clips['q.norich'] = say('q', 'お金じゃ教えないよ。', 1.15, UP)
+# 動画2125：キャピティ（助っ人）・キャップ没収・段がたくさん・返事の追加・ズルしたのに負け
+clips['a.help.capity'] = say('a', 'キャピティ。ヒントちょうだい？', ask=True)
+for k, t in [('ok', 'もちろん！'), ('b1', '絵文字だよ。'), ('b2', 'えーと、ティだよ。'), ('b3', 'たぶん、丸いやつだよ。'), ('b4', 'なんか、いるよ。'), ('why', 'なんで？'), ('e', 'えー！？'), ('thx', 'ありがと！')]:
+    clips['h.cp.' + k] = say('h', t, 1.15, HE, '？' in t)
+clips['a.capoff'] = say('a', 'バカだから。キャップ没収！', 1.15)
+clips['a.capback'] = say('a', 'キャップ、返すよ。', 1.15)
+clips['q.tsuzuki'] = say('q', 'まだ続きがあるんだよ。', 1.15, UP)
+clips['a.r.aru'] = say('a', 'あるんだ！？', 1.15, 0, True)
+clips['q.nobore'] = say('q', '登ってきな！', 1.15, UP)
+clips['q.hanbun'] = say('q', '半分しか合ってないじゃん。', 1.15, UP)
+clips['q.nani'] = say('q', '何を当ててんの？', 1.15, UP, True)
+clips['q.zurumake'] = say('q', 'ズルしたのに、勝ってないじゃん！', 1.15, UP)
+for cid, name, cat in chars: clips[f'q.igai.{cid}'] = say('q', 'うん、' + name + '以外は合ってるよ。', 1.2, UP)
 VB, VJ = os.path.join(ROOT, 'voices.bin'), os.path.join(ROOT, 'voices.json')
 old, otoc, man = b'', {}, {}
 if os.path.exists(VB):
