@@ -255,6 +255,16 @@ clips['q.hanbun'] = say('q', '半分しか合ってないじゃん。', 1.15, UP
 clips['q.nani'] = say('q', '何を当ててんの？', 1.15, UP, True)
 clips['q.zurumake'] = say('q', 'ズルしたのに、勝ってないじゃん！', 1.15, UP)
 for cid, name, cat in chars: clips[f'q.igai.{cid}'] = say('q', 'うん、' + name + '以外は合ってるよ。', 1.2, UP)
+# 動画のセリフの洗い出し（12/19）：出題者の返事・つっこみ・勝利宣言、カンニングの図解
+for k, t, ask in [('fusei', 'それ不正解だよ。', 0), ('attenai', '合ってない、それ。', 0), ('ikkomo', '一個も合ってないじゃん！', 0), ('futatsu', '二つ正解。', 0), ('kokoja', 'そう、ここじゃない。', 0), ('magyaku', 'それ、真逆だよ。', 0),
+                  ('iwarete', 'おい！！それ、あいつに言われて置いたのかよ。', 1), ('hanande', 'はぁ、なんで？', 1), ('muri', 'これ全部当てるとか、絶対無理だろ、マジで。', 0), ('arienai', 'ありえないって。', 0), ('ippen', 'いっぺんに当ててみなよ。', 0),
+                  ('shichimatta', '正解しちまったけど、まだ終わりじゃねぇからな。', 0), ('mottoaru', 'でも、まだもっとあるよ！！', 0), ('kachida', '勝ちだ！', 0), ('omaekachi', 'お前の勝ちだ！', 0), ('omaemake', 'お前の負け！', 0), ('zurudaro', 'ズルしてるだろ！', 0),
+                  ('d.potato', 'ポテト好きなんだよね。', 0), ('d.oosugi', 'もうやめろ、多すぎだろ。', 0), ('d.hashi', '橋、渡れないだろ。', 0)]:
+    clips['q.' + k] = say('q', t, 1.15, UP, bool(ask))
+for n in range(4, 9): clips[f'q.yamero.{n}'] = say('q', f'やめろって！{n}個も正解してんのに。', 1.2, UP)
+clips['q.zurumada'] = say('q', 'ズルしたのに、まだ勝ってないじゃん！！', 1.15, UP)
+clips['a.orekachi'] = say('a', 'オレの勝ち！！', 1.15)
+for cid, name, cat in chars: clips[f'a.wakaru.{cid}'] = say('a', 'わかる、' + name + 'だ！！', 1.15)
 VB, VJ = os.path.join(ROOT, 'voices.bin'), os.path.join(ROOT, 'voices.json')
 old, otoc, man = b'', {}, {}
 if os.path.exists(VB):

@@ -578,8 +578,8 @@
       const d = cfg.shape === 'line' ? Math.abs(q.x - W / 2) : Math.hypot(q.x - W / 2, q.y - H * .5); if ((!isQ() || it.bad) && d < best && q.x > -w / 2 && q.x < W + w / 2) { best = d; pick = i; }
     });
     target(pick);
-    { const cb = stage.querySelectorAll('.capb'); if (cb.length !== L.length) { cb.forEach(e => e.remove()); L.forEach((_, i) => { const e = document.createElement('button'); e.className = 'capb'; e.dataset.a = 'cheat'; e.dataset.i = i; e.setAttribute('aria-label', '手前の床を壊してのぞく'); stage.appendChild(e); }); }
-      stage.querySelectorAll('.capb').forEach((el, i) => { const it = L[i], ok = it && st && st.cheat && it.o && cfg.peek == null && !isQ(); if (!ok) { el.style.display = 'none'; return; } const p = it.g.position, q = project(p.x, p.y, p.z + 1.05); if (q.d < .2) { el.style.display = 'none'; return; } el.style.display = ''; const w = Math.max(26, q.px * .9); place(el, q.x, q.y, w, 61, Math.max(18, q.px * .22)); }); }   // 中身が入ったマスの上のブロックだけ、タップで壊せる
+    { const cb = stage.querySelectorAll('.capb'); if (cb.length !== L.length) { cb.forEach(e => e.remove()); L.forEach((_, i) => { const e = document.createElement('button'); e.className = 'capb'; e.dataset.a = 'cheat'; e.dataset.i = i; e.setAttribute('aria-label', '下のブロックを壊してのぞく'); stage.appendChild(e); }); }
+      stage.querySelectorAll('.capb').forEach((el, i) => { const it = L[i], ok = it && st && st.cheat && !it.o && !(st.kept && st.kept[i]) && cfg.peek == null && !isQ(); if (!ok) { el.style.display = 'none'; return; } const p = it.g.position, q = project(p.x, p.y + .5, p.z); if (q.d < .2) { el.style.display = 'none'; return; } el.style.display = ''; const w = Math.max(26, q.px * .9); place(el, q.x, q.y, w, 61, Math.max(18, q.px * .22)); }); }   // 中身が入ったマスの上のブロックだけ、タップで壊せる
     { let rt = stage.querySelector('.rivtag'); const on = riv && riv.p && !isQ() && !cfg.duel;   // もう1人の回答者：見えるときは頭の上に札、見えないときは画面のはしに矢印（タップでそっちを向く）
       if (on && !rt) { rt = document.createElement('button'); rt.className = 'rivtag'; rt.type = 'button'; rt.onclick = e => { e.stopPropagation(); if (!riv) return; const p = riv.o.position; me.yaw = Math.atan2(-(p.x - me.x), -(p.z - me.z)); wake(300); }; stage.appendChild(rt); }
       if (rt) { rt.hidden = !on; if (on) { const p = riv.o.position, q = project(p.x, 2.05, p.z), out = q.d < .3 || q.x < 30 || q.x > W - 30 || q.y < 10 || q.y > H - 10;
@@ -843,12 +843,13 @@
     get botFlat() { return !!(riv && clock < riv.flatT); },
     rival(p, c) { if (!cfg || !world) return; if (!riv || riv.c !== c) { if (riv) drop(riv.o); riv = { o: person(c), c, flatT: -9, punch: -9 }; world.add(riv.o); riv.o.position.set(p[0], 0, p[2]); } riv.p = p; wake(300); },
     rivalPunch() { if (riv) riv.punch = clock; wake(300); },
-    breakCap(i, id) { const it = items[i]; if (!it || !it.o || cfg.peek) return; const p = it.g.position, hz = p.z + 1.05, y0 = p.y; cfg.peek = i;   // カンニング（動画2125）：マスの手前の床を壊すと、穴の下に答えがのぞく
-      burst(p.x, y0, hz, 1); bang('brk'); const dk = new T.MeshBasicMaterial({ color: 0x15171c, depthTest: false }), wl = new T.MeshBasicMaterial({ color: 0x3a3f47, depthTest: false }), pit = new T.Group();
-      const add = (w, h, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.renderOrder = 8; pit.add(b); };
-      add(.9, .02, .9, dk, 0, -1.2, 0); add(.04, 1.2, .9, wl, -.45, -.6, 0); add(.04, 1.2, .9, wl, .45, -.6, 0); add(.9, 1.2, .04, wl, 0, -.6, -.45); add(.9, 1.2, .04, dk, 0, -.6, .45);
-      pit.position.set(p.x, y0, hz); world.add(pit); const f = figure(id, 0, .62); f.position.set(p.x, y0 - 1.15, hz); f.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; } o.renderOrder = 9; }); world.add(f); cfg.pit = [pit, f];   /* 床の下は見えないので、穴と中の答えは手前に描く */
-      me.pitch = Math.min(me.pitch, -.8); wake(1500); },
+    breakCap(i, id) { const it = items[i]; if (!it || it.o || cfg.peek != null) return; const p = it.g.position, y0 = p.y, nb = cfg.nA, yb = nb ? nb.bot + .02 : y0 - 1.2; cfg.peek = i;   // カンニング（動画2125・図解）：空いたマスの下のブロックを壊すと、下の答えの列が直接見える
+      burst(p.x, y0, p.z, 1); bang('brk'); const dk = new T.MeshBasicMaterial({ color: 0x15171c, depthTest: false }), wl = new T.MeshBasicMaterial({ color: 0x3a3f47, depthTest: false }), pit = new T.Group(), h = y0 - yb + .1;
+      const add = (w, hh, d, m, x, y, z) => { const b = new T.Mesh(new T.BoxGeometry(w, hh, d), m); b.position.set(x, y, z); b.renderOrder = 8; pit.add(b); };
+      add(.92, .02, .92, dk, 0, -h, 0); add(.04, h, .92, wl, -.46, -h / 2, 0); add(.04, h, .92, wl, .46, -h / 2, 0); add(.92, h, .04, wl, 0, -h / 2, -.46); add(.92, h, .04, dk, 0, -h / 2, .46);
+      pit.position.set(p.x, y0 + .01, p.z); world.add(pit); const f = figure(id, 0, .9); f.position.set(p.x, yb, p.z); f.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.depthTest = false; } o.renderOrder = 9; }); world.add(f); cfg.pit = [pit, f];   /* 壊した穴から、下に並んでいる本物の答えが見える（床の下なので手前に描く） */
+      me.pitch = Math.min(me.pitch, -.75); wake(1500); },
+    peekClose() { if (cfg && cfg.pit) { cfg.pit.forEach(drop); cfg.pit = null; wake(100); } },
     // 殴る：前にいて近ければ、飛ばす向きを返す
     punch() { punchT = clock; wake(300); if (!riv || !riv.p || isQ()) return null; const dx = riv.p[0] - me.x, dz = riv.p[2] - me.z, d = Math.hypot(dx, dz); if (d > 1.8 || d < .01) return null; const f = (dx * -Math.sin(me.yaw) + dz * -Math.cos(me.yaw)) / d; return f > .45 ? [dx / d, dz / d] : null; },
     knock(dx, dz) { kn.x = dx * 7.5; kn.z = dz * 7.5; if (!me.y) { me.vy = 4.2; me.y = .001; } wake(900); },

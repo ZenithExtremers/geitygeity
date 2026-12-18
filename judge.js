@@ -42,7 +42,7 @@
   const line = (hit, n) => LINES[lineKey(hit, n)];
 
   // 動画モードの返事。before＝前から正解して残っているマス。置いていないマス(null)があってもいい
-  const TALK = { thatok: 'それ正解だよ。', chigau: '違う！', cnt: '〇個正解！', not: '〇じゃない', there: '〇はあるけど、そこじゃない', right: '全部正解してるじゃん！', eat: 'それ食えねぇって！', igai: 'うん、〇以外は合ってるよ' };
+  const TALK = { thatok: 'それ正解だよ。', chigau: '違う！', cnt: '〇個正解！', not: '〇じゃない', there: '〇はあるけど、そこじゃない', right: '全部正解してるじゃん！', eat: 'それ食えねぇって！', igai: 'うん、〇以外は合ってるよ', yamero: 'やめろって！〇個も正解してんのに' };
   function reply(answer, guess, before) {
     const r = judge(answer, guess), put = guess.map((x, i) => i).filter(i => guess[i] && !(before && before[i]));
     const hit = put.filter(i => r.marks[i] === 'hit').length, kinds = [...new Set(put.map(i => base(guess[i])))];
