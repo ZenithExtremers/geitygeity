@@ -140,6 +140,7 @@
   }
   const VOL = { game: .3, menu: .24, chase: .26 }; let pick1 = 'own', vmul = 1;   // pick1：試合中以外の曲（own＝自作の曲、idk＝I Don't Know）。vmul：音量の段階
   const vol = t => (VOL[t === 'menu' && pick1 === 'own' ? 'game' : t] || .25) * vmul;
+  let st0 = 0;   // 今の曲を流しはじめた時刻（逃げるモードの一周ボーナス）
   window.Music = {
     set(v) { mOn = v; if (v && want) this.play(); if (!v) this.halt(); },
     // which：'game'＝試合中の自作曲、'menu'＝それ以外（スエノブ「I Don't Know」）。省略すると今の曲
@@ -151,7 +152,7 @@
         if (my === 'chase') b = await loadChase(); else if (my === 'menu' && pick1 === 'idk') b = await loadMenu(); else { song = song || compose(); b = await song; }
         if (!want || !mOn || src || track !== my) return;
         mGain = ctx.createGain(); mGain.gain.value = 0; src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(mGain).connect(ctx.destination);
-        const t = Math.max(ctx.currentTime, from); src.start(t); mGain.gain.setValueAtTime(0, t); mGain.gain.linearRampToValueAtTime(vol(my), t + .6);
+        const t = Math.max(ctx.currentTime, from); src.start(t); st0 = t; mGain.gain.setValueAtTime(0, t); mGain.gain.linearRampToValueAtTime(vol(my), t + .6);
       } catch (_) { }
     },
     hold(sec) { from = ac() ? ctx.currentTime + sec : 0; },   // この秒数がたつまで始めない
@@ -161,6 +162,7 @@
     song(w) { const n = w === 'idk' ? 'idk' : 'own'; if (n === pick1) return; pick1 = n; if (track === 'menu' && src) { this.halt(); if (want) this.play(); } },
     // 音量：1〜5段階（3がふつう）
     vol(n) { vmul = [0, .35, .65, 1, 1.4, 1.85][n] || 1; if (mGain && src && ctx) { const t = ctx.currentTime; mGain.gain.cancelScheduledValues(t); mGain.gain.setTargetAtTime(vol(track), t, .05); } },
+    laps() { return src && track === 'chase' && ctx ? Math.floor(Math.max(0, ctx.currentTime - st0) / src.buffer.duration) : null; },   // 逃げるモードの曲が何周したか（流れていなければ null）
     get on() { return !!src; }, get track() { return track; }, get pick() { return pick1; }
   };
   // 音は最初にさわってからしか鳴らせないので、さわったら流しはじめる

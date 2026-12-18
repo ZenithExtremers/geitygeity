@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.65.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.66.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -1051,25 +1051,29 @@
   /* ---------- 5 ヴェリティから逃げる ---------- */
   let CHg = null;   // { punish: 罰ゲーム, g: 元のゲーム }
   const CH_FX = { 'はしれ': '速くなった！', 'まって': 'ヴェリティが止まった！', 'たすけて': 'ヴェリティを押し戻した！', 'あぶない': '危ない床が光る！', 'さよなら': '大きく引き離した！', 'にげろ': 'つかまらない！', 'こわい': 'ヴェリティが見えない…', 'いそげ': '加速の床が増えた！' };
-  const chWs = ws => ws.map(q => `<span class="chw1" style="--c:${q.col}">${[...q.w].map((ch, i) => i < q.n ? `<b>${ch}</b>` : `<i>${i === q.n ? ch : '？'}</i>`).join('')}</span>`).join('');   // エンドレス：3つの言葉。次に取る字だけ見せる
   function chase(punish, endless) {
     stop(); const g = G; CHg = { punish: !!punish, g, endless: !!endless }; if (!punish) Rec.start();
     show('chase', head(punish ? '罰ゲーム' : 'ヴェリティから逃げろ') + `<div class="stage fp chase${endless ? ' endl' : ''}" id="stage"><div class="chbar"><i id="chp"></i><span>ゴール</span></div><p class="chnear" id="chn"></p><p class="chword" id="chw"></p><p class="chfx" id="chf"></p><p class="chcount" id="chc"></p><div class="chrear" aria-hidden="true"><span>うしろ</span></div><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><div class="cap" id="cap" aria-live="polite"></div></div><p class="note chhelp">スティックで走る・ジャンプで跳ぶ。ネタの壁は跳びこえ、ネタの床はすぐ落ちる。巨大ヴェリティにつかまる前にゴールへ！</p>`);
     const st = $('#stage'); View3D.calm(); View3D.mount(st);
-    later(() => { const e = $('#chw'), w = View3D.chaseWord && View3D.chaseWord(); if (e && w) e.innerHTML = Array.isArray(w) ? chWs(w) : [...w].map(() => '<i>？</i>').join(''); }, 50);
     View3D.chase({ skin: askin(), endless: !!endless, on: (k, v) => {
+      if (k === 'prog' && CHg) { const ml = Music.laps(), lp = ml != null && Music.track === 'chase' ? ml - (CHg.lb != null ? CHg.lb : (CHg.lb = Math.min(ml, CHg.lap || 0))) : Math.floor(View3D.chaseRunT() / 48.04);   // BGMが一周するごとにボーナス（曲が止まっていれば走った時間で数える）
+        if (lp > (CHg.lap || 0)) { CHg.lap = lp; View3D.chasePush(); confetti(1); snd('pinpon'); Rec.mark('一周した', 3, 3); const e = $('#chf'); if (e) { e.textContent = lp > 1 ? `${lp}周した！ ヴェリティを引き離した` : '一周した！ ヴェリティを引き離した'; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(e._t); e._t = setTimeout(() => { e.textContent = ''; }, 3500); } } }
       if (k === 'count') { const e = $('#chc'); if (e) { e.textContent = v > 0 ? v : 'にげろ！'; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); if (!v) later(() => { if (e) e.textContent = ''; }, 900); } snd(v > 0 ? 'tap' : 'go'); return; }
       if (k === 'prog' && v.m != null) { CHg.m = v.m; const b = $('#chp'), sp = $('.chbar span'), n = $('#chn'); if (b) b.style.width = '0'; if (sp) sp.textContent = v.m + 'm'; if (n) { n.textContent = v.d < 4 ? 'うしろ！' : ''; n.classList.toggle('on', v.d < 4); } return; }
       if (k === 'prog') { const b = $('#chp'), n = $('#chn'); if (b) b.style.width = Math.round(v.p * 100) + '%'; if (n) { n.textContent = v.d < 4 ? 'うしろ！' : ''; n.classList.toggle('on', v.d < 4); } return; }
       if (k === 'talk') { cap1('h', `ヴェリティ「${v[0]}」`); Voice.say(v[1]); return; }
-      if (k === 'letter' && v.ws) { const e = $('#chw'); if (e) e.innerHTML = chWs(v.ws); snd(v.done ? 'pinpon' : 'pon'); return; }
       if (k === 'fx') { CHg.made = (CHg.made || 0) + 1; const t = CH_FX[v] || ''; snd(v === 'こわい' ? 'zero' : 'go'); const e = $('#chf'); if (e) { e.textContent = `「${v}」${t}`; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(e._t); e._t = setTimeout(() => { e.textContent = ''; }, 5000); } return; }
-      if (k === 'letter') { CHg.w = v; const e = $('#chw'); if (e) e.innerHTML = [...v.w].map((ch, i) => i < v.n ? `<b>${ch}</b>` : '<i>？</i>').join(''); if (v.n === v.w.length) { snd('pinpon'); cap1('a', `「${v.w}」ができた！`); } else snd('pon'); return; }
+      if (k === 'letter') { const e = $('#chw'); if (e) e.innerHTML = v.hand.map(ch => `<b>${ch}</b>`).join('');   // 取った字（手もち）だけ見せる
+        if (v.done) { (CHg.words = CHg.words || []).push(v.done); snd('pinpon'); if (!CHg.endless) { const f = $('#chf'); if (f) { f.textContent = `「${v.done}」ができた！ +${v.done.length * 100}点`; f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop'); clearTimeout(f._t); f._t = setTimeout(() => { f.textContent = ''; }, 3000); } } } else snd('pon'); return; }
       if (k === 'fall') { snd('zero'); return; }
       if (k === 'escape') { Rec.mark('にげきった', 4, 4); snd('win'); confetti(2); cap1('a', 'にげきった！'); Voice.say('a.r.yossha'); later(() => chaseEnd(true), 4200); return; }
       if (k === 'caught') { Rec.mark('つかまった', 3, 6); snd('scream'); cap1('h', 'ヴェリティ「つかまえた」'); Voice.say('h.ch.tsukamaeta'); return; }
       if (k === 'dark') { st.classList.add('dark'); snd('laugh'); const sk = () => { if (!CHg) return; noTap = Date.now() + 600; chaseEnd(false); }; st.addEventListener('pointerdown', sk, { once: true }); later(sk, 5200); const tip = document.createElement('p'); tip.className = 'chskip'; tip.textContent = 'タップでスキップ'; st.appendChild(tip); return; }   // 骸骨ダンスはタップで飛ばせる
     } });
+  }
+  function chPts(rows, pt, best) {   // エンドレスの結果：距離の記録を見せてから、点数に直す
+    const e = $('#chpts'); if (!e) return; e.innerHTML = rows.filter(Boolean).map(([t, v]) => `<p class="note">${t} … ${v}点</p>`).join('') + `<p class="big2">0点</p><p class="note">${best}</p>`;
+    const b = e.querySelector('.big2'), t0 = performance.now(), go = () => { const k = Math.min(1, (performance.now() - t0) / 900); if (!b.isConnected) return; b.textContent = Math.round(pt * k) + '点'; if (k < 1) requestAnimationFrame(go); else snd('pinpon'); }; go();
   }
   function chasePick() {   // 逃げるモード：ゴールまで／エンドレスを選ぶ
     show('result', head('ヴェリティから逃げろ') + `<div class="mid"><p class="big">ヴェリティから逃げろ</p><p class="note">エンドレスの最高記録：${S.chaseBest ? S.chaseBest + 'm' : 'まだなし'}</p></div><div class="col"><button class="b main" data-a="chaseRun">ゴールまで逃げる</button><button class="b main" data-a="chaseEndless">エンドレス（どこまで逃げられるか）</button><button class="b" data-a="home">タイトル</button></div>`);
@@ -1078,8 +1082,10 @@
     if (!CHg) return; View3D.chaseEnd(); const c = CHg; CHg = null; if (!(c && c.punish)) Rec.finish(ok => { if (ok) offerRec(); });
     if (c && c.punish && c.g) { G = c.g; if (win) { G.win = true; G.rev = true; } return result(); }   // 罰ゲーム：逃げ切れたら逆転勝利
     if (c && c.endless) { const m = c.m || 0, nb = m > (S.chaseBest || 0); if (nb) { S.chaseBest = m; save(); }
-      return show('result', `<div class="mid"><p class="big">${m}m 逃げた</p><p>${nb ? '最高記録！' : `最高記録 ${S.chaseBest || 0}m`}</p>${c.made ? `<p class="note">できた言葉：${c.made}個</p>` : ''}</div><div class="col"><button class="b main" data-a="chaseEndless">もう一回（エンドレス）</button><button class="b" data-a="chaseRun">ゴールまで逃げる</button><button class="b" data-a="home">タイトル</button></div>`); }
-    show('result', `<div class="mid"><p class="big">${win ? 'にげきった！' : 'つかまった…'}</p><p>${win ? '巨大ヴェリティから逃げ切った' : '暗い空間で骸骨が踊っている…'}</p>${c && c.w ? `<p class="note">文字ボーナス：${c.w.n === c.w.w.length ? `「${c.w.w}」完成！ +${c.w.n * 100}点` : `${c.w.n}文字（+${c.w.n * 100}点）`}</p>` : ''}</div><div class="col"><button class="b main" data-a="chaseRun">もう一回</button><button class="b" data-a="chaseEndless">エンドレス</button><button class="b" data-a="home">タイトル</button></div>`);
+      const pt = m * 10 + (c.lap || 0) * 1000 + (c.made || 0) * 200, nbp = pt > (S.chaseBestPt || 0); if (nbp) { S.chaseBestPt = pt; save(); }   // 距離のあとで点数に直す（一周しても距離は増やさない）
+      later(() => chPts([[`距離 ${m}m × 10`, m * 10], c.lap ? [`一周ボーナス ×${c.lap}`, c.lap * 1000] : null, c.made ? [`できた言葉 ×${c.made}`, c.made * 200] : null], pt, nbp ? '点数の最高記録！' : `点数の最高記録 ${S.chaseBestPt}点`), 900);
+      return show('result', `<div class="mid"><p class="big">${m}m 逃げた</p><p>${nb ? '最高記録！' : `最高記録 ${S.chaseBest || 0}m`}</p><div class="chpts" id="chpts"></div></div><div class="col"><button class="b main" data-a="chaseEndless">もう一回（エンドレス）</button><button class="b" data-a="chaseRun">ゴールまで逃げる</button><button class="b" data-a="home">タイトル</button></div>`); }
+    show('result', `<div class="mid"><p class="big">${win ? 'にげきった！' : 'つかまった…'}</p><p>${win ? '巨大ヴェリティから逃げ切った' : '暗い空間で骸骨が踊っている…'}</p>${c && c.words && c.words.length ? `<p class="note">できた言葉：${c.words.map(w => `「${w}」`).join('')} +${c.words.join('').length * 100}点</p>` : ''}${c && c.lap ? `<p class="note">一周ボーナス ×${c.lap}：+${c.lap * 1000}点</p>` : ''}</div><div class="col"><button class="b main" data-a="chaseRun">もう一回</button><button class="b" data-a="chaseEndless">エンドレス</button><button class="b" data-a="home">タイトル</button></div>`);
   }
 
   /* ---------- 2人 ---------- */
