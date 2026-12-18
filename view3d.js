@@ -181,9 +181,9 @@
       if (kind === 'push') { const sd = Math.random() < .5 ? -1 : 1, pm = new T.Mesh(new T.BoxGeometry(ww, .8, .9), new T.MeshLambertMaterial({ color: 0x7a5cff })); g.add(pm); p.pu = { m: pm, sd, ph: Math.random() * 6, w: ww }; }   /* 押し出してくる壁：横から出てきて床から押し落とす */
       if (kind === 'conv') { const ar = new T.Group(); for (let k = 0; k < 4; k++) [-1, 1].forEach(q => { const b = new T.Mesh(new T.BoxGeometry(.5, .05, .12), new T.MeshBasicMaterial({ color: 0xffd60a })); b.position.set(q * .16, 0, k * .6); b.rotation.y = q * .7; ar.add(b); }); ar.position.set(p.x, p.y + .03, p.z - .9); g.add(ar); p.deco = ar; p.cv = ar; }   /* 後ろ向きのベルトコンベア：ヴェリティの方へ運ばれる */
     };
-    const NEW = ['blink', 'elev', 'push', 'conv'];
-    const pickKind = lane => { const gr = Math.random(); if (lane) return gr < .12 ? 'fall' : gr < .2 ? 'wall' : gr < .3 ? 'dash' : gr < .38 ? 'move' : gr < .62 ? NEW[Math.floor(Math.random() * 4)] : 'norm';
-      return n % 7 === 3 ? 'wall' : n % 7 === 5 ? 'fall' : n % 9 === 0 ? 'wide' : n < 3 ? 'norm' : gr < .1 ? 'move' : gr < .17 ? 'spring' : gr < .24 ? 'dash' : gr < .31 ? 'sweep' : gr < .5 ? NEW[Math.floor(Math.random() * 4)] : 'norm'; };   /* ギミックの床は、ふつうの床の半分ほどに */
+    const NEW = ['elev', 'push', 'conv'];   /* 消えては現れる床（blink）はナギの指示でなし */
+    const pickKind = lane => { const gr = Math.random(); if (lane) return gr < .12 ? 'fall' : gr < .2 ? 'wall' : gr < .3 ? 'dash' : gr < .38 ? 'move' : gr < .62 ? NEW[Math.floor(Math.random() * NEW.length)] : 'norm';
+      return n % 7 === 3 ? 'wall' : n % 7 === 5 ? 'fall' : n % 9 === 0 ? 'wide' : n < 3 ? 'norm' : gr < .1 ? 'move' : gr < .17 ? 'spring' : gr < .24 ? 'dash' : gr < .31 ? 'sweep' : gr < .5 ? NEW[Math.floor(Math.random() * NEW.length)] : 'norm'; };   /* ギミックの床は、ふつうの床の半分ほどに */
     // 分かれ道：2本か3本にわかれて、少し先の広い床で合流する。道ごとの中身はランダム
     const branch = () => {
       const L = Math.random() < .5 ? 2 : 3, sep = L === 3 ? 3.3 : 3.6, cx = Math.max(-1, Math.min(1, x)), y0 = y, z0 = z, len = rnd(11, 16), ends = [];
