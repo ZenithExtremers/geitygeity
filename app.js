@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.68.0', KEY = 'geitygeity.v1';
+  const VERSION = '2.68.1', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -640,7 +640,7 @@
   const FP = (n, cls, slots, name0, name = G && G.duel ? (G.duel.on ? '相手' : 'CPU') : name0) => `<div class="stage fp ${cls}" id="stage" style="--n:${n}"><span class="tag">${name}</span>${slots}${helper()}<button class="goto" data-a="next" hidden></button><div class="stick" aria-hidden="true"><i></i></div><button class="round jump1" aria-label="ジャンプ">ジャンプ</button><button class="round emo1" data-a="emo1" aria-label="エモート">エモート</button><div class="emoRing" hidden>${EMO.map(([k, t], i) => `<button data-a="emo" data-k="${k}" style="--a:${i * 45}deg">${t}</button>`).join('')}</div><button class="cam1" data-a="cam1" aria-label="視点の切りかえ">${View3D.tps ? '三人称' : '一人称'}</button>${fight()}${sniffBtn()}${talkBtn()}<div class="cross"></div><div class="cap" id="cap" aria-live="polite"></div></div>`;
   function enter(gone) { const el = $('#stage'); if (!el.classList.contains('fp')) return; View3D.calm(); View3D.mount(el); v3(true); if (gone && gone.length) View3D.breaks(gone); }
   function caption(who, t) { if (who === 'q' && G && G.host && HOSTS[G.host] && typeof t === 'string' && t !== HOSTS[G.host].hi) t = HOSTS[G.host].tone(t); if (G && G.mode === 3) On.cap(who, t); if ($('.stage.fp') && (G && G.duel ? who === 'c' : who === 'q')) View3D.talk(); const c = $('#cap'); if (c) { c.innerHTML = capHtml(who, t); capOff(); } }
-  let hintHold = null; const capHtml = (who, t) => (hintHold && Date.now() < hintHold.until ? `<span class="${hintHold.who} hold">${hintHold.t}</span>` : '') + `<span class="${who}">${t}</span>`;   /* ヒントは少しのあいだ字幕に残す（置いたブロックの名前で消えないように） */
+  let hintHold = null; const capHtml = (who, t) => (hintHold && Date.now() < hintHold.until ? `<span class="${hintHold.who} hold">ヒント：${hintHold.t.replace(/<br>/g, '')}</span>` : '') + `<span class="${who}">${t}</span>`;   /* ヒントは少しのあいだ字幕に残す（置いたブロックの名前で消えないように） */
   const holdHint = (who, t) => { hintHold = { who, t, until: Date.now() + Math.max(7000, t.length * 300) }; };
   // 字幕はしばらくしたら消す（新しい字幕が出たら、その分だけ延びる）
   let capT = 0; const capOff = () => { clearTimeout(capT); const c = $('#cap'), h = c && c.innerHTML; capT = setTimeout(() => { const d = $('#cap'); if (d && d.innerHTML === h) d.innerHTML = ''; }, Math.max(2600, (c ? c.textContent.length : 0) * 160, hintHold ? hintHold.until - Date.now() : 0)); };
@@ -842,7 +842,8 @@
       .then(() => G === g && me && $('.stage.fp') && !G.fin && !g.gi && Math.random() < .3 && (View3D.fall(), talks([['a', '勝ちぃぃぃ！', 'a.kachii']], g)).then(() => sleep(700))).then(() => { if (G === g && $('.stage.fp') && !G.fin) { View3D.wide(); return sleep(2300); } if (G === g && G.fin) return sleep(1200); /* 隣の部屋で勝ったときは寄ったまま（遠くの棚へ飛ばない） */ }).then(() => { if (G === g) result(); });   // 落ちながら「勝ちぃぃ！」、最後に棚の全体（完成ショット）   // 負けたCPUの言い訳   // 「キミの勝ち完全勝利だおめでとう」を間なしで1つの声で
     }, wait + Sound.SWELL * 1000 + 100);
   }
-  const lose = () => { Rec.mark('負け…', 3, 5); if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); const zuru = G && (G.cheat || G.hint) && !G.duel && G.mode === 1; later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Promise.resolve(Voice.say('q.end')).then(d => (zuru || G.mode === 1) && wait1(d, .8)).then(() => { if (!zuru && G && G.mode === 1 && !G.duel && Math.random() < .3) { subtitle('お前の負け！', 0); Voice.say('q.omaemake'); } if (zuru) { subtitle('ズルしたのに、<br>勝ってないじゃん！', 0); Voice.say('q.zurumake'); } }); }, 1900);   // 動画2125：カンニングやヒントを使って負けたら const pun = $('.stage.fp') && G.mode === 1 && !G.duel && !G.bot && !REP && Math.random() < .2;   // 5 罰ゲーム：たまにヴェリティから逃げる（逃げ切れたら逆転勝利）
+  const lose = () => { Rec.mark('負け…', 3, 5); if (G && G.shape === 'stack' && G.burn >= 3) return burnLose(); busy = true; lock(); const zuru = G && (G.cheat || G.hint) && !G.duel && G.mode === 1; later(() => { subtitle('そこまで！', 0); snd('lose'); On.snd('lose'); Promise.resolve(Voice.say('q.end')).then(d => (zuru || G.mode === 1) && wait1(d, .8)).then(() => { if (!zuru && G && G.mode === 1 && !G.duel && Math.random() < .3) { subtitle('お前の負け！', 0); Voice.say('q.omaemake'); } if (zuru) { subtitle('ズルしたのに、<br>勝ってないじゃん！', 0); Voice.say('q.zurumake'); } }); }, 1900);   /* 動画2125：カンニングやヒントを使って負けたら */
+    const pun = $('.stage.fp') && G.mode === 1 && !G.duel && !G.bot && !REP && Math.random() < .2;   // 5 罰ゲーム：たまにヴェリティから逃げる（逃げ切れたら逆転勝利）
     if (pun) { const g = G; later(() => { if (G !== g) return; caption('q', '罰ゲームだ！<br>ヴェリティから逃げろ！'); Voice.say('q.batsu'); }, 3200); return later(() => { if (G === g && MATCH.includes(scr)) chase(true); }, 6000); }
     const fall = $('.stage.fp') && !G.duel && !G.trio && !G.mirror && Math.random() < .3;   // 12 負けたときのオチ：たまに足もとがマグマになって落ちる
     if (fall) { later(() => { if (!$('.stage.fp')) return; Rec.mark('マグマ', 2, 5); View3D.sink(); snd('scream'); cap1('a', 'あちちちち！'); $('#fx').innerHTML = '<b class="lava"></b>'; }, 2700); return later(result, 6200); }
@@ -1003,7 +1004,8 @@
     if (!G || !hasUp()) return;
     if (G.top) { G.under = (G.under || []).concat([G.top]); G.top = { ans: G.ans, av: G.av, rows: G.rows }; const nx = G.more.shift(); G.ans = nx[0]; G.av = nx[1]; }   /* 3段目から：当てた段の上に次の段 */
     else { G.top = { ans: G.ans, av: G.av, rows: G.rows }; G.ans = G.ans2; G.av = G.av2; }
-    G.tierN = (G.tierN || 1) + 1; if (G.helper === 'capity') { const back = G.capOff; G.hint = null; G.capDumb = false; G.capOff = false; if (back) { const g = G; later(() => G === g && talks([['a', 'キャップ、返すよ', 'a.capback'], ['h', 'ありがと！', 'h.cp.thx']], g), 1500); } }   // キャピティは段ごとにヒント。没収したキャップは次の段で返す G.rows = []; G.kept = G.ans.map(x => x === null); G.semi = []; G.slots = Array(G.ans.length).fill(null); G.v = zeros(G.ans.length); G.say = '';
+    G.tierN = (G.tierN || 1) + 1; if (G.helper === 'capity') { const back = G.capOff; G.hint = null; G.capDumb = false; G.capOff = false; if (back) { const g = G; later(() => G === g && talks([['a', 'キャップ、返すよ', 'a.capback'], ['h', 'ありがと！', 'h.cp.thx']], g), 1500); } }   /* キャピティは段ごとにヒント。没収したキャップは次の段で返す */
+    G.rows = []; G.kept = G.ans.map(x => x === null); G.semi = []; G.slots = Array(G.ans.length).fill(null); G.v = zeros(G.ans.length); G.say = '';
     busy = false; keep(); game();
   }
   // 段を全部当てたけど、まだ最後じゃない：返事は言わずに「しぃ～」。
