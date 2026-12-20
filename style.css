@@ -443,3 +443,7 @@ h1{-webkit-text-stroke:0}
 .stage.chase .chfx{position:absolute;left:0;right:0;top:30%;z-index:6;margin:0;text-align:center;font-weight:900;font-size:22px;color:#fff;-webkit-text-stroke:5px #000;paint-order:stroke fill;pointer-events:none}
 .stage.chase .chfx.pop{animation:cap .25s}.stage.chase.dark .chfx{display:none}
 .chpts{animation:cap .3s}.chpts .big2{font-size:30px;font-weight:900;margin:6px 0 2px}
+.pc.blk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.pc.blk span{font-size:11px;font-weight:800;line-height:1.15}
+.blkI{display:inline-block;width:30px;height:30px;border-radius:3px;background:linear-gradient(#6cbf3f 0 30%,#8b5a2b 30%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+#hand .blkI{width:44px;height:44px}
+.capb{display:none!important}

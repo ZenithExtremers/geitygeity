@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.68.1', KEY = 'geitygeity.v1';
+  const VERSION = '2.69.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -191,7 +191,8 @@
     const out = outs();
     if (a.length > 12) { const w = norm(word); if (w) a = a.filter(c => norm(c.name).includes(w) || norm(c.mean).includes(w)); else if (tab !== 'all') a = a.filter(c => c.cat === tab); }
     if (movie() && !G.fin && G.mode === 1 && !G.duel && on3() && !word) a = a.concat(JOKES);   // ネタ絵（答えには出ない）
-    return a.map(c => `<button class="pc ${c.joke ? 'joke' : ''} ${out.has(c.id) ? 'out' : ''} ${!busy && G.hint && G.hint.id === c.id && !G.fin ? 'tip' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
+    const nb = movie() && on3() && View3D.blocks ? View3D.blocks() : 0, blk = nb || sel === '_blk' ? `<button class="pc blk" data-a="pal" data-id="_blk" aria-pressed="${sel === '_blk'}" aria-label="ブロック ${nb}こ"><i class="blkI"></i><span>ブロック<br>×${nb}</span></button>` : '';   // 拾ったブロック（マイクラ式）
+    return blk + a.map(c => `<button class="pc ${c.joke ? 'joke' : ''} ${out.has(c.id) ? 'out' : ''} ${!busy && G.hint && G.hint.id === c.id && !G.fin ? 'tip' : ''}" data-a="pal" data-id="${c.id}" aria-pressed="${c.id === sel}" aria-label="${c.name}${out.has(c.id) ? '（もういない）' : ''}">${svg(c.id, rand(VARIANTS))}<span>${nm(c)}</span></button>`).join('') || '<p class="none">見つかりません。ひらがなでも探せます。</p>';
   }
   const curPool = () => G.fin ? G.fin.cand : G.pool;
   // 動画モードで「〇〇じゃない」とわかったキャラ
@@ -216,11 +217,12 @@
   }
   const hotHtml = () => { const h = (G && G.hot) || []; return Array.from({ length: 9 }, (_, i) => h[i] ? `<button data-a="pal" data-id="${h[i]}" aria-pressed="${h[i] === sel}" aria-label="${BY[h[i]].name}">${svg(h[i], 0)}</button>` : '<i></i>').join(''); };
   const hotPaint = () => { const b = $('.hbar'); if (b) b.innerHTML = hotHtml(); };
+  let lastSel = null; const Game_cheat = i => A.cheat({ i });
   function choose(id) {
-    sel = id;
+    sel = id; if (id !== '_blk') lastSel = id;
     document.querySelectorAll('.pc').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
     const n = $('#now'); if (n) n.textContent = nowText();
-    tried(); const h = $('#hand'); if (h) h.innerHTML = svg(id, 0); v3(); if (G.mode === 3) On.push();
+    tried(); const h = $('#hand'); if (h) h.innerHTML = id === '_blk' ? '<i class="blkI"></i>' : svg(id, 0); v3(); if (G.mode === 3) On.push();
   }
   // 10 ミーム画像ブロック：置くと少しだけ現れて、出題者がツッコむ。手数は使わない
   const JK = { jk_ham: [['オベシティ！', 'q.jk.ham'], ['食べ物じゃないだろ！', 'q.jk.tabe']], jk_tofu: [['なんだそれ！', 'q.jk.nan'], ['ティじゃないだろ！', 'q.jk.tei']], jk_oji: [['だれだよ！', 'q.jk.dare'], ['なんだそれ！', 'q.jk.nan']] };
@@ -241,6 +243,7 @@
   }
   setInterval(() => { if (G && scr === 'game' && !G.done && Date.now() - cmtT > 9000) { cmtT = Date.now(); cmt('idle'); } }, 1500);
   function put(i, id, v) {
+    if (id === '_blk') return;   // ブロックはマスには置かない
     if (busy || !G || !(i in G.slots) || toNext() || !myT() || !botNow && View3D.busy) return;   // 出題者が壊し終わるまで次の番は置けない
     if (G.run && on3()) { if (Date.now() - (G.runMsg || 0) > 2500) { G.runMsg = Date.now(); caption('q', 'まずマグマを渡って<br>タワーまで来な！<br>片方はニセモノだぞ'); } return; }   // マグマ渡りの途中は置けない
     if (BY[id] && BY[id].joke) { Rec.mark('ネタ', 1, 3); cmtT = Date.now(); if (Math.random() < .6) cmt('joke'); return jokePut(i, id); }
@@ -251,7 +254,7 @@
     if (st && semi(i)) return fix(i);
     if (st) walk(i);
     if (v == null && pair(id) && cur && base(cur) === base(id) && (cur === base(id) || !st)) return flip(i);
-    if (st) { if (v == null && cur && base(cur) === base(id)) return unput(i); }   // 同じキャラをもう一度タップ＝取る
+    if (st && v == null && cur) { if (View3D.slotBurst) View3D.slotBurst(i); return unput(i); }   // 置いたティをタップ＝1回で壊れる（マイクラ式。置き直すときはもう一度タップ）
     G.slots[i] = id; G.v[i] = v == null ? rand(VARIANTS) : v; cmtT = Date.now(); if (Math.random() < .3) cmt('put', BY[base(id)] && BY[base(id)].name);
     const el = document.querySelector(`.slot[data-i="${i}"]`);
     el.innerHTML = svg(id, G.v[i]); el.setAttribute('aria-label', label(i));
@@ -271,7 +274,7 @@
   let kSeq = 0;
   View3D.onBroke = id => { if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; G.kxp = id; later(() => kxFlush(G), 2600); };   // 壊されるときは1回の返事で1体まで。言うのは返事のあと
   function kxFlush(g) { if (!g || G !== g || !g.kxp) return; if (Math.random() < .3) Rec.mark('断末魔', 1, 3); const id = base(g.kxp), L = (window.KUCHI || {})[id]; g.kxp = null; if (!L) return; const go = () => { if (G !== g) return; cap1('c', `${BY[id].name}「${L[1]}」`); Voice.say('k.' + id + '.x', kRate(id)); }; Voice.left() > 80 ? later(go, Voice.left() + 150) : go(); }
-  const nowText = () => pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
+  const nowText = () => sel === '_blk' ? 'ブロック：タップした面に置く・長押しで壊す' : pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
   let mutT = 0, mutId = '';
   function mutter(id) {
     id = base(id); if (botNow) { cap1('c', `CPU「${BY[id].name}」`); Voice.say('c.n.' + id); return; }   // CPUが置いたときはCPUの字幕と声
@@ -1327,6 +1330,8 @@
   const QUIET = ['ham1', 'tau1', 'tau', 'help1', 'put1', 'slot', 'go', 'reset', 'auto', 'hide', 'poke', 'onHit', 'onWall', 'onSay'];
   let skip = 0;   // 引っぱった直後のタップを無視する
   View3D.onDrag = () => { skip = Date.now() + 80; };
+  View3D.onCheat = i => { if (scr === 'game') Game_cheat(i); };
+  View3D.onBlock = (k, kind, n) => { if (scr !== 'game') return; const p = $('#pal'); if (p) { const sl = p.scrollLeft; p.innerHTML = palItems(); p.scrollLeft = sl; } if (k === 'pick' && n === 1 && !G.blkTold) { G.blkTold = 1; const m = $('#mut'); if (m) m.textContent = 'ブロックを拾った！ 持ち物から選んで、タップした面に置ける'; } if (k === 'place' && !n && sel === '_blk') choose(lastSel || curPool()[0]); };   // 壊したブロックを拾った・置いた
   Voice.alt = () => !!(G && G.trio && G.trio.turn === 1);   // 回答者2人：2人目の番は高い声
   View3D.onSound = snd; View3D.onEnter = () => { if (G && toNext()) { timers.forEach(clearTimeout); timers = []; busy = false; boss(null, true); On.entered(); const g = G; setTimeout(() => { if (G === g) { caption('q', 'これはだれだ？'); if (!G.mirror) Voice.say('q.dare'); } }, Voice.left());   /* もう1人の回答者には持ち主から声が届くので、自分では言わない（二重になっていた） */ } };   // 声は切らない（言い終わってから「これはだれだ？」）
   let noTap = 0;   // 画面が切りかわった直後のタップを捨てる（スキップのタップが次の画面のボタンに入らないように）
@@ -1336,7 +1341,7 @@
     if (!b) {
       if (e.target === dlg) close();
       // 3D画面で少しはずれた所をタップしても、近くのマスに置く
-      if (e.target.closest('.stage.fp') && !e.target.closest('.stick,.jump1,.pun1,.ham1,.tau1,.taunts,.hbar') && Date.now() >= skip) { const d = scr === 'game' && G && (G.trio || G.bot) ? View3D.tapRival(e.clientX, e.clientY) : null; if (d) { punch(d); return; } const i = View3D.near(e.clientX, e.clientY); if (i >= 0) { if (scr === 'qgame') On.hit({ i }); else if (G && G.duel && G.duel.view) duelHit(i); else put(i, sel); } }
+      if (e.target.closest('.stage.fp') && !e.target.closest('.stick,.jump1,.pun1,.ham1,.tau1,.taunts,.hbar') && Date.now() >= skip) { if (View3D.ate && View3D.ate()) return; if (sel === '_blk' && scr === 'game') { View3D.vxPlace(e.clientX, e.clientY); return; } const d = scr === 'game' && G && (G.trio || G.bot) ? View3D.tapRival(e.clientX, e.clientY) : null; if (d) { punch(d); return; } const i = View3D.near(e.clientX, e.clientY); if (i >= 0) { if (scr === 'qgame') On.hit({ i }); else if (G && G.duel && G.duel.view) duelHit(i); else put(i, sel); } }
       return;
     }
     if (Date.now() < skip) return;

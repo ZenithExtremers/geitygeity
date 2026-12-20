@@ -111,7 +111,7 @@
   }
   /* 部屋：左が並びの部屋、右の壁の向こうが「最後の1体」の部屋。向こうに出題者の足場 */
   const BRZ = -10, BRY = 1.3, BRW = 1;   // オンラインの出題者が立つ橋（奥行き・高さ・幅）
-  const gnd = () => cfg && cfg.fy && cfg.room && Math.abs(me.x) < cfg.room.half - .25 && me.z > cfg.room.z0 && me.z < cfg.room.back + .2 ? cfg.fy : 0;   // 立っている所の床の高さ
+  const gnd = () => { if (VX && cfg && !isQ() && !cfg.far && !cfg.duel) { const g = vxGround(me.x, me.z, me.y); if (g != null) return g; } return cfg && cfg.fy && cfg.room && Math.abs(me.x) < cfg.room.half - .25 && me.z > cfg.room.z0 && me.z < cfg.room.back + .2 ? cfg.fy : 0; };   // 立っている所の床の高さ（ブロックの世界ならブロックの上）
   const DZ = 1, DW = 3, DH = 2, UP = 1.02, LEDGE_Z = -.55, LEDGE_H = .3;   // LEDGE：2段目をのせる段差の台（回答者の前）   // UP：2段目の高さ   // 壊れる壁の手前・幅・高さ
   // 6 マグマ渡り（動画2081の前半）：マグマに浮かぶティの顔のブロック（2×2のかたまり）を跳んで渡る。毎回2つのうち片方はダミーで、乗ると沈んでスタートに戻される
   const RUN_IDS = ['gaiety', 'verity', 'falsity', 'lovity', 'cruelty', 'curiosity', 'calamity', 'stupidity', 'kawaiity', 'subscribity', 'sussity', 'bombity'], FT = {};
@@ -314,6 +314,102 @@
     return (BONE = c);
   }
   function chaseEnd() { if (R) R.setClearColor(0, 0); if (!CH) return; drop(CH.g); if (CH.dark) drop(CH.dark); CH = null; if (world) world.visible = true; }
+  // ===== ブロックの世界（v2.69、マイクラ式）=====
+  // 回答者の部屋の床・左の壁・奥の壁を1マスのブロックにする。長押しでヒビが入って壊れ、落ちたブロックは拾って置ける。
+  // 座標：ブロック (i, j, k) の中心は (ox+i+.5, j-.5, oz+k+.5)。j=0 が床（上面 y=0）、j<0 は壊せない岩盤（部屋の中だけ）。
+  let VX = null, peekH = null, peekCr = null, peekM = null, peekAte = 0;
+  const VXT = {   // 種類：色（ドット絵の元）・固さ（秒）
+    grass: { top: '#6cbf3f', side: '#8b5a2b', hard: .45 }, dirt: { top: '#8b5a2b', side: '#8b5a2b', hard: .45 },
+    stone: { top: '#9aa0a6', side: '#9aa0a6', hard: 1 }, plank: { top: '#c8a165', side: '#c8a165', hard: .7 }, brick: { top: '#b4553f', side: '#b4553f', hard: .9 }
+  };
+  function vxTex(kind, part) {   // 16×16 のドット絵（自作）
+    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), t = VXT[kind], base = part === 'top' ? t.top : t.side;
+    let s = (kind.length * 97 + (part === 'top' ? 13 : 7)) | 0; const r = () => ((s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    g.fillStyle = base; g.fillRect(0, 0, 16, 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const v = r(); if (v < .22) { g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(x, y, 1, 1); } else if (v > .86) { g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x, y, 1, 1); } }
+    if (kind === 'grass' && part === 'side') { g.fillStyle = t.top; g.fillRect(0, 0, 16, 4); for (let x = 0; x < 16; x++) if (r() < .5) g.fillRect(x, 4, 1, 1 + (r() < .4 ? 1 : 0)); }
+    if (kind === 'plank') { g.fillStyle = 'rgba(80,50,20,.45)'; [3, 7, 11, 15].forEach(y => g.fillRect(0, y, 16, 1)); [[5, 0], [12, 4], [2, 8], [9, 12]].forEach(([x, y]) => g.fillRect(x, y, 1, 3)); }
+    if (kind === 'brick') { g.fillStyle = 'rgba(230,220,210,.7)'; [3, 7, 11, 15].forEach(y => g.fillRect(0, y, 16, 1)); [[3, 0], [11, 0], [7, 4], [15, 4], [3, 8], [11, 8], [7, 12], [15, 12]].forEach(([x, y]) => g.fillRect(x, y, 1, 3)); }
+    if (kind === 'stone') { g.fillStyle = 'rgba(0,0,0,.18)'; for (let k = 0; k < 6; k++) { const x = Math.floor(r() * 14), y = Math.floor(r() * 14); g.fillRect(x, y, 2, 1); g.fillRect(x + 1, y + 1, 1, 1); } }
+    const tx = new T.CanvasTexture(c); tx.magFilter = T.NearestFilter; tx.minFilter = T.NearestFilter; return tx;
+  }
+  function vxMats() {   // 種類ごとの材質（作った部屋のあいだは使い回す）
+    const m = {}; for (const k in VXT) { const side = new T.MeshLambertMaterial({ map: vxTex(k, 'side') }), top = k === 'grass' || k === 'dirt' ? new T.MeshLambertMaterial({ map: vxTex(k, 'top') }) : side, bot = k === 'grass' ? new T.MeshLambertMaterial({ map: vxTex('dirt', 'side') }) : side; m[k] = [side, side, top, bot, side, side]; }
+    const cc = document.createElement('canvas'); cc.width = cc.height = 16; const ct = new T.CanvasTexture(cc); ct.magFilter = ct.minFilter = T.NearestFilter;
+    m.crack = new T.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false }); m.crackCv = cc; m.crackTx = ct; return m;
+  }
+  const VK = (i, j, k) => i + ',' + j + ',' + k;
+  function vxInit(half, z0) {
+    if (VX && VX.mats) VX.old = VX.mats;
+    const mats = (VX && VX.mats) || vxMats(), geo = new T.BoxGeometry(1, 1, 1), nx = Math.round(half * 2), nk = 7;
+    VX = { ox: -half, oz: z0, nx, nk, map: new Map(), mats, geo, inv: [], drops: [], hold: null, crack: null, ate: 0 };
+    const crack = new T.Mesh(new T.BoxGeometry(1.004, 1.004, 1.004), mats.crack); crack.visible = false; crack.renderOrder = 3; world.add(crack); VX.crack = crack;
+    for (let i = -1; i < nx; i++) for (let k = 0; k < nk; k++) vxSet(i, 0, k, k === nk - 1 || i < 0 ? 'stone' : 'grass');   // 床（壁の下は石）
+    for (let j = 1; j <= 3; j++) { for (let k = 0; k < nk; k++) vxSet(-1, j, k, j === 3 ? 'plank' : 'brick'); for (let i = 0; i < nx; i++) vxSet(i, j, nk - 1, j === 3 ? 'plank' : 'brick'); }   // 左の壁・奥の壁
+  }
+  function vxSet(i, j, k, kind) {
+    const key = VK(i, j, k); vxDel(i, j, k, true); if (!kind) return;
+    const m = new T.Mesh(VX.geo, VX.mats[kind]); m.position.set(VX.ox + i + .5, j - .5, VX.oz + k + .5); world.add(m); VX.map.set(key, { kind, m });
+  }
+  function vxDel(i, j, k, quiet) { const key = VK(i, j, k), b = VX && VX.map.get(key); if (!b) return null; if (b.m.parent) b.m.parent.remove(b.m); VX.map.delete(key); return b; }
+  const vxIn = (i, k) => VX && i >= -1 && i < VX.nx && k >= 0 && k < VX.nk;
+  function vxSolid(i, j, k) { if (!VX) return false; if (VX.map.has(VK(i, j, k))) return true; return j <= -1 && vxIn(i, k); }
+  function vxFoot(x, z, f) {   // 足もとのマス（体の幅 .28）
+    const r = .28, out = []; for (const dx of [-r, r]) for (const dz of [-r, r]) { const i = Math.floor(x + dx - VX.ox), k = Math.floor(z + dz - VX.oz), key = i + ',' + k; if (!out.some(o => o.key === key)) out.push({ i, k, key }); } return out;
+  }
+  function vxGround(x, z, y) {   // 立っている所の高さ（ブロックの世界の外なら null）
+    if (!VX) return null; const fs = vxFoot(x, z); if (!fs.some(f => vxIn(f.i, f.k))) return null; let g = -9;
+    for (const f of fs) { if (!vxIn(f.i, f.k)) { g = Math.max(g, 0); continue; } for (let j = Math.floor(y + .05); j >= -1; j--) if (vxSolid(f.i, j, f.k)) { g = Math.max(g, j); break; } }
+    return g;
+  }
+  function vxBlocked(x, z, y) {
+    if (!VX) return false; const y0 = y + .05, y1 = y + 1.7;
+    for (const f of vxFoot(x, z)) { if (!vxIn(f.i, f.k)) continue; for (let j = Math.floor(y0) + 1; j - 1 < y1; j++) if (vxSolid(f.i, j, f.k) && j > y0) return true; }
+    return false;
+  }
+  function vxRay(cx, cy) {   // 画面の点から、目の先のブロックをたどる（ラスタ走査）。返り値：当たったブロックと、当たった面の向き
+    if (!VX || !canvas) return null; const r = canvas.getBoundingClientRect(); let nx = ((cx - r.left) / r.width) * 2 - 1; const ny = -(((cy - r.top) / r.height) * 2 - 1); if (MIR) nx = -nx;
+    cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, th = Math.tan(cam.fov * Math.PI / 360), as = cam.aspect;
+    const o = [e[12], e[13], e[14]]; let d = [-e[8] + e[0] * nx * th * as + e[4] * ny * th, -e[9] + e[1] * nx * th * as + e[5] * ny * th, -e[10] + e[2] * nx * th * as + e[6] * ny * th]; const L = Math.hypot(...d); d = d.map(v => v / L);
+    const p = [o[0] - VX.ox, o[1] + 1, o[2] - VX.oz]; let c = p.map(Math.floor); const st = d.map(v => v > 0 ? 1 : -1), tD = d.map(v => Math.abs(1 / (v || 1e-9))), tM = p.map((v, a) => ((st[a] > 0 ? c[a] + 1 - v : v - c[a])) * tD[a]); let n = [0, 0, 0], t = 0;
+    for (let s = 0; s < 40 && t < 6.5; s++) {
+      const [i, j, k] = [c[0], c[1], c[2]]; if (s && vxSolid(i, j, k)) { if (j <= -1) return null; return { i, j, k, n: n.slice() }; }
+      if (s && k < 0) return null;   // 棚のほう（ブロックの世界の外）で止まる
+      const a = tM[0] < tM[1] ? (tM[0] < tM[2] ? 0 : 2) : (tM[1] < tM[2] ? 1 : 2); t = tM[a]; c[a] += st[a]; tM[a] += tD[a]; n = [0, 0, 0]; n[a] = -st[a];
+    }
+    return null;
+  }
+  function vxCrack(stage) {   // ヒビ（0〜1）
+    const cv = VX.mats.crackCv, g = cv.getContext('2d'); g.clearRect(0, 0, 16, 16); g.fillStyle = 'rgba(0,0,0,.75)';
+    const L = [[8, 8, 3, 2], [8, 8, 13, 4], [8, 8, 6, 14], [3, 2, 1, 6], [13, 4, 15, 9], [6, 14, 2, 12], [8, 8, 12, 13], [13, 4, 11, 0], [1, 6, 4, 9], [12, 13, 15, 15]], n = Math.ceil(stage * L.length);
+    for (let q = 0; q < n; q++) { const [a, b, c2, d] = L[q], m = Math.max(Math.abs(c2 - a), Math.abs(d - b)); for (let s = 0; s <= m; s++) g.fillRect(Math.round(a + (c2 - a) * s / m), Math.round(b + (d - b) * s / m), 1, 1); }
+    VX.mats.crackTx.needsUpdate = true;
+  }
+  function vxDrop(kind, x, y, z) { const m = new T.Mesh(VX.geo, VX.mats[kind]); m.scale.setScalar(.28); m.position.set(x, y, z); world.add(m); VX.drops.push({ kind, m, vy: 2.2, vx: (Math.random() - .5) * 1.4, vz: (Math.random() - .5) * 1.4, t: 0 }); }
+  function vxBreak(h) {
+    const b = vxDel(h.i, h.j, h.k); if (!b) return; const x = VX.ox + h.i + .5, y = h.j - .5, z = VX.oz + h.k + .5; burst(x, y, z, 1); bang('brk'); vxDrop(b.kind, x, y, z); VX.ate = performance.now();
+    if (V.onBlock) V.onBlock('break', b.kind);
+  }
+  function vxStep(dt) {   // 長押しで壊す・落ちたブロックを拾う
+    if (!VX) return false; let busy = false; const h = VX.hold;
+    if (h && h.live && performance.now() - h.t0 > 160 && !(look && look.on)) {
+      const hit = vxRay(h.x, h.y); if (!hit) { h.cur = null; VX.crack.visible = false; }
+      else { if (!h.cur || h.cur.i !== hit.i || h.cur.j !== hit.j || h.cur.k !== hit.k) { h.cur = hit; h.p = 0; } const b = VX.map.get(VK(hit.i, hit.j, hit.k)); h.p += dt / VXT[b.kind].hard;
+        VX.crack.position.set(VX.ox + hit.i + .5, hit.j - .5, VX.oz + hit.k + .5); VX.crack.visible = true; vxCrack(Math.min(1, h.p)); if (clock - (h.tk || 0) > .22) { h.tk = clock; bang('step'); swing = clock; }
+        if (h.p >= 1) { vxBreak(hit); h.cur = null; h.p = 0; VX.crack.visible = false; } }
+      VX.ate = performance.now(); busy = true;
+    } else if (VX.crack.visible && !(h && h.live)) VX.crack.visible = false;
+    for (let q = VX.drops.length - 1; q >= 0; q--) { const d = VX.drops[q]; d.t += dt; const m = d.m.position; const g = vxGround(m.x, m.z, m.y - .14); d.vy -= 14 * dt; m.x += d.vx * dt; m.z += d.vz * dt; m.y += d.vy * dt; d.vx *= Math.exp(-dt * 3); d.vz *= Math.exp(-dt * 3);
+      const gy = (g == null ? 0 : g) + .14; if (m.y < gy) { m.y = gy; d.vy = 0; } d.m.rotation.y += dt * 2; busy = true;
+      if (d.t > .5 && Math.hypot(m.x - me.x, m.z - me.z) < 1.3 && Math.abs(m.y - (me.y + .4)) < 1.6) { if (d.m.parent) d.m.parent.remove(d.m); VX.drops.splice(q, 1); VX.inv.push(d.kind); bang('put'); if (V.onBlock) V.onBlock('pick', d.kind, VX.inv.length); } }
+    return busy;
+  }
+  function vxPlace(cx, cy) {   // タップした面に、拾ったブロックを置く
+    if (!VX || !VX.inv.length) return false; const hit = vxRay(cx, cy); if (!hit) return false; const i = hit.i + hit.n[0], j = hit.j + hit.n[1], k = hit.k + hit.n[2];
+    if (!vxIn(i, k) || j < 0 || j > 5 || vxSolid(i, j, k)) return false;
+    const px = VX.ox + i + .5, pz = VX.oz + k + .5; if (Math.abs(px - me.x) < .78 && Math.abs(pz - me.z) < .78 && j > me.y && j - 1 < me.y + 1.7) return false;   // 自分の体の中には置けない
+    const kind = VX.inv.pop(); vxSet(i, j, k, kind); bang('put'); burst(px, j - .5, pz, .4); if (V.onBlock) V.onBlock('place', kind, VX.inv.length); return true;
+  }
   function build(n, shape, segs) {
     const keepR = riv && riv.p && live() ? [riv.p, riv.c] : null;   // オンラインのもう1人の回答者は、作り直しても残す（止まっていると位置が来ないので）
     if (world) drop(world); world = new T.Group(); scene.add(world); items = []; bits = []; jobs = []; door = []; help = null; setter = null; self = null; ghost = null; glow = null; aim = -1; rem = null; dash = []; base = 0; cheerT = -9; jumpT = 0; cut = null; faces = []; sink = null; emo = remo = null; if (gi) { gi = null; } pose = ''; rv = null; close = null; win = null; riv = null; ham = null; kn = { x: 0, z: 0 }; flatT = -9;
@@ -321,8 +417,8 @@
     mItems = []; mAns = []; oAns = []; qAns = []; wideS = null; fallS = null; cfg = { shape: shape || 'line', segs: segs || null, top: false, n, half, back, bx, bx0, bx1: bx0 + bw, open: false, inBoss: false, s: 1, floor: -.36, z: z0 - .55, home: [0, 1.3, -9.9] };
     // 溝の手前の壁の下に、出題者側から掘った空間（答えのティが座る）。nw：幅、nh：高さ
     const room = (cx, w, s, floor, nw, nh) => {
-      const z1 = z0 - s - .1; box(w, 3, back - z0, A, cx, -1.5, (back + z0) / 2);   // 立つ足場
-      box(w + .6, 6, .3, B, cx, 0, back + .15);
+      const z1 = z0 - s - .1, fl = box(w, 3, back - z0, A, cx, -1.5, (back + z0) / 2);   // 立つ足場
+      const bk = box(w + .6, 6, .3, B, cx, 0, back + .15);
       const top = floor - .14, bot = top - nh, zf = z1 - .24, dep = Math.min(z0 - zf - .15, 1.25), zk = zf + dep, side = (w - nw) / 2;
       const col = (x0, x1, y0, y1, z0_, z1_, m) => { if (x1 - x0 > .001 && y1 - y0 > .001 && z1_ - z0_ > .001) box(x1 - x0, y1 - y0, z1_ - z0_, m, (x0 + x1) / 2, (y0 + y1) / 2, (z0_ + z1_) / 2); };
       const L = cx - w / 2, Rr = cx + w / 2, nl = cx - nw / 2, nr = cx + nw / 2;
@@ -332,11 +428,15 @@
       col(L, Rr, top, floor + .14, zf, z1, B);                                        // 手前の壁のふち（棚の前）
       box(nw, .04, dep, 0x9aa1a8, cx, top - .02, zf + dep / 2); box(nw, .03, dep, 0xc9ced3, cx, bot + .015, zf + dep / 2);   // 天井の陰と床
       box(nw, nh, .03, 0xb9bfc5, cx, (top + bot) / 2, zk - .015);
-      return { z: z1 - .24, bot, mid: zf + dep * .55, nw, zf };
+      return { z: z1 - .24, bot, mid: zf + dep * .55, nw, zf, fl, bk };
     };
     const ra = room(0, half * 2, 1, -.36, n + .3, 2.3), rb = room(bx, bw, 2.3, -.7, 2.6, 2.3), za = ra.z, zb = rb.z; cfg.nA = ra; cfg.nB = rb;
     const wall = (x, a, b, y0, y1) => box(.3, y1 - y0, b - a, B, x, (y0 + y1) / 2, (a + b) / 2);
-    wall(-half - .15, za, back, -3, 3); wall(cfg.bx1 + .15, zb, back, -3, 3);
+    const lw = wall(-half - .15, za, back, -3, 3); wall(cfg.bx1 + .15, zb, back, -3, 3);
+    VX = null;
+    if (cfg.shape !== 'stack' && cfg.shape !== 'tower') {   // ブロックの世界：回答者の部屋の床・左の壁・奥の壁をブロックに（下は岩盤）
+      ra.fl.scale.y = 2 / 3; ra.fl.position.y = -2; ra.bk.visible = false; lw.scale.z = (z0 - za) / (back - za); lw.position.z = (za + z0) / 2; vxInit(half, z0);
+    }
     const wx = half + .15; wall(wx, zb, DZ, -3, 3); wall(wx, DZ + DW, back, -3, 3); wall(wx, DZ, DZ + DW, -3, 0); wall(wx, DZ, DZ + DW, DH, 3);
     for (let y = DH - 1; y >= 0; y--) for (let k = 0; k < DW; k++) { const o = box(.3, 1, 1, B, wx, y + .5, DZ + k + .5); o.n = door.length; const e = new T.LineSegments(new T.EdgesGeometry(o.geometry), new T.LineBasicMaterial({ color: 0x9aa0a6 })); o.add(e); door.push(o); }
     if (live()) {   // オンラインの出題者は、溝の向こうの床を歩く
@@ -403,7 +503,8 @@
     };
     if (s.top && (cfg.tierN || 1) < (s.tierN || 2)) {   // 2段目：作り直さずに（視点もそのまま）、当てた1段目はその場に残し、マスだけ真上へ上げる
       cfg.top = true; cfg.tierN = s.tierN || 2;
-      if (cfg.tierN > 2 && cfg.room) { const R = cfg.room, h = UP * (cfg.tierN - 2), d = R.back - R.z0 + .2;   /* 3段目から：床が1段ぶん上がり、回答者は登る（動画2125：答えを積んで登る） */
+      if (cfg.tierN > 2 && VX) { const j = cfg.tierN - 2; for (let i = 0; i < VX.nx; i++) for (let k = 0; k < VX.nk - 1; k++) if (!vxSolid(i, j, k)) vxSet(i, j, k, 'plank'); if (me.y < j) { me.y = j; me.vy = 3; } }   /* ブロックの世界：床に1段ぶん板を積んで登る */
+      else if (cfg.tierN > 2 && cfg.room) { const R = cfg.room, h = UP * (cfg.tierN - 2), d = R.back - R.z0 + .2;   /* 3段目から：床が1段ぶん上がり、回答者は登る（動画2125：答えを積んで登る） */
         if (!cfg.slab) { cfg.slab = new T.Mesh(new T.BoxGeometry(R.half * 2 - .4, 1, d), new T.MeshLambertMaterial({ color: 0xc9ccd0 })); cfg.slab.position.set(0, 0, (R.z0 + R.back) / 2 + .1); world.add(cfg.slab); }
         cfg.slab.scale.y = h; cfg.slab.position.y = h / 2; cfg.fy = h; if (gnd() > me.y) me.vy = 6.4; } items.forEach((it, i) => { const x = s.top[i]; if (it.o) { drop(it.o); it.o = null; it.k = ''; } if (!x || !x.id || !Chars.BY[x.id]) { it.g.position.y += UP; return; } const o = figure(x.id, x.v, .92); o.position.set(it.g.position.x, it.g.position.y, it.g.position.z); world.add(o); it.g.position.y += UP; });   /* 2段目は1段目の真上（間に棚・台なし） */
     }
@@ -433,7 +534,7 @@
       if (s.host && !isQ()) { setter.children.forEach(c => { c.visible = false; }); const f = figure(s.host, 0, 1.5); f.position.y = .05; setter.add(f); } }   /* ティが出題者：人の体を隠して、そのティが立つ */
     if (isQ()) { if (s.hold && setter.k !== s.hold) { if (!setter.held) { setter.held = new T.Sprite(new T.SpriteMaterial({ alphaTest: .04 })); setter.held.scale.setScalar(.5); setter.held.position.set(-.38, 1, .62); setter.add(setter.held); } setter.k = s.hold; setter.held.material.map = texture(s.hold, 0); setter.held.material.needsUpdate = true; } }
     hand.held.visible = !isQ();
-    if (!isQ() && hand.k !== s.hold) { hand.k = s.hold; hand.held.material.map = texture(s.hold, 0); hand.held.material.needsUpdate = true; }
+    if (!isQ() && hand.k !== s.hold) { hand.k = s.hold; if (s.hold === '_blk' || !s.hold) hand.held.visible = false; else { hand.held.visible = true; hand.held.material.map = texture(s.hold, 0); hand.held.material.needsUpdate = true; } }   // ブロックを選んでいるときは、手にキャラを持たない
     if (!s.helper) { if (help) { drop(help.o); help = null; } } else if (!help || help.k !== s.helper) { if (help) drop(help.o); help = { k: s.helper, o: figure(s.helper, 0, s.helper === 'obesity' ? 1.25 : .85) }; help.o.position.set(cfg.inBoss ? cfg.bx + 2.1 : Math.min(cfg.half - .7, cfg.n / 2 + .55), 0, -.35); world.add(help.o); }
     wake(700);
   }
@@ -623,6 +724,7 @@
     if (cfg.pad && Math.abs(x - cfg.pad.x) < cfg.pad.rx && Math.abs(z - cfg.pad.z) < cfg.pad.rz) return true;   // タワーの横の足場
     if (cfg.run) return x > -cfg.half + .3 && x < cfg.half - .3 && z < cfg.back - .4 && (z > -.75 || cfg.pad && Math.abs(x - cfg.pad.x) < cfg.pad.rx && z > cfg.pad.z - cfg.pad.rz);   // マグマ渡りの間は、跳んで渡れるようにマグマの上も動ける（落ちたらスタートへ）
     if (cfg.duel && !cfg.inBoss) return z > MZ + .6 && z < cfg.back - .4 && x > -cfg.half + .35 && x < cfg.half - .35;   // 対面：自分の陣地から出られない
+    if (VX && vxBlocked(x, z, me.y)) return false;   // ブロックにはぶつかる（1段なら跳んで登る）
     if (z < (cfg.top && cfg.shape === 'line' ? .1 : -.6) || z > cfg.back - .4) return false; const r = .35;
     if (x > -cfg.half + r && x < cfg.half - r) return !cfg.inBoss || x > cfg.half - 1.5; if (x > cfg.bx0 + r && x < cfg.bx1 - r) return cfg.open;
     return cfg.open && x > 0 && x < cfg.bx1 - r && z > DZ + .25 && z < DZ + DW - .25;
@@ -657,6 +759,13 @@
       const n = Math.floor(me.bob / Math.PI); if (n !== me.step) { me.step = n; if (!me.y) bang('step'); } awake = now + 400;
     }
     if (!dash.length) { if (free(me.x, me.z)) okPos = [me.x, me.z]; else if (okPos && Math.hypot(okPos[0] - me.x, okPos[1] - me.z) < 4) { me.x = okPos[0]; me.z = okPos[1]; kn.x = kn.z = 0; } }   // 壁の中に入ってしまったら、最後に立てた場所へ戻す
+    if (VX && vxStep(dt)) awake = Math.max(awake, now + 250);
+    if (peekH && peekH.live && performance.now() - peekH.t0 > 160 && !(look && look.on) && items[peekH.i]) {   // カンニングの長押し：1秒でマスの下のブロックが割れる
+      const p = items[peekH.i].g.position; if (!peekCr || !peekCr.parent) { if (!VX) { const cc = document.createElement('canvas'); cc.width = cc.height = 16; const ct = new T.CanvasTexture(cc); ct.magFilter = ct.minFilter = T.NearestFilter; VX = null; peekM = { crack: new T.MeshBasicMaterial({ map: ct, transparent: true, depthWrite: false }), crackCv: cc, crackTx: ct }; } peekCr = new T.Mesh(new T.BoxGeometry(.98, .3, .98), (VX ? VX.mats : peekM).crack); peekCr.renderOrder = 3; world.add(peekCr); }
+      peekCr.position.set(p.x, p.y - .13, p.z); peekCr.visible = true; peekH.p += dt / .9; const VM = VX ? VX.mats : peekM; { const sv = VX; VX = VX || { mats: VM }; vxCrack(Math.min(1, peekH.p)); VX = sv; }
+      if (clock - (peekH.tk || 0) > .22) { peekH.tk = clock; bang('step'); swing = clock; } peekAte = performance.now(); awake = Math.max(awake, now + 250);
+      if (peekH.p >= 1) { peekH.live = false; peekCr.visible = false; if (V.onCheat) V.onCheat(peekH.i); }
+    }
     { const g0 = gnd(); if (!g0) { if (me.vy || me.y) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= 0) { me.y = me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); } }   /* ふつうの床（前と同じ） */
       else if (me.vy || me.y > g0 + .001) { me.vy -= 16 * dt; me.y += me.vy * dt; if (me.y <= g0 && me.vy <= 0) { me.y = g0; me.vy = 0; bang('land'); } awake = Math.max(awake, now + 300); } else if (me.y < g0) me.y = g0; }   // 床（段がたくさんのときは上がった床）
     if (cfg && (cfg.run || cfg.runB)) (cfg.run ? cfg.run.blocks : cfg.runB).forEach(b => { if (b.sunk && b.g.position.y > -1.2) { b.g.position.y -= dt * 1.6; b.g.rotation.z = (clock - b.sunk) * .5; awake = Math.max(awake, now + 200); } });   // ダミーはマグマに沈んでいく
@@ -773,7 +882,7 @@
 
   /* 操作：左下のスティックで歩く、ほかの所をなぞって見回す */
   let hitT = -9, restT = -9, look = null;
-  function hop() { if (CH) { if (CH.state === 'run' && CH.gr) { me.vy = 6.3; CH.gr = false; bang('jump'); } return; } if (!stage || me.y || win) return; me.vy = 5.4; me.y = .001; bang('jump'); wake(900); }
+  function hop() { if (CH) { if (CH.state === 'run' && CH.gr) { me.vy = 6.3; CH.gr = false; bang('jump'); } return; } if (!stage || win || me.vy || Math.abs(me.y - gnd()) > .01) return; me.vy = VX ? 6.6 : 5.4; me.y += .001; bang('jump'); wake(900); }   // ブロックの世界は1段登れる高さまで跳ぶ
   document.addEventListener('pointerdown', e => {
     if (!stage || !stage.contains(e.target)) return;
     if (e.target.closest('.jump1')) { hop(); return; }
@@ -782,6 +891,8 @@
     if (e.target.closest('.put1,.goto,.pun1,.ham1,.tau1,.taunts,.hbar')) return;
     const s = e.target.closest('.stick');
     if (s) { if (stick.id == null) { stick.id = e.pointerId; stick.el = s; tilt(e); } return; }
+    { const sl = e.target.closest('.slot'); if (sl && st && st.cheat && cfg && cfg.peek == null && !isQ()) { const i = +sl.dataset.i, it = items[i]; if (it && !it.o && !(st.kept && st.kept[i])) { peekH = { id: e.pointerId, i, t0: performance.now(), p: 0, live: true }; wake(600); } } }   // カンニング：空いたマスを長押しで、下のブロックを壊す
+    if (VX && !isQ() && !rv && !e.target.closest('.slot,button,.capb') && (!VX.hold || !VX.hold.live)) { VX.hold = { id: e.pointerId, x: e.clientX, y: e.clientY, t0: performance.now(), live: true }; wake(600); }   // 長押しで壊す
     if (!look && !e.button) look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, on: false };
   });
   function tilt(e) {
@@ -798,6 +909,8 @@
   const end = e => {
     if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; if (stick.el && stick.el.firstElementChild) stick.el.firstElementChild.style.transform = ''; wake(200); }
     if (look && e.pointerId === look.id) { if (look.on && V.onDrag) V.onDrag(); look = null; }
+    if (VX && VX.hold && VX.hold.id === e.pointerId) VX.hold.live = false;
+    if (peekH && peekH.id === e.pointerId) { peekH.live = false; if (peekCr) peekCr.visible = false; }
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   document.addEventListener('keydown', e => { if (!stage || /INPUT/.test(e.target.tagName)) return; const k = e.key.toLowerCase(); if (k === ' ' && !/BUTTON/.test(e.target.tagName)) { e.preventDefault(); return hop(); } if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = 1; e.preventDefault(); wake(); } });
@@ -816,6 +929,8 @@
   }
   function near(x, y) { if (!stage || !cfg) return -1; const r = canvas.getBoundingClientRect(); x -= r.left; y -= r.top; let b = -1, m = 1e9; list().forEach((it, i) => { if (it.sx == null || it.off) return; const dx = Math.max(0, Math.abs(x - it.sx) - it.sw / 2), dy = Math.max(0, Math.abs(y - it.sy) - it.sw / 2), d = Math.hypot(dx, dy * .6); if (d < m) { m = d; b = i; } }); return m < 80 ? b : -1; }
   const V = window.View3D = {
+    _vx() { return VX; }, _vxRay(x, y) { return vxRay(x, y); },
+    ate() { return (!!VX && performance.now() - VX.ate < 380) || performance.now() - peekAte < 380; }, slotBurst(i) { const it = items[i]; if (!it) return; const p = it.g.position; burst(p.x, p.y + .45, p.z, .8); bang('brk'); wake(600); }, vxPlace(x, y) { return vxPlace(x, y); }, blocks() { return VX ? VX.inv.length : 0; }, vxOn() { return !!VX; },
     ok, mount, sync, breaks, wall, near, crack, chip, lookDoor, strike, strikeDoor, remote(p) { rem = p; if (cfg && setter && !setter.met) { setter.met = true; setter.position.set(p[0], p[1], p[2]); } wake(400); },
     talk() { if (isQ()) return; talkT = clock; wake(1500); }, jump() { jumpT = clock || .001; if (isQ()) { cheerT = clock; return wake(3400); } if (st && !win) { self = person(st.skins.a); world.add(self); win = { t: clock }; } wake(3200); },
     giant(id, va) { if (!stage || !cfg || !setter || !id) return false; const g = figure(id, va || 0, .9); world.add(g); const sp = setter.position, dx = me.x - sp.x, dz = me.z - sp.z, l = Math.hypot(dx, dz) || 1; gi = { t: clock, g, x: sp.x + dx / l * .8 + dz / l * 3.2, z: sp.z + dz / l * .8 - dx / l * 3.2, ux: dx / l, uz: dz / l }; setter.scale.set(1, 1, 1); win = null; close = null; wake(4500); return true; },
