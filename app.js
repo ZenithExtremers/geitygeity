@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION = '2.69.0', KEY = 'geitygeity.v1';
+  const VERSION = '3.0.0', KEY = 'geitygeity.v1';
   const { CHARS, BY, CATS, VARIANTS, sprite, svg, JOKES } = Chars;
   const R = id => id === 'subscribity' ? 'subscribed' : id;   // 答えのサブスクライビティは登録ずみ（白）だけ。置くと未登録なので、登録するまでが仕掛け
   const { lvKey, lvOf, LVOPT, base, other, isPair, genrePool, foodHint, LEVELS, LINES, judge, reply, talk, line, lineKey, pool, makeAnswer, hint: makeHint, versus } = Judge;
@@ -267,12 +267,13 @@
   // 23 キャラの口ぐせ：置いたときにたまに、壊されるときに言う。だれも話していないときだけ（声が重ならないように）
   const kRate = id => { let h = 0; for (const c of id) h = h * 31 + c.charCodeAt(0) & 255; return .9 + h / 255 * .25; };
   function kuchi(id, x) {
+    return;   /* ティのセリフはなし（v3.0.0） */
     id = base(id); const L = (window.KUCHI || {})[id]; if (!L || !G) return; const g = G;
     const t0 = Date.now(), my = ++kSeq, go = () => { if (G !== g || my !== kSeq && !x) return; if (!Voice.quiet(500) || busy) { if (Date.now() - t0 < 3000) later(go, 250); return; }   /* だれかが話している間・返事の流れの途中には割りこまない */   /* 出題者の返事（「いや…」のためや続きのセリフ）の合間に割りこまないように、話し終わって0.9秒静かになってから */ cap1('c', `${BY[id].name}「${L[x ? 1 : 0]}」`); Voice.say('k.' + id + (x ? '.x' : ''), kRate(id)); };   // だれも話していない瞬間まで少し待つ（次のキャラを置いたら前の口ぐせはやめる）
     later(go, x ? 0 : 700);
   }
   let kSeq = 0;
-  View3D.onBroke = id => { if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; G.kxp = id; later(() => kxFlush(G), 2600); };   // 壊されるときは1回の返事で1体まで。言うのは返事のあと
+  View3D.onBroke = id => { return; if (!G || !movie()) return; const k = G.rows.length + (G.top ? 100 : 0); if (G.kx === k || Math.random() < .4) return; G.kx = k; G.kxp = id; later(() => kxFlush(G), 2600); };   // 壊されるときは1回の返事で1体まで。言うのは返事のあと
   function kxFlush(g) { if (!g || G !== g || !g.kxp) return; if (Math.random() < .3) Rec.mark('断末魔', 1, 3); const id = base(g.kxp), L = (window.KUCHI || {})[id]; g.kxp = null; if (!L) return; const go = () => { if (G !== g) return; cap1('c', `${BY[id].name}「${L[1]}」`); Voice.say('k.' + id + '.x', kRate(id)); }; Voice.left() > 80 ? later(go, Voice.left() + 150) : go(); }
   const nowText = () => sel === '_blk' ? 'ブロック：タップした面に置く・長押しで壊す' : pair(sel) ? '置いてもう一度タップ→' + (sel === 'likity' ? 'ライク' : '登録') : (BY[sel] ? 'えらび中：' + BY[sel].name : '');
   let mutT = 0, mutId = '';
@@ -396,7 +397,7 @@
   function v3(first) {
     const el = $('#stage'); if (!el || !el.classList.contains('fp') || !G) return;
     const f = el.classList.contains('boss') && G.fin;
-    View3D.sync({ host: G.host || null, cheat: G.mode === 1 && !G.duel && !G.bot && !G.fin && !G.done && !G.cheat && G.shape !== 'stack' && !G.run, kept: G.kept, run: !!G.run, tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, tierN: G.tierN || (G.top ? 2 : 1), role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
+    View3D.sync({ hans: G.mode === 1 && !G.duel && !G.fin && G.ans && G.shape !== 'stack' && G.shape !== 'tower' ? G.ans.map((id, i) => id ? { id, v: G.av[i] || 0 } : null) : null, host: G.host || null, cheat: G.mode === 1 && !G.duel && !G.bot && !G.fin && !G.done && !G.cheat && G.shape !== 'stack' && !G.run, kept: G.kept, run: !!G.run, tries: G.shape === 'stack' && !G.free && !G.fin ? { left: 3 - (G.burnShown || 0), max: 3, top: G.topCh || 'burger' } : null, acol: G.shape === 'stack' && G.ans ? G.ans.map((id, i) => ({ id, v: G.av[i] || 0 })) : null, shape: G.shape, segs: G.segs, odai: G.odai, row: G.slots.map((id, i) => ({ id, v: G.v[i], semi: semi(i), off: !id && kept(i), bad: !!(G.duel && G.duel.view && G.duel.swap && G.duel.bad.includes(i)) })), boss: f ? { id: f.cur, v: f.v, semi: !!f.semi } : null, hold: sel, helper: G.trio || G.mirror || G.bot || G.duel || !G.helper ? null : face(), duel: G.duel ? duel3() : undefined, skins: G.mode === 3 ? On.skins() : G.duel && G.duel.on ? { a: askin(), q: On.oppSkin() } : { a: askin(), q: qskin() }, top: G.top ? G.top.ans.map((id, i) => ({ id, v: G.top.av[i] })) : null, tierN: G.tierN || (G.top ? 2 : 1), role: 'a', far: G.mode === 3 && !!G.mirror && On.face, live: G.mode === 3 && On.live || !!(G.duel && G.duel.on), canPut: !busy && !G.done && !toNext(), first, fresh: fresh3 }); fresh3 = false;
   }
     // 持ち主の端末で、もう1人の回答者が並べたものを描きなおす。もう1人の端末では写しを描きなおす
   function paint() { if (!G || scr !== 'game' || G.fin) return; document.querySelectorAll('.stage .slot').forEach((el, i) => { const x = G.slots[i]; el.innerHTML = x ? svg(x, G.v[i]) : ''; el.classList.toggle('empty', !x); el.setAttribute('aria-label', label(i)); }); tried(); goBtn(); }
